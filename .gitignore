@@ -13,3 +13,9 @@ dist/
 .DS_Store
 *.local
 *.log
+
+# Test artifacts (reports, traces, failure screenshots, JUnit XML).
+# Reviewed visual baselines live in tests/visual-baselines/ and ARE committed.
+test-results/
+playwright-report/
+blob-report/

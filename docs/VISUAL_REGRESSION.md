@@ -128,9 +128,10 @@ stable, meaningful states: each one costs review time on every visual change.
 The baselines were generated in the development sandbox (bundled Chromium 158,
 SwiftShader) and then compared again in three separate runs (9 / 9 each, one
 of them against a fresh production build); see
-[TESTING_AUDIT.md](TESTING_AUDIT.md) for the exact runs. They have **not** yet
-been compared on a GitHub Actions runner. The browser binary and the software
-renderer are the same there, but system font fallback or CPU-specific
-rasterisation could still differ: if the first CI run reports differences
-without a code change, regenerate the baselines on the runner image and commit
+[TESTING_AUDIT.md](TESTING_AUDIT.md) for the exact runs. They were then
+compared on GitHub Actions runners (`ubuntu-24.04`) in the pull request's CI
+runs and matched unchanged, 9 / 9 each time. The browser binary and the
+software renderer are the same in both places. If a future run reports
+differences without a code change (for example after a runner image update
+that changes font fallback), regenerate the baselines deliberately and review
 them rather than loosening the tolerance.

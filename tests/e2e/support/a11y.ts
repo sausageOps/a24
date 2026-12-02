@@ -35,20 +35,16 @@ export interface Finding {
   help: string;
 }
 
-const SPLIT_TEXT_FINDING =
-  'WCAG 4.1.2. The runtime splits gallery text (starring line, review quotes) into animated ' +
-  'fragments and puts the original text in aria-label on a <p>, an element whose role does not ' +
-  'allow aria-label. Only present with animations enabled (not under reduced motion). ' +
-  'Needs a runtime change (e.g. role="text"/visually-hidden copy).';
-
 /** rule id → why it is accepted for now. Keyed by scan state. */
 export const KNOWN_FINDINGS: Record<ScanState, Record<string, string>> = {
-  films: {
-    'aria-prohibited-attr': SPLIT_TEXT_FINDING,
-  },
-  television: {
-    'aria-prohibited-attr': SPLIT_TEXT_FINDING,
-  },
+  // The galleries are scanned once their text has finished animating in. While
+  // it animates (about 1.5 s after the intro and on every film change) the
+  // runtime's text splitter puts `aria-label` on <p> elements, which axe
+  // reports as `aria-prohibited-attr`. That state is transient, so it cannot
+  // be pinned by a scan whose timing varies between machines; it is pinned by
+  // the "KNOWN GAP (WCAG 4.1.2, transient)" test in accessibility.spec.ts.
+  films: {},
+  television: {},
   production: {
     'label-content-name-mismatch':
       'WCAG 2.5.3. The next-production shelf link (.scroll-to__credit) gets an aria-label from ' +

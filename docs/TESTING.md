@@ -208,9 +208,15 @@ test('…', async ({ page, catalog, runtimeErrors }) => {
 | Job | Contents | Fails the build |
 | --- | --- | --- |
 | `verify` | Both typechecks, content validation, unit, component, assets, SSR, content, content-edit, runtime contracts, build, build-output, production routes, HTTP security, all three servers | on any failing step |
-| `e2e` (6 shards) | Every browser test except screenshots | on any failing test |
+| `e2e` (6 shards) | Every browser test except screenshots, distributed per test so the shards are equal in size | on any failing test |
 | `visual` | Screenshot comparison; also fails if the run would create or change a baseline | on any difference |
 | `ci-passed` | Single required status that is green only if all of the above succeeded | — |
+
+The check to require on `main` is the `ci-passed` job, whose name on GitHub is
+**`All required checks passed`**.
+
+Failed tests appear as annotations on the pull request (Playwright's `github`
+reporter); reports, traces and screenshots are uploaded as artifacts.
 
 There is no `continue-on-error` and no retried-until-green visual test.
 Functional browser tests get one retry in CI; a test that needs it is reported

@@ -48,15 +48,66 @@ async function focusIndicator(page: Page) {
   });
 }
 
+/**
+ * The gallery's text (starring line, review quotes) animates in after the
+ * intro. For that the runtime splits each paragraph into fragments and, while
+ * it is split, carries the original text in `aria-label` on the <p>; when the
+ * animation has finished it restores the plain paragraph. A scan is only
+ * reproducible in the restored state, so wait for it: the intro overlay is
+ * gone and no paragraph is split any more. (If the runtime ever left the
+ * paragraphs split, this would time out and fail — it cannot hide that.)
+ */
+async function waitForGalleryTextSettled(page: Page): Promise<void> {
+  await expect(page.locator('[data-disc-preloading]')).toHaveCount(0, { timeout: 60_000 });
+  await expect(
+    page.locator('p[aria-label]'),
+    'gallery text has finished animating (split text restored)'
+  ).toHaveCount(0, { timeout: 60_000 });
+}
+
 test.describe('accessibility — automated scans (axe-core)', () => {
   test('films gallery', async ({ page }) => {
     await gotoRoute(page, '/');
+    await waitForGalleryTextSettled(page);
     await expectScanMatchesKnown(page, 'films');
   });
 
   test('television gallery', async ({ page }) => {
     await gotoRoute(page, '/television');
+    await waitForGalleryTextSettled(page);
     await expectScanMatchesKnown(page, 'television');
+  });
+
+  test('KNOWN GAP (WCAG 4.1.2, transient): while gallery text animates in, aria-label sits on <p> elements', async ({
+    page,
+  }) => {
+    // Documented in docs/TESTING_AUDIT.md. `aria-label` is not allowed on an
+    // element with no role such as <p> (axe: aria-prohibited-attr). The
+    // runtime's text splitter does exactly that for the duration of each text
+    // animation. This test pins the behaviour deterministically by recording
+    // every paragraph that receives an aria-label during the intro; when the
+    // runtime is fixed it fails, and the expectation becomes `toEqual([])`.
+    await page.addInitScript(() => {
+      const seen = new Set<string>();
+      (window as unknown as { __a24LabelledParagraphs: Set<string> }).__a24LabelledParagraphs = seen;
+      new MutationObserver((records) => {
+        for (const record of records) {
+          const element = record.target as Element;
+          if (element.tagName === 'P' && element.hasAttribute('aria-label')) {
+            seen.add(element.getAttribute('data-film-target') ?? element.className);
+          }
+        }
+      }).observe(document, { subtree: true, attributes: true, attributeFilter: ['aria-label'] });
+    });
+    await gotoRoute(page, '/');
+    await waitForGalleryTextSettled(page);
+
+    const labelled = await page.evaluate(() => [
+      ...(window as unknown as { __a24LabelledParagraphs: Set<string> }).__a24LabelledParagraphs,
+    ]);
+    expect(labelled.sort()).toEqual(['review-testimonial', 'starring']);
+    // …and none of it remains once the text has settled.
+    await expect(page.locator('p[aria-label]')).toHaveCount(0);
   });
 
   test('production page', async ({ page }) => {

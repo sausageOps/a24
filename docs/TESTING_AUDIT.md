@@ -22,7 +22,7 @@ were no unit or component tests, no browser tests, no CI, and
 | HTTP security | `tests/http/` | Vitest against a spawned `server.mjs` | 100 |
 | Build output | `tests/build/` | Vitest against `dist/` | 19 |
 | Three servers | `scripts/test-servers.mjs` | Orchestrates the pre-existing route / host suites against production, dev and preview servers | 5 suites |
-| Browser (functional, responsive, reduced motion, accessibility) | `tests/e2e/*.spec.ts` (11 files) | Playwright, Chromium, production build | 146 |
+| Browser (functional, responsive, reduced motion, accessibility) | `tests/e2e/*.spec.ts` (11 files) | Playwright, Chromium, production build | 147 |
 | Visual | `tests/e2e/visual.spec.ts` + `tests/visual-baselines/` | Playwright screenshots | 9 |
 | Pre-existing Node suites | `scripts/*.mjs` | Node | content 112, content-edit 91, routes 226, plus assets / render / runtime |
 | CI | `.github/workflows/ci.yml` | GitHub Actions | — |
@@ -36,12 +36,12 @@ Browser tests by file:
 | `index-dropdown.spec.ts` | 6 | Index list: content, open/close, keyboard, navigation |
 | `navigation.spec.ts` | 7 | Barba transitions without reload, back/forward, direct load and refresh, query strings, 404 exit, no duplicated singletons, gallery state |
 | `production-pages.spec.ts` | 31 | All 24 production routes plus content, trailer quote, next-production shelf |
-| `trailer-lightbox.spec.ts` | 9 | Lightbox without YouTube: dialog, close paths, inert controls, fullscreen layout, repeat cycles (1 real-network test, skipped offline) |
+| `trailer-lightbox.spec.ts` | 9 | Lightbox without YouTube: dialog, close paths, inert controls, fullscreen layout, repeat cycles; plus 1 test against the real YouTube (skipped where YouTube is unreachable, runs in CI) |
 | `trailer-controls.spec.ts` | 12 | Lightbox against a scripted YouTube player: embed URL, play/pause, mute, fullscreen, time, end, destroy, focus return |
 | `not-found.spec.ts` | 8 | HTTP 404, app 404 page, random pick, keyboard / push / click paths into the picked production, history |
 | `responsive.spec.ts` | 33 | 10 viewports (320–1920 px): overflow, navigation geometry and hit-testing, content inside viewport, canvas size, lightbox, live resize |
 | `reduced-motion.spec.ts` | 8 | `prefers-reduced-motion`: preloader, CSS, gallery, transitions, content visibility, lightbox, plus a control without the preference |
-| `accessibility.spec.ts` | 18 | axe-core scans of 6 states, document structure, tab order, focus visibility, dialog focus |
+| `accessibility.spec.ts` | 19 | axe-core scans of 6 states, document structure, tab order, focus visibility, dialog focus |
 | `visual.spec.ts` | 9 | Screenshots (separate Playwright project) |
 
 Principles the suite holds to:
@@ -61,6 +61,8 @@ Principles the suite holds to:
   replace it.
 
 ## 3. Executed results
+
+### 3.1 Development sandbox
 
 Environment: development sandbox, 2 CPUs, Node 22.22, Playwright 1.65.2,
 Chromium 158 from `@sparticuz/chromium` 158.0.0, WebGL2 through SwiftShader
@@ -85,11 +87,11 @@ Chromium 158 from `@sparticuz/chromium` 158.0.0, WebGL2 through SwiftShader
 | `not-found` | 8 passed |
 | `responsive` | 33 passed |
 | `reduced-motion` | 8 passed |
-| `accessibility` | 18 passed |
+| `accessibility` | 19 passed (18 in the full-file run; the two gallery scans and the new transient-state test were re-run after the CI finding in §3.2) |
 | `visual` | 9 passed |
 
 ¹ **How the browser suite was run.** A page load takes 10–40 s with software
-WebGL on two cores, so the 146 functional tests take well over an hour here.
+WebGL on two cores, so the functional tests take well over an hour here.
 Each spec file was run on its own, sequentially, against one long-lived
 `node server.mjs` serving the build of this commit (`PLAYWRIGHT_BASE_URL`).
 The table lists each file's most recent run after its last edit. **The whole
@@ -97,17 +99,37 @@ suite was not executed in one single invocation**, and not with the CI
 settings (2 workers, 6 shards, 1 retry). In addition, `television.spec.ts` (3 tests) and the visual project (9) were run
 once through Playwright's own `webServer` (a fresh `npm run build` +
 `server.mjs`, no `PLAYWRIGHT_BASE_URL`) — the path CI uses: 12 / 12 passed.
-Totals for the functional project: **145 passed, 1 skipped, 0 failed** of 146.
+Totals for the functional project in the sandbox: **146 passed, 1 skipped, 0 failed** of 147.
 
-### Not executed
+### 3.2 GitHub Actions
 
-- **The GitHub Actions workflow has not run.** It was written and reviewed but
-  there is no runner in the sandbox; its first real execution is the push of
-  this branch / the pull request. Until that run is green, CI is unproven —
-  in particular job timing, shard balance, and whether the visual baselines
-  match on the runner image (see VISUAL_REGRESSION.md).
-- The `@network` trailer test (real YouTube embed).
+The workflow first ran on pull request #4. The current result is the pull
+request's checks; this section records what the first runs established and
+changed. Job logs and artifacts could not be downloaded into the development
+sandbox (their storage hosts are not reachable from it), so failures were read
+from check-run annotations, which is why the Playwright `github` reporter is
+part of the CI reporter list.
+
+| Run | Commit | Result | What it showed |
+| --- | --- | --- | --- |
+| 46886279388 | `aace577` | failed | `verify` and `visual` passed on the first attempt. Browser shard 6 failed. Shard 5 "passed" in 34 s: with whole files as the sharding unit it contained **no test**. |
+| 46888654332 | `249a624` | failed | Shards rebalanced per test (25/25/24/24/24/24). Failure identified: the real-YouTube test — the lightbox closed itself about two seconds after opening. One test flaky (neighbouring-disc click; passed on retry). |
+| 46891285989 | `ac78c32` | failed | Real-YouTube test passes and reports why: **YouTube answered with player error 150**. New failure: the television axe scan no longer found a documented finding — the finding turned out to be a transient state (§4.2 #2), so the scan was timing-dependent. |
+
+Changes made because of these runs (tests and configuration only — no
+application code): per-test sharding for the functional project; the `github`
+reporter; the real-YouTube test rewritten around the application's contract
+and both real outcomes; gallery scans wait for the text animation to finish,
+and the transient finding is pinned by its own deterministic test; the pointer
+keeps moving while the neighbouring-disc test waits for the hover state.
+
+The visual baselines generated in the sandbox matched on GitHub's runners
+unchanged (9 / 9 in every run).
+
+### 3.3 Not executed
+
 - Any browser other than Chromium; any real GPU; any touch device.
+- Real trailer **playback**: YouTube refused it on the CI runner (§4.2 #8).
 
 ## 4. Findings
 
@@ -132,12 +154,13 @@ assertion.
 | # | Finding | Severity | Where it is pinned |
 | --- | --- | --- | --- |
 | 1 | **Gallery has no visible focus indicator** (WCAG 2.4.7). The focusable gallery region has `outline: none` on `:focus-visible` and nothing replaces it. Links and the Index button do have outlines. | Accessibility, serious | `accessibility.spec.ts` — "KNOWN GAP (WCAG 2.4.7)" |
-| 2 | **`aria-label` on `<p>` elements** in both galleries (axe `aria-prohibited-attr`, 3 nodes: starring line and review quotes). The runtime's text splitter adds the label when animations are enabled; absent under reduced motion. | Accessibility, serious (axe) | `KNOWN_FINDINGS` in `tests/e2e/support/a11y.ts` |
-| 3 | **Next-production credit: accessible name does not contain its visible text** (axe `label-content-name-mismatch`, `.scroll-to__credit`), once the lazy shelf is built. | Accessibility, serious (axe) | `KNOWN_FINDINGS` |
+| 2 | **`aria-label` on `<p>` elements while gallery text animates** (axe `aria-prohibited-attr`, 3 nodes: starring line and review quotes). The runtime's text splitter adds the label for the duration of each text animation (about 1.5 s after the intro) and restores the paragraph afterwards; absent under reduced motion. The settled galleries scan clean. | Accessibility, minor (transient; axe rates the rule serious) | `accessibility.spec.ts` — "KNOWN GAP (WCAG 4.1.2, transient)" |
+| 3 | **Next-production credit: accessible name does not contain its visible text** (axe `label-content-name-mismatch`, `.scroll-to__credit`), once the lazy shelf is built. | Accessibility, serious (axe) | `KNOWN_FINDINGS` in `tests/e2e/support/a11y.ts` |
 | 4 | **404 page: logo link has no accessible name** (axe `link-name`, `.nav-logo`). The runtime adds `aria-label="A24 home"` only on pages that have the Index dropdown. | Accessibility, serious (axe) | `KNOWN_FINDINGS` |
 | 5 | **Trailer dialog and focus under reduced motion.** With animations, opening the trailer moves focus into the dialog. With `prefers-reduced-motion`, focus is left on no element (the next Tab does enter the dialog, and focus is trapped correctly afterwards). | Accessibility, moderate | `accessibility.spec.ts` — "KNOWN GAP (dialog pattern)" |
 | 6 | **Offline notice only on the first open.** Without YouTube the first open shows "EXTERNAL STREAM UNAVAILABLE OFFLINE". A second open in the same page load shows an empty player with a PAUSE label instead, because the runtime waits for a YouTube script that already failed. | Functional, minor (offline only) | `trailer-lightbox.spec.ts` — "KNOWN GAP: the offline notice…" |
 | 7 | **Unhandled promise rejections on history-back to an unknown URL.** The router requests the URL, gets HTTP 404 and correctly falls back to a full page load, but its rejected page promises (plain objects) are not handled. Seen intermittently as two "Object" page errors; the cause is inferred from the sequence, not captured in detail. No user-visible effect. | Hygiene, minor | `not-found.spec.ts` — history test tolerates exactly this, nothing else |
+| 8 | **Real YouTube refused to play the trailer in CI.** From a GitHub runner the real player loaded, reported ready and then raised **error 150** (documented by YouTube as "the owner of the requested video does not allow it to be played in embedded players") for the `tony` trailer; the runtime reacted as designed and closed the lightbox. Whether this is specific to data-centre addresses and a headless browser, or also affects visitors of the deployed site, **cannot be decided from CI** and needs a check in a normal browser on the real domain. Only this one trailer was requested. | Unknown — potentially functional, major | `trailer-lightbox.spec.ts` (`@network`) records the outcome as a notice on every CI run; it does not fail on it |
 
 The axe allow-list is exact: a scan fails on any violation that is not listed
 **and** on a listed violation that no longer occurs, so the list cannot go
@@ -157,8 +180,8 @@ Observed behaviour that looks unintended but is not classed as a defect:
 
 - axe (WCAG 2.0–2.2 A/AA + best practice) reports **no violations** on: the
   films gallery with the Index open, the production page with the trailer
-  open, and — apart from the findings above — the galleries, production page
-  and 404 page.
+  open, both galleries once their text has settled, and — apart from the
+  findings above — the production page and 404 page.
 - Every page has `lang`, exactly one `main`, one `nav`, one `h1`, a unique
   title, and no image without `alt`.
 - Tab order on the gallery is logical (logo → Films → Television → Index and
@@ -182,7 +205,7 @@ Observed behaviour that looks unintended but is not classed as a defect:
 | **The disc flip (Space) is not verified visually** | It changes only WebGL pixels and exposes no DOM state; pixel-probing it was not reliable | The keyboard contract is tested (handled only with gallery focus, no navigation, index unchanged); the animation itself is manual |
 | **Appearance of animations and transitions** | Screenshots are taken in settled, reduced-motion states | Behavioural outcomes are tested; look-and-feel is manual |
 | **Visual coverage is 9 states** | Each baseline costs review time and run time | Geometry at 10 viewports is asserted without pixels |
-| **Real YouTube playback** | Third party, unreachable here, non-deterministic | Scripted player proves the app's side of the contract; one `@network` test exists for environments with access |
+| **Real YouTube playback** | Third party; unreachable in the sandbox, and it refused playback on the CI runner (error 150) | Scripted player proves the app's side of the contract; the `@network` test proves the real API loads and the right video is requested, and reports what YouTube answered. Actual playback is a manual check |
 | **Touch input, pinch, real mobile browsers** | Emulated viewports are desktop Chromium at a small size | Manual |
 | **Screen-reader output** | Not automatable with these tools | axe + structural + focus tests; manual VoiceOver/NVDA pass still required |
 | **Performance, memory over long sessions** | Out of scope for Phase 4; software rendering makes timings meaningless | Repeated open/close and repeated navigation tests check for duplicated nodes and players only |

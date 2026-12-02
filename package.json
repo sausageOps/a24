@@ -40,7 +40,10 @@
     "test:visual": "playwright test --project=visual",
     "test:visual:update": "playwright test --project=visual --update-snapshots",
     "test:report": "playwright show-report test-results/playwright-report",
-    "build:static": "npm run build && node scripts/prerender-routes.mjs"
+    "build:static": "npm run build && node scripts/prerender-routes.mjs",
+    "parity:capture": "node scripts/parity-capture.mjs",
+    "parity:diff": "node scripts/parity-diff.mjs",
+    "parity:content": "node scripts/parity-content-diff.mjs"
   },
   "dependencies": {
     "@barba/core": "^2.10.3",

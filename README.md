@@ -54,6 +54,9 @@ No environment variables are required.
 | `npm run test:hosts` | Verifies the Vite host allowlist (:3000, or `-- --port 4173`) |
 | `npm run test:assets` | Verifies every referenced local asset + lists external hosts |
 | `npm run build:static` | Build + real `dist/<route>/index.html` files for hosts without rewrite rules |
+| `npm run parity:capture` | Phase 5 parity evidence: deterministic screenshots/metrics for all 26 routes + interaction states into `docs/parity-evidence/` (needs the production server on `:4175`, see `scripts/parity-capture.mjs`) |
+| `npm run parity:diff` | Pixel comparison evidence (side-by-side, overlay, diff, MAE) — verifies the nine approved baselines against fresh captures |
+| `npm run parity:content` | Content parity diff: reference-site records vs local data + local render (see `docs/VISUAL_PARITY_AUDIT.md`) |
 
 ---
 

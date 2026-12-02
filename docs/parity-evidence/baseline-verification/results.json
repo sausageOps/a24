@@ -1,0 +1,110 @@
+{
+ "generatedAt": "2026-12-02T16:20:17.477Z",
+ "results": [
+  {
+   "name": "films-desktop",
+   "left": "tests/visual-baselines/films-desktop.png",
+   "right": "docs/parity-evidence/desktop/desktop-1440x900__home.png",
+   "dimensions": "1440x900",
+   "meanAbsoluteError": 0.01,
+   "differingPixels": 3,
+   "differingPercent": 0,
+   "diffBoundingBox": {
+    "x": 568,
+    "y": 313,
+    "width": 865,
+    "height": 200
+   }
+  },
+  {
+   "name": "films-index-open-desktop",
+   "left": "tests/visual-baselines/films-index-open-desktop.png",
+   "right": "docs/parity-evidence/interactions/nav-index-open.png",
+   "dimensions": "1440x900",
+   "meanAbsoluteError": 0.049,
+   "differingPixels": 302,
+   "differingPercent": 0.023,
+   "diffBoundingBox": {
+    "x": 799,
+    "y": 13,
+    "width": 78,
+    "height": 145
+   }
+  },
+  {
+   "name": "television-desktop",
+   "left": "tests/visual-baselines/television-desktop.png",
+   "right": "docs/parity-evidence/desktop/desktop-1440x900__television.png",
+   "dimensions": "1440x900",
+   "meanAbsoluteError": 0.018,
+   "differingPixels": 57,
+   "differingPercent": 0.004,
+   "diffBoundingBox": {
+    "x": 740,
+    "y": 402,
+    "width": 700,
+    "height": 209
+   }
+  },
+  {
+   "name": "production-desktop",
+   "left": "tests/visual-baselines/production-desktop.png",
+   "right": "docs/parity-evidence/desktop/desktop-1440x900__production__tony.png",
+   "dimensions": "1440x900",
+   "meanAbsoluteError": 0,
+   "differingPixels": 0,
+   "differingPercent": 0,
+   "diffBoundingBox": null
+  },
+  {
+   "name": "production-trailer-desktop",
+   "left": "tests/visual-baselines/production-trailer-desktop.png",
+   "right": "docs/parity-evidence/interactions/trailer-lightbox-open-offline.png",
+   "dimensions": "1440x900",
+   "meanAbsoluteError": 0,
+   "differingPixels": 0,
+   "differingPercent": 0,
+   "diffBoundingBox": null
+  },
+  {
+   "name": "not-found-desktop",
+   "left": "tests/visual-baselines/not-found-desktop.png",
+   "right": "docs/parity-evidence/interactions/not-found-shelf-seeded.png",
+   "dimensions": "1440x900",
+   "meanAbsoluteError": 0,
+   "differingPixels": 0,
+   "differingPercent": 0,
+   "diffBoundingBox": null
+  },
+  {
+   "name": "films-tablet",
+   "left": "tests/visual-baselines/films-tablet.png",
+   "right": "docs/parity-evidence/responsive/tablet-820x1180__home.png",
+   "dimensions": "820x1180",
+   "meanAbsoluteError": 0.005,
+   "differingPixels": 0,
+   "differingPercent": 0,
+   "diffBoundingBox": null
+  },
+  {
+   "name": "films-mobile",
+   "left": "tests/visual-baselines/films-mobile.png",
+   "right": "docs/parity-evidence/responsive/mobile-390x844__home.png",
+   "dimensions": "390x844",
+   "meanAbsoluteError": 0.002,
+   "differingPixels": 0,
+   "differingPercent": 0,
+   "diffBoundingBox": null
+  },
+  {
+   "name": "production-mobile",
+   "left": "tests/visual-baselines/production-mobile.png",
+   "right": "docs/parity-evidence/responsive/mobile-390x844__production__tony.png",
+   "dimensions": "390x844",
+   "meanAbsoluteError": 0,
+   "differingPixels": 0,
+   "differingPercent": 0,
+   "diffBoundingBox": null
+  }
+ ]
+}

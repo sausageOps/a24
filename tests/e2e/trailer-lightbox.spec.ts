@@ -245,11 +245,25 @@ test.describe('trailer lightbox — real integration (@network)', () => {
     'Chromium-only real-network smoke test'
   );
 
+  /**
+   * The only test that talks to the real YouTube. What YouTube then does is
+   * outside the application's control: from a data-centre address and a
+   * headless browser it may refuse to play (the first CI run did exactly
+   * that). The runtime's documented reaction to a player error, or to a video
+   * that does not start in time, is to close the lightbox again.
+   *
+   * So this test asserts the application's side of the integration exactly —
+   * the real API script loads, the configured video is requested with the
+   * right parameters, the lightbox starts opening — and then requires one of
+   * the two legitimate outcomes, each with its own consistency checks. Which
+   * one happened is recorded (test annotation, and a notice in GitHub
+   * Actions); it is never silently assumed to be "played".
+   */
   test('opens against the real YouTube embed when network is available', async ({
     page,
     runtimeErrors,
-  }) => {
-    test.setTimeout(120_000);
+  }, testInfo) => {
+    test.setTimeout(180_000);
     let reachable = true;
     try {
       const probe = await page.request.get('https://www.youtube.com/generate_204', {
@@ -261,33 +275,130 @@ test.describe('trailer lightbox — real integration (@network)', () => {
     }
     test.skip(!reachable, 'outbound internet to YouTube is not available in this environment');
 
+    // Record what the real player tells the page (its postMessage protocol)
+    // and every status the lightbox goes through.
+    await page.addInitScript(() => {
+      const record = {
+        player: [] as Array<{ event: string; info: unknown }>,
+        statuses: [] as string[],
+      };
+      (window as unknown as { __a24Integration: typeof record }).__a24Integration = record;
+      window.addEventListener('message', (event) => {
+        if (!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(event.origin)) return;
+        try {
+          const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+          if (data && ['onReady', 'onError', 'onStateChange'].includes(data.event)) {
+            record.player.push({ event: data.event, info: data.info ?? null });
+          }
+        } catch {
+          /* not a player message */
+        }
+      });
+      document.addEventListener('DOMContentLoaded', () => {
+        new MutationObserver(() => {
+          const status = document
+            .querySelector('[data-trailer-lightbox]')
+            ?.getAttribute('data-trailer-status');
+          if (status && record.statuses[record.statuses.length - 1] !== status) {
+            record.statuses.push(status);
+          }
+        }).observe(document.documentElement, {
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['data-trailer-status'],
+        });
+      });
+    });
+    const integration = () =>
+      page.evaluate(
+        () =>
+          (
+            window as unknown as {
+              __a24Integration: {
+                player: Array<{ event: string; info: unknown }>;
+                statuses: string[];
+              };
+            }
+          ).__a24Integration
+      );
+
     await gotoRoute(page, PRODUCTION, { gallery: false });
-    await openLightbox(page);
-    await expect(page.locator('[data-trailer-lightbox]')).toHaveAttribute(
-      'data-trailer-status',
-      'open'
+    const lightbox = page.locator('[data-trailer-lightbox]');
+    const trigger = page.locator('[data-trailer-src]');
+    await trigger.scrollIntoViewIfNeeded();
+
+    const apiResponse = page.waitForResponse(
+      (response) => response.url().startsWith('https://www.youtube.com/iframe_api'),
+      { timeout: 60_000 }
     );
-    // Depending on cookies/consent the iframe either loads or the app falls
-    // back to its offline notice. Both are legitimate; the contract is that
-    // the configured video id is used and the overlay stays single.
+    const embedRequest = page.waitForRequest(
+      (request) =>
+        request.url().startsWith(`https://www.youtube-nocookie.com/embed/${YOUTUBE_ID}`),
+      { timeout: 60_000 }
+    );
+    await trigger.click();
+
+    // 1. The application's side of the contract, against the real service.
+    expect((await apiResponse).status(), 'the real IFrame API script loads').toBe(200);
+    const embed = new URL((await embedRequest).url());
+    expect(embed.pathname).toBe(`/embed/${YOUTUBE_ID}`);
+    expect(embed.searchParams.get('enablejsapi')).toBe('1');
+    expect(embed.searchParams.get('autoplay')).toBe('1');
+    expect(embed.searchParams.get('controls')).toBe('0');
+    expect(embed.searchParams.get('origin')).toBe(new URL(page.url()).origin);
+    await expect
+      .poll(async () => (await integration()).statuses, {
+        message: 'the click starts opening the lightbox',
+      })
+      .toContain('opening');
+
+    // 2. What YouTube made of it: the trailer plays, or the app backs out.
+    let outcome = '';
     await expect
       .poll(
         async () => {
-          const frameSrc = await page
-            .locator('iframe')
-            .first()
-            .getAttribute('src')
-            .catch(() => null);
-          const offline = await page
-            .locator('.trailer-lightbox__offline-notice')
-            .count()
-            .catch(() => 0);
-          return Boolean((frameSrc && frameSrc.includes(YOUTUBE_ID)) || offline > 0);
+          if ((await lightbox.getAttribute('data-trailer-playing')) === 'true') outcome = 'playing';
+          else if ((await lightbox.getAttribute('data-trailer-status')) === 'closed')
+            outcome = 'closed';
+          return outcome;
         },
-        { timeout: 30_000, message: 'lightbox should use the configured YouTube id or offline fallback' }
+        { timeout: 90_000, message: 'the trailer plays or the lightbox closes itself' }
       )
-      .toBe(true);
-    await expect(page.locator('[data-trailer-lightbox]')).toHaveCount(1);
+      .toMatch(/^(playing|closed)$/);
+
+    const seen = await integration();
+    const playerErrors = seen.player.filter((message) => message.event === 'onError');
+    const started = seen.player.some(
+      (message) => message.event === 'onStateChange' && message.info === 1
+    );
+    const summary =
+      `outcome=${outcome}; lightbox statuses=${seen.statuses.join('>')}; ` +
+      `player messages=${JSON.stringify(seen.player)}`;
+    testInfo.annotations.push({ type: 'real-youtube', description: summary });
+    if (process.env.GITHUB_ACTIONS) {
+      // Workflow command: surfaces the outcome on the run without failing it.
+      console.log(`::notice title=Real YouTube integration::${summary}`);
+    }
+
+    if (outcome === 'playing') {
+      expect(started, 'the player reported PLAYING').toBe(true);
+      expect(playerErrors, 'a playing trailer reported no player error').toEqual([]);
+      await expect(lightbox).toHaveAttribute('data-trailer-status', 'open');
+      await expect(page.locator('[data-trailer-frame] iframe')).toHaveCount(1);
+      await page.keyboard.press('Escape');
+      await expect(lightbox).toHaveAttribute('data-trailer-status', 'closed');
+    } else {
+      // The app closed the lightbox on its own. That is only correct if the
+      // trailer never started: it must not close a playing video.
+      expect(started, 'the lightbox did not close a trailer that was playing').toBe(false);
+      expect(seen.statuses).toEqual(expect.arrayContaining(['opening', 'closing', 'closed']));
+    }
+
+    // 3. Either way the page is left clean and usable.
+    await expect(lightbox).toHaveCount(1);
+    await expect(page.locator('[data-trailer-frame] iframe')).toHaveCount(0);
+    await expect(page.locator('html')).not.toHaveAttribute('data-trailer-open', 'true');
+    await expect(trigger).toBeVisible();
     expect(runtimeErrors.pageErrors).toEqual([]);
   });
 });

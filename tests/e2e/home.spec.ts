@@ -262,11 +262,23 @@ test.describe('gallery pointer interaction', () => {
     await gotoRoute(page, '/');
     const neighbour = point(page, NEIGHBOUR_DISC);
     await page.mouse.move(neighbour.x, neighbour.y, { steps: 2 });
+    // Keep the pointer moving (by one pixel) while waiting, as a hand does:
+    // if the discs are still settling when the pointer arrives, a pointer
+    // that then stays perfectly still may never be re-evaluated. (Seen once
+    // in CI as a stale "grab"; the retry passed.)
+    let nudge = 0;
     await expect
-      .poll(() => galleryCursor(page), {
-        message: 'a disc should be under the pointer right of the active disc',
-        timeout: 30_000,
-      })
+      .poll(
+        async () => {
+          nudge = nudge === 0 ? 1 : 0;
+          await page.mouse.move(neighbour.x + nudge, neighbour.y);
+          return galleryCursor(page);
+        },
+        {
+          message: 'a disc should be under the pointer right of the active disc',
+          timeout: 30_000,
+        }
+      )
       .toBe('pointer');
     await page.mouse.click(neighbour.x, neighbour.y);
 

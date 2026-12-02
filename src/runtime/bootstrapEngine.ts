@@ -9,6 +9,7 @@ import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLigh
 import { installLocalRouteResponder } from '../lib/localRouteResponder';
 import { resolveRoute, syncDocumentMetadata } from '../lib/router';
 import { startExperienceCore } from './experienceCore.js';
+import { inspectRuntimeContract } from './runtimeDiagnostics';
 
 declare global {
   interface Window {
@@ -61,5 +62,16 @@ export function bootstrapExperience(): void {
     syncDocumentMetadata(resolveRoute(window.location.pathname));
   });
 
+  // React's effect runs after the initial DOM commit. Barba owns later page swaps.
+  // Diagnostics only read the DOM; never gate startup or repair runtime-owned nodes.
+  if (import.meta.env.DEV) {
+    const report = (root: ParentNode) => {
+      for (const issue of inspectRuntimeContract(root)) console.warn(`[A24 runtime] ${issue}`);
+    };
+    report(document);
+    barba.hooks.afterEnter(() => report(document));
+  }
+
+  // No core-wide destroy/restart API exists. Do not add React effect cleanup here.
   startExperienceCore();
 }

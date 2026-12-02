@@ -152,6 +152,9 @@ Platform requirements and limitations are documented in
 | [docs/CONTENT_EDITING.md](docs/CONTENT_EDITING.md) | How to edit titles, credits, synopsis, reviews, awards, artwork, trailers, links; add/remove productions; validate |
 | [docs/CONTENT_ARCHITECTURE.md](docs/CONTENT_ARCHITECTURE.md) | Data model, required/optional fields, site config, lookup helpers, consumers, asset conventions, data flow |
 | [docs/CONTENT_AUDIT.md](docs/CONTENT_AUDIT.md) | Where every piece of content lived before/after Phase 2; regression proof |
+| [docs/RUNTIME_ARCHITECTURE.md](docs/RUNTIME_ARCHITECTURE.md) | Protected runtime, startup, ownership, dependencies, provenance and lifecycle |
+| [docs/RUNTIME_DOM_CONTRACT.md](docs/RUNTIME_DOM_CONTRACT.md) | Actual DOM readers/writers, content bindings and complete source inventory |
+| [docs/RUNTIME_OPERATIONS.md](docs/RUNTIME_OPERATIONS.md) | Safe maintenance, diagnostics, contract tests and browser acceptance |
 | [docs/ROUTING.md](docs/ROUTING.md) | Route table, normalisation, navigation lifecycle, Barba integration, 404 layers |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Requirements, Node/Netlify/Vercel/GitHub Pages hosting, checklist |
 | [docs/EXTERNAL_DEPENDENCY_AUDIT.md](docs/EXTERNAL_DEPENDENCY_AUDIT.md) | Every external host, why it exists, whether it is essential |
@@ -176,9 +179,13 @@ Platform requirements and limitations are documented in
   and fullscreen controls with its own literals (`PAUSE`/`PLAY`/`OFFLINE`,
   `MAXIMIZE`/`MINIMIZE`) and offers no configuration hook. `pause` and
   `maximize` must therefore keep the runtime's values — `validate:content`
-  rejects any other value. Externalising those labels is a Phase 3 runtime
-  change (see docs/CONTENT_ARCHITECTURE.md › Runtime-owned UI text).
+  rejects any other value. Phase 3 confirmed there is no safe configuration hook; future externalisation
+  requires legitimate source-level changes, not a second DOM writer (see
+  docs/RUNTIME_ARCHITECTURE.md).
 - The build is a single self-contained `index.html` (~2 MB / ~626 kB gzip), so
   the 404 document is the same size, and `build:static` duplicates it per route.
 - Third-party trailer playback requires network access to YouTube; the rest of
   the site is fully local.
+
+Runtime regression checks: `npm run test:runtime` (also included in `npm test`).
+These are DOM/integration tests, not WebGL or visual browser verification.

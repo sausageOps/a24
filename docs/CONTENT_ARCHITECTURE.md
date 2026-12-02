@@ -215,11 +215,17 @@ Consequences:
   browser), patching DOM prototypes, or editing the minified runtime. None was
   done in Phase 2.
 
-Phase 3 option (documented, not implemented): have the runtime read a label map
-(e.g. `window.siteState?.labels?.lightbox`) at the five `Jt(...)` call sites, or
-accept the label from a `data-label-pause` / `data-label-play` attribute on the
-control. Either way `SITE_CONFIG.labels.lightbox` becomes the single source and
-the `validate:content` guard is removed.
+Phase 3 audited the closure-local label writer and configuration/public surface.
+There is no supported label hook; the protected runtime remains unchanged.
+A future licensed source-level implementation could expose configuration, but
+neither a global label map nor label attributes exist today. Do not add a
+competing writer or remove the validation guard to imply complete editability.
+See [runtime architecture](RUNTIME_ARCHITECTURE.md) for findings and
+[DOM contract](RUNTIME_DOM_CONTRACT.md) for the exact production-data interface.
+React supplies initial markup and synthetic route HTML; Barba owns later
+container replacement and the core owns the documented mutable subregions.
+Full reload is required for reliable integration-code development; HMR is not
+a supported runtime reset.
 
 ## Asset conventions
 

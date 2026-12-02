@@ -1,5 +1,11 @@
 {
- "generatedAt": "2026-12-02T16:20:17.477Z",
+ "generatedAt": "2026-12-02T18:41:47.544Z",
+ "method": {
+  "distance": "pixelmatch YIQ: Δ = 0.5053·ΔY² + 0.299·ΔI² + 0.1957·ΔQ², YIQ from RGB",
+  "pixelThreshold": "Δ > 35215·0.2² (1408.6000000000001) counts as differing (pixelmatch maxDelta, Playwright threshold=0.2)",
+  "pairTolerance": "differingRatio ≤ 0.01 (Playwright maxDiffPixelRatio)",
+  "mae": "mean over pixels of (|ΔR|+|ΔG|+|ΔB|)/3, 0–255 scale"
+ },
  "results": [
   {
    "name": "films-desktop",
@@ -7,14 +13,11 @@
    "right": "docs/parity-evidence/desktop/desktop-1440x900__home.png",
    "dimensions": "1440x900",
    "meanAbsoluteError": 0.01,
-   "differingPixels": 3,
+   "differingPixels": 0,
+   "differingRatio": 0,
    "differingPercent": 0,
-   "diffBoundingBox": {
-    "x": 568,
-    "y": 313,
-    "width": 865,
-    "height": 200
-   }
+   "diffBoundingBox": null,
+   "withinTolerance": true
   },
   {
    "name": "films-index-open-desktop",
@@ -22,14 +25,16 @@
    "right": "docs/parity-evidence/interactions/nav-index-open.png",
    "dimensions": "1440x900",
    "meanAbsoluteError": 0.049,
-   "differingPixels": 302,
-   "differingPercent": 0.023,
+   "differingPixels": 267,
+   "differingRatio": 0.000206,
+   "differingPercent": 0.021,
    "diffBoundingBox": {
     "x": 799,
     "y": 13,
     "width": 78,
     "height": 145
-   }
+   },
+   "withinTolerance": true
   },
   {
    "name": "television-desktop",
@@ -37,14 +42,11 @@
    "right": "docs/parity-evidence/desktop/desktop-1440x900__television.png",
    "dimensions": "1440x900",
    "meanAbsoluteError": 0.018,
-   "differingPixels": 57,
-   "differingPercent": 0.004,
-   "diffBoundingBox": {
-    "x": 740,
-    "y": 402,
-    "width": 700,
-    "height": 209
-   }
+   "differingPixels": 0,
+   "differingRatio": 0,
+   "differingPercent": 0,
+   "diffBoundingBox": null,
+   "withinTolerance": true
   },
   {
    "name": "production-desktop",
@@ -53,8 +55,10 @@
    "dimensions": "1440x900",
    "meanAbsoluteError": 0,
    "differingPixels": 0,
+   "differingRatio": 0,
    "differingPercent": 0,
-   "diffBoundingBox": null
+   "diffBoundingBox": null,
+   "withinTolerance": true
   },
   {
    "name": "production-trailer-desktop",
@@ -63,8 +67,10 @@
    "dimensions": "1440x900",
    "meanAbsoluteError": 0,
    "differingPixels": 0,
+   "differingRatio": 0,
    "differingPercent": 0,
-   "diffBoundingBox": null
+   "diffBoundingBox": null,
+   "withinTolerance": true
   },
   {
    "name": "not-found-desktop",
@@ -73,8 +79,10 @@
    "dimensions": "1440x900",
    "meanAbsoluteError": 0,
    "differingPixels": 0,
+   "differingRatio": 0,
    "differingPercent": 0,
-   "diffBoundingBox": null
+   "diffBoundingBox": null,
+   "withinTolerance": true
   },
   {
    "name": "films-tablet",
@@ -83,8 +91,10 @@
    "dimensions": "820x1180",
    "meanAbsoluteError": 0.005,
    "differingPixels": 0,
+   "differingRatio": 0,
    "differingPercent": 0,
-   "diffBoundingBox": null
+   "diffBoundingBox": null,
+   "withinTolerance": true
   },
   {
    "name": "films-mobile",
@@ -93,8 +103,10 @@
    "dimensions": "390x844",
    "meanAbsoluteError": 0.002,
    "differingPixels": 0,
+   "differingRatio": 0,
    "differingPercent": 0,
-   "diffBoundingBox": null
+   "diffBoundingBox": null,
+   "withinTolerance": true
   },
   {
    "name": "production-mobile",
@@ -103,8 +115,10 @@
    "dimensions": "390x844",
    "meanAbsoluteError": 0,
    "differingPixels": 0,
+   "differingRatio": 0,
    "differingPercent": 0,
-   "diffBoundingBox": null
+   "diffBoundingBox": null,
+   "withinTolerance": true
   }
  ]
 }

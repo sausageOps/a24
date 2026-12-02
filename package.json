@@ -43,7 +43,8 @@
     "build:static": "npm run build && node scripts/prerender-routes.mjs",
     "parity:capture": "node scripts/parity-capture.mjs",
     "parity:diff": "node scripts/parity-diff.mjs",
-    "parity:content": "node scripts/parity-content-diff.mjs"
+    "parity:content": "node scripts/parity-content-diff.mjs",
+    "parity:coverage": "node scripts/parity-coverage.mjs"
   },
   "dependencies": {
     "@barba/core": "^2.10.3",

@@ -4,8 +4,9 @@
 
 This audit is the Phase 5 deliverable: what was compared, what matched, and — per the
 brief — every section that **could not be verified is explicitly labeled as such**.
-Reproduce everything with `npm run parity:capture`, `npm run parity:diff`, and
-`npm run parity:content` (see [`docs/VISUAL_REGRESSION.md`](VISUAL_REGRESSION.md) § Phase 5).
+Reproduce everything with `npm run parity:capture`, `npm run parity:diff`,
+`npm run parity:content` and `npm run parity:coverage`
+(see [`docs/VISUAL_REGRESSION.md`](VISUAL_REGRESSION.md) § Phase 5).
 
 ---
 
@@ -15,9 +16,9 @@ Reproduce everything with `npm run parity:capture`, `npm run parity:diff`, and
 |---|---|---|---|
 | 1 | **Pixel-level: original site ↔ local build** | **Unverified — external dependency.** The original host and its CDN reject all egress from the capture environment (`SSL_ERROR_SYSCALL` on both hosts, TCP connect fails). No original pixel capture exists, so no original↔local pixel diff is possible. | [`original-access/access-log.md`](parity-evidence/original-access/access-log.md) |
 | 2 | **Content-level: original site ↔ local build** | **Verified — 788 / 788 checks pass (100%).** All 26 routes (2 galleries + 24 production pages) were fetched from the original site on 2026-12-02 and compared field-by-field against `src/data/productions.ts` and against the local rendered DOM. | [`content-parity/content-diff.json`](parity-evidence/content-parity/content-diff.json) · [`content-diff.md`](parity-evidence/content-parity/content-diff.md) · source records: [`original-records.json`](parity-evidence/content-parity/original-records.json) |
-| 3 | **Pixel-level: approved baselines ↔ fresh deterministic capture** | **Verified — 9 / 9 within tolerance; 5 / 9 pixel-identical.** Max MAE 0.049, max differing pixels 0.023% (threshold of the visual suite: 1% of pixels @ 0.2). This also re-proves the deterministic harness end-to-end. | [`baseline-verification/results.json`](parity-evidence/baseline-verification/results.json) + per-baseline `sbs/overlay/diff` in [`baseline-verification/`](parity-evidence/baseline-verification/) |
-| 4 | **Geometry / layout metrics: 26 routes × 11 viewports** | **Verified — 0 real problems.** 110 metric sets: no horizontal overflow, no elements escaping the viewport, no broken images, all responses 200. 118 text-clipping flags were reviewed and are all benign-by-design (sr-only headings, a11y hints, button text-roll masks). | [`metrics/summary.json`](parity-evidence/metrics/summary.json) + per-viewport files |
-| 5 | **Interaction states (14 states)** | **13 verified via capture with state assertions; 1 degenerate-by-design.** See §5. | [`MANIFEST.json`](parity-evidence/MANIFEST.json) · [`interactions/`](parity-evidence/interactions/) |
+| 3 | **Pixel-level: approved baselines ↔ fresh deterministic capture** | **Verified — 9 / 9 within tolerance; 4 / 9 byte-identical; 8 / 9 have zero differing pixels at the comparator threshold.** Max MAE 0.049; only `films-index-open-desktop` has any differing pixels (267 px = 0.021 %, dropdown-edge AA), far inside the suite's 1 % budget. Comparison uses the genuine pixelmatch/Playwright YIQ distance (§4). | [`baseline-verification/results.json`](parity-evidence/baseline-verification/results.json) + per-baseline `sbs/overlay/diff` in [`baseline-verification/`](parity-evidence/baseline-verification/) |
+| 4 | **Geometry / layout metrics (sampled grid)** | **Verified — 0 real problems in all 110 measured cells.** Coverage is a designed sample, **not** 26 × 11: full 26-route sweeps at 3 viewports + 4-route samples at 8 more = **110 of 286 grid cells**; the 176 unmeasured cells are reported as missing, not claimed. No horizontal overflow, no escaping elements, no broken images, all HTTP 200. 118 text-clipping flags reviewed — all benign-by-design (sr-only headings, a11y hints, button text-roll masks). | [`coverage-matrix.md`](parity-evidence/coverage-matrix.md) (full route × viewport matrix) · [`metrics/summary.json`](parity-evidence/metrics/summary.json) |
+| 5 | **Interaction states (14 states)** | **13 verified via capture with DOM assertions; 1 not applicable by design** — the mobile-menu state: reference-verified that the original markup contains no menu trigger (see §5). | [`MANIFEST.json`](parity-evidence/MANIFEST.json) · [`interactions/`](parity-evidence/interactions/) |
 
 ---
 
@@ -38,8 +39,13 @@ brief's requirement for unverifiable sections.
 
 **What was substituted (achievable comparisons):** content-level parity against live
 original fetches (§3), baseline reproducibility (§4), and full local determinate corpora
-(geometry metrics §4b, interaction states §5). If egress is restored later, re-running
-`scripts/parity-capture.mjs` pointed at the original host would complete comparison 1.
+(geometry metrics §4b, interaction states §5). Page *markup* (not pixels) was also
+obtainable through third-party fetchers — the W3C Nu Html Checker's source view and a
+Wayback raw capture — and is used strictly for feature-presence classification (§5),
+never to claim pixel parity; see
+[`original-nav-source.md`](parity-evidence/original-access/original-nav-source.md).
+If egress is restored later, re-running `scripts/parity-capture.mjs` pointed at the
+original host would complete comparison 1.
 
 ---
 
@@ -81,30 +87,57 @@ production); up-next ordering is the cyclic catalog order (verified via *Ex Mach
 approved-baseline states in a fresh deterministic run (frozen clock `2026-01-01T12:00:00Z`,
 PRNG seed `0x0a24`, reduced motion, DSF 1) and compared each pair:
 
-| Baseline | MAE | % pixels differing | Verdict |
+**Comparison methodology** (matches Playwright's screenshot comparator, derived from
+pixelmatch; recorded verbatim in `results.json` → `method`):
+
+- per-pixel colour distance: **pixelmatch YIQ** — Y = 0.299R + 0.587G + 0.114B,
+  I = 0.596R − 0.274G − 0.322B, Q = 0.211R − 0.523G + 0.312B;
+  **Δ = 0.5053·ΔY² + 0.299·ΔI² + 0.1957·ΔQ²** (0 … 35215);
+- a pixel counts as **differing** when Δ > 35215·threshold² (pixelmatch `maxDelta`,
+  threshold = 0.2 → 1408.6), mirroring `toHaveScreenshot({ threshold: 0.2 })`;
+- a pair is **within tolerance** when `differingRatio ≤ 0.01`, mirroring
+  `maxDiffPixelRatio: 0.01` in `playwright.config.ts`;
+- MAE = mean over pixels of (|ΔR| + |ΔG| + |ΔB|)/3 on the 0–255 scale (raw channel
+  error, reported for information; it is not the verdict metric).
+
+| Baseline | MAE | differing px @ YIQ threshold | Verdict |
 |---|---|---|---|
-| `films-desktop` | 0.010 | 0 % | identical under threshold (text-AA bbox only) |
-| `films-index-open-desktop` | 0.049 | 0.023 % | within tolerance (dropdown render bbox) |
-| `television-desktop` | 0.018 | 0.004 % | within tolerance |
-| `production-desktop` | 0.000 | 0 % | **pixel-identical** |
-| `production-trailer-desktop` | 0.000 | 0 % | **pixel-identical** |
-| `not-found-desktop` | 0.000 | 0 % | **pixel-identical** |
-| `films-tablet` | 0.005 | 0 % | **pixel-identical** (sub-threshold AA) |
-| `films-mobile` | 0.002 | 0 % | **pixel-identical** (sub-threshold AA) |
-| `production-mobile` | 0.000 | 0 % | **pixel-identical** |
+| `films-desktop` | 0.010 | 0 (ratio 0) | identical under threshold (raw AA only) |
+| `films-index-open-desktop` | 0.049 | 267 (ratio 0.021 %) | within tolerance (dropdown-edge AA) |
+| `television-desktop` | 0.018 | 0 (ratio 0) | identical under threshold (raw AA only) |
+| `production-desktop` | 0.000 | 0 | **byte-identical** |
+| `production-trailer-desktop` | 0.000 | 0 | **byte-identical** |
+| `not-found-desktop` | 0.000 | 0 | **byte-identical** |
+| `films-tablet` | 0.005 | 0 (ratio 0) | identical under threshold (raw AA only) |
+| `films-mobile` | 0.002 | 0 (ratio 0) | identical under threshold (raw AA only) |
+| `production-mobile` | 0.000 | 0 | **byte-identical** |
 
-Threshold used for "% differing": YIQ Δ > 0.2, mirroring the visual suite's
-`maxDiffPixelRatio: 0.01 / threshold: 0.2`. Each baseline's folder in
-[`baseline-verification/`](parity-evidence/baseline-verification/) contains `sbs.png`,
-`overlay.png`, `diff.png` for reviewer inspection.
+Each baseline's folder in [`baseline-verification/`](parity-evidence/baseline-verification/)
+contains `sbs.png`, `overlay.png`, `diff.png` for reviewer inspection. Screenshot inputs
+are the preserved Phase 5 captures; only comparator outputs were regenerated.
 
-### 4b. Geometry metrics — VERIFIED
+### 4b. Geometry metrics & coverage — VERIFIED (measured cells)
 
-[`metrics/summary.json`](parity-evidence/metrics/summary.json) rolls up 110 route×viewport
-sets (Set A: 26 routes @ 1440×900; Set B: 4 routes @ 1280/1600/1920; Set C: 4 routes across
-the 10-viewport matrix; Set D: 22 routes @ 390×844 and 768×1024):
+Coverage is a **designed sample** of the 26-route × 11-viewport grid — **110 of 286
+cells**, with identical screenshot and geometry sets (no cell has one without the
+other). The full route × viewport matrix — screenshot availability, geometry
+availability and result, test assertions, and explicitly listed missing coverage —
+is [`coverage-matrix.md`](parity-evidence/coverage-matrix.md) /
+[`coverage-matrix.json`](parity-evidence/coverage-matrix.json) (regenerate with
+`node scripts/parity-coverage.mjs`):
 
-- `horizontalScroll > 0`: **0 sets**
+- full 26-route sweeps at `desktop-1440x900`, `mobile-390x844`, `tablet-768x1024`
+  (78 cells);
+- 4-route samples (`/`, `/television`, `/production/tony`, `/production/hazbin-hotel`)
+  at the other 8 viewports (32 cells) — `desktop-1600x900` is capture-only and is not
+  part of the e2e test matrix;
+- the **176 unmeasured grid cells are reported as missing** in the matrix; no
+  measurement is claimed for them.
+
+Rollup ([`metrics/summary.json`](parity-evidence/metrics/summary.json)) over the 110
+measured cells:
+
+- `horizontalScroll > 0`: **0 cells**
 - elements escaping the viewport: **0**
 - broken images: **0**
 - non-200 responses: **0**
@@ -128,7 +161,7 @@ images: [`interactions/`](parity-evidence/interactions/); per-state machine note
 | `gallery-disc-flip-settled` | ✅ | Space + 6000 ms, reviews shown (5 / 4½ stars visible) | **Verified** — see harness note §6 |
 | `nav-index-open` | ✅ | `data-nav-dropdown="open"` | **Verified** |
 | `nav-index-select-jump` | ✅ | lead **"Marty Supreme"** after selecting dropdown entry 4 | **Verified** |
-| `nav-menu-open-mobile` | ✅ | `data-menu-status` stays `"closed"` | **Degenerate by design** — see below |
+| `nav-menu-open-mobile` | ✅ | `data-menu-status` stays `"closed"` | **Not applicable by design — reference-verified** (no menu trigger exists in the original either) |
 | `transition-detail-open-mid` | ✅ | Enter + 700 ms mid-dissolve | **Verified** (mid-state) |
 | `transition-detail-open-done` | ✅ | hero **"Backrooms"** (first disc) | **Verified** |
 | `production-trailer-poster-region` | ✅ | trailer still region scrolled into view | **Verified** |
@@ -138,15 +171,22 @@ images: [`interactions/`](parity-evidence/interactions/); per-state machine note
 | `trailer-lightbox-controls` | ✅ | lightbox open, play/pause pressed | **Verified (offline fallback path)** |
 | `not-found-shelf-seeded` | ✅ | seeded pick **"The Smashing Machine"** == predicted pick | **Verified** (PRNG-guard re-proved) |
 
-**`nav-menu-open-mobile` — degenerate by design.** The mobile layout is a persistent
-bottom nav dock (logo / Films / Television / Index), captured as such. There is **no
-`[data-menu-button]` element in the DOM at any viewport**; the runtime's menu-toggle state
-machine (`experienceCore.js`, click → `data-menu-status` open/closed + `aria-expanded`) is
-present but has no trigger to bind to. The approved `films-mobile` baseline shows the same
-dock, so the rendered design is consistent with the reviewed baseline. *Original-site
-comparison is blocked (§2), so whether the original's mobile nav exposes an additional
-menu trigger cannot be settled here — flagged as an open question for design review, not
-as a failure.*
+**`nav-menu-open-mobile` — not applicable by design; classified against the reference
+markup (earlier "open question" resolved).** The original website genuinely has **no
+mobile menu trigger**: the complete `<nav>` markup of the live original (source lines
+65–180, retrieved via the W3C Nu Html Checker source view on 2026-12-02 and corroborated
+by a Wayback raw capture) contains exactly the logo, Films, Television and the Index
+dropdown — no `[data-menu-button]`, no burger/hamburger, no "Open menu" label. Navigation
+is handled by the persistent docked nav, identical to the local implementation (same
+structure, same static `data-menu-status="closed"`, same absence of a trigger; the
+runtime's menu-button state machine is a guarded, inert handler in both). Verbatim
+evidence: [`original-nav-source.md`](parity-evidence/original-access/original-nav-source.md).
+**Classification: verified equivalent behaviour — intentionally absent in the
+reference.** No local functionality is missing; the captured state records the closed,
+always-visible bottom dock (consistent with the approved `films-mobile` baseline). (A
+related red herring is also resolved in the evidence file: nav items report
+`visibility: hidden` early in the page lifetime because of the original's 20-second
+`data-preload` intro gate, not because of a collapsed menu.)
 
 **Trailer states — YouTube-dependent playback** is **Unverified by nature** (requires the
 real YouTube embed + network). The captures prove the deterministic offline fallback: the

@@ -102,10 +102,21 @@ async function measureNavigation(page: Page, items: NavItem[]): Promise<NavMeasu
 
 /**
  * The navigation bar animates into its docked position after a page becomes
- * interactive. Geometry is only meaningful once it has stopped moving, so
- * sample until two consecutive measurements are identical.
+ * interactive, and the runtime re-measures the dock once web fonts resolve
+ * (experienceCore init: `re()` runs immediately, then again from
+ * `document.fonts.ready.then(Ye)`). The pre-font layout can be stable but
+ * wrong — fallback metrics squeeze the labels until the post-font measure —
+ * so first wait for the explicit readiness signals (fonts resolved, nav
+ * initialised), then sample until two consecutive measurements are identical.
  */
 async function settledNavigation(page: Page, items: NavItem[]): Promise<NavMeasurement[]> {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  await page.waitForFunction(() => {
+    const nav = document.querySelector('nav');
+    return !!nav && nav.getAttribute('data-navigation-init') === 'true';
+  });
   let previous = '';
   let unchanged = 0;
   await expect

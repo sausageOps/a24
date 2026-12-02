@@ -7,9 +7,22 @@
  *   • side-by-side composition
  *   • 50/50 semi-transparent overlay
  *   • amplified pixel-difference image
- *   • mean absolute error (MAE), % differing pixels (YIQ threshold 0.2,
- *     the same perceptual threshold Playwright's screenshot comparator uses),
- *     and the bounding box of differing pixels.
+ *   • mean absolute error (MAE), % differing pixels, and the bounding box of
+ *     differing pixels.
+ *
+ * Comparison methodology (matches Playwright's screenshot comparator, which
+ * derives from pixelmatch):
+ *   • MAE = mean over pixels of (|ΔR| + |ΔG| + |ΔB|) / 3, on the 0–255 scale.
+ *   • Per-pixel colour distance is the pixelmatch YIQ perceptual distance:
+ *       Y = 0.299R + 0.587G + 0.114B
+ *       I = 0.596R − 0.274G − 0.322B
+ *       Q = 0.211R − 0.523G + 0.312B
+ *       Δ = 0.5053·ΔY² + 0.299·ΔI² + 0.1957·ΔQ²   (range 0…35215)
+ *     A pixel counts as DIFFERENT when Δ > 35215·threshold²  (pixelmatch's
+ *     `maxDelta`), with threshold = 0.2 — the same `threshold` value the
+ *     visual suite passes to toHaveScreenshot (playwright.config.ts).
+ *   • A pair is within tolerance when differingRatio ≤ 0.01, mirroring the
+ *     suite's `maxDiffPixelRatio: 0.01`.
  *
  * Default comparisons: the nine approved baselines (tests/visual-baselines/)
  * against the fresh deterministic captures in docs/parity-evidence/, proving
@@ -133,7 +146,20 @@ function encodePng(file, width, height, rgba) {
   fs.writeFileSync(file, png);
 }
 
-/* ---------------- comparison ---------------- */
+/* ---------------- comparison ----------------
+ * Per-pixel colour distance: pixelmatch's YIQ perceptual distance (see the
+ * header for the exact transform and threshold semantics). */
+function yiqDelta(r1, g1, b1, r2, g2, b2) {
+  const y = 0.299 * r1 + 0.587 * g1 + 0.114 * b1 - (0.299 * r2 + 0.587 * g2 + 0.114 * b2);
+  const i = 0.596 * r1 - 0.274 * g1 - 0.322 * b1 - (0.596 * r2 - 0.274 * g2 - 0.322 * b2);
+  const q = 0.211 * r1 - 0.523 * g1 + 0.312 * b1 - (0.211 * r2 - 0.523 * g2 + 0.312 * b2);
+  return 0.5053 * y * y + 0.299 * i * i + 0.1957 * q * q;
+}
+
+const THRESHOLD = 0.2; // Playwright toHaveScreenshot `threshold` (pixelmatch semantics)
+const MAX_DELTA = 35215 * THRESHOLD * THRESHOLD; // pixelmatch `maxDelta`
+const MAX_DIFF_PIXEL_RATIO = 0.01; // Playwright `maxDiffPixelRatio`
+
 function compare(leftFile, rightFile, outDir, name) {
   const a = decodePng(leftFile);
   const b = decodePng(rightFile);
@@ -147,7 +173,6 @@ function compare(leftFile, rightFile, outDir, name) {
   }
   const { width: w, height: h } = a;
   const diff = Buffer.alloc(w * h * 4);
-  const sbs = Buffer.alloc(w * 2 * h * 4);
   const overlay = Buffer.alloc(w * h * 4);
   let absErr = 0;
   let differing = 0;
@@ -161,11 +186,10 @@ function compare(leftFile, rightFile, outDir, name) {
     const dg = Math.abs(a.data[o + 1] - b.data[o + 1]);
     const db = Math.abs(a.data[o + 2] - b.data[o + 2]);
     absErr += (dr + dg + db) / 3;
-    // YIQ perceptual distance, threshold 0.2 (Playwright's default)
-    const y = 0.299 * dr + 0.587 * dg + 0.114 * db; // proxy on channel deltas
-    const rm = (a.data[o] + b.data[o]) / 2;
-    const yd = (0.299 * (a.data[o] - b.data[o])) ** 2 + (0.587 * (a.data[o + 1] - b.data[o + 1])) ** 2 + (0.114 * (a.data[o + 2] - b.data[o + 2])) ** 2;
-    const isDiff = Math.sqrt(yd / (255 * 255)) > 0.2 / 3.5 || y / 255 > 0.35;
+    // pixelmatch YIQ perceptual distance vs `maxDelta` (see header)
+    const isDiff =
+      yiqDelta(a.data[o], a.data[o + 1], a.data[o + 2], b.data[o], b.data[o + 1], b.data[o + 2]) >
+      MAX_DELTA;
     if (isDiff) {
       differing += 1;
       const x = i % w;
@@ -190,11 +214,6 @@ function compare(leftFile, rightFile, outDir, name) {
     overlay[o + 1] = (a.data[o + 1] + b.data[o + 1]) / 2;
     overlay[o + 2] = (a.data[o + 2] + b.data[o + 2]) / 2;
     overlay[o + 3] = 255;
-    // sbs
-    sbs[o * 2] = a.data[o];
-    sbs[o * 2 + 1] = a.data[o + 1];
-    sbs[o * 2 + 2] = a.data[o + 2];
-    sbs[o * 2 + 3] = 255;
   }
   // sbs row-wise (fix layout: two images side by side, width*2)
   const sbsBuf = Buffer.alloc(w * 2 * h * 4);
@@ -212,8 +231,10 @@ function compare(leftFile, rightFile, outDir, name) {
     dimensions: `${w}x${h}`,
     meanAbsoluteError: Number((absErr / (w * h)).toFixed(3)),
     differingPixels: differing,
+    differingRatio: Number((differing / (w * h)).toFixed(6)),
     differingPercent: Number(((differing / (w * h)) * 100).toFixed(3)),
     diffBoundingBox: maxX >= 0 ? { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 } : null,
+    withinTolerance: differing / (w * h) <= MAX_DIFF_PIXEL_RATIO,
   };
 }
 
@@ -251,10 +272,28 @@ async function main() {
     console.log(
       res.error
         ? `${name}: ERROR ${res.error}`
-        : `${name}: MAE=${res.meanAbsoluteError} differing=${res.differingPercent}% bbox=${JSON.stringify(res.diffBoundingBox)}`
+        : `${name}: MAE=${res.meanAbsoluteError} differing=${res.differingPercent}% ` +
+            `(ratio ${res.differingRatio}, ${res.withinTolerance ? 'within' : 'OVER'}) ` +
+            `bbox=${JSON.stringify(res.diffBoundingBox)}`
     );
   }
-  fs.writeFileSync(path.join(outRoot, 'results.json'), JSON.stringify({ generatedAt: new Date().toISOString(), results }, null, 1));
+  fs.writeFileSync(
+    path.join(outRoot, 'results.json'),
+    JSON.stringify(
+      {
+        generatedAt: new Date().toISOString(),
+        method: {
+          distance: 'pixelmatch YIQ: Δ = 0.5053·ΔY² + 0.299·ΔI² + 0.1957·ΔQ², YIQ from RGB',
+          pixelThreshold: `Δ > 35215·${THRESHOLD}² (${MAX_DELTA}) counts as differing (pixelmatch maxDelta, Playwright threshold=${THRESHOLD})`,
+          pairTolerance: `differingRatio ≤ ${MAX_DIFF_PIXEL_RATIO} (Playwright maxDiffPixelRatio)`,
+          mae: 'mean over pixels of (|ΔR|+|ΔG|+|ΔB|)/3, 0–255 scale',
+        },
+        results,
+      },
+      null,
+      1
+    )
+  );
 }
 
 main().catch((e) => {

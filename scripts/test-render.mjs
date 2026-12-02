@@ -27,6 +27,7 @@ try {
   const { PageShell } = await server.ssrLoadModule('/src/components/PageShell.tsx');
   const { resolveRoute, ROUTE_PATHS } = await server.ssrLoadModule('/src/lib/router.ts');
   const { PRODUCTIONS } = await server.ssrLoadModule('/src/data/productions.ts');
+  const { getTrailerSource } = await server.ssrLoadModule('/src/lib/productions.ts');
 
   const bySlug = new Map(PRODUCTIONS.map((production) => [production.slug, production]));
 
@@ -65,7 +66,8 @@ try {
       }
       if (!html.includes('production-hero')) details.push('missing production hero');
       if (!html.includes(production?.title ?? '___')) details.push('missing production title');
-      if (!html.includes(production?.trailerYoutubeUrl ?? '___')) {
+      const trailerSource = production ? getTrailerSource(production) : null;
+      if (!trailerSource || !html.includes(`data-trailer-src="${trailerSource}"`)) {
         details.push('missing trailer source');
       }
     }

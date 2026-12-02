@@ -37,8 +37,11 @@ No environment variables are required.
 | `npm run preview` | Serves the build with `vite preview` on :4173 |
 | `npm start` | Dependency-free production server with correct status codes |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | Asset audit + render tests + production route/security suite |
-| `npm run test:routes` | 225 HTTP checks against `server.mjs` (auto-started) |
+| `npm run validate:content` | Validates every production record, asset reference, route and shared label (exact record + field on failure) |
+| `npm test` | Asset audit + render tests + content architecture tests + content-editing acceptance test + production route/security suite |
+| `npm run test:content` | 112 checks: catalog shape, lookup helpers, route/metadata generation, asset existence, validation guards, gallery/Index/detail/shelf consumers, the `index.html` preload script |
+| `npm run test:content-edit` | 91 checks: a title/credit/year/artwork edit, an added test record, a removed field and a site-wide route edit propagate (or are rejected) through every consumer; data edits run in memory, the brief on-disk edits for the CLI/Vite-pipeline checks are restored and hash-verified |
+| `npm run test:routes` | 226 HTTP checks against `server.mjs` (auto-started; run `npm run build` first) |
 | `npm run test:routes:dev` | 202 routing checks against a running dev server on :3000 |
 | `npm run test:render` | Server-renders the React tree for all 26 routes + 404 |
 | `npm run test:hosts` | Verifies the Vite host allowlist (:3000, or `-- --port 4173`) |
@@ -53,19 +56,50 @@ No environment variables are required.
 index.html                 app shell (metadata, font preloads)
 src/
   App.tsx                  route resolution + runtime bootstrap
-  lib/router.ts            route table, resolution, path normalisation, metadata
+  types/production.ts      the production data model (ProductionRecord & friends)
+  data/productions.ts      THE catalog: 24 typed records — all production content
+  data/siteConfig.ts       THE site-wide config: brand, routes, labels, default page meta
+  lib/productions.ts       selectors/helpers: FILMS/TELEVISION, by-slug, routes, credits,
+                           metadata rows, links, trailer source, page meta
+  lib/router.ts            route table, resolution, document metadata sync
   lib/localRouteResponder.tsx  synthetic page HTML for Barba transitions
   runtime/bootstrapEngine.ts   wires GSAP/Barba/Three globals, starts the runtime
   runtime/experienceCore.js    original experience runtime (do not refactor)
-  components/              Navbar, galleries, production page, 404, lightbox
-  data/                    productions, site config, inline SVG
+  components/              Navbar (Index), galleries, production page, 404, lightbox
+  data/signatureSvg.ts     inline SVG paths
   styles/site.css          original-style stylesheet
-public/                    fonts, images, media (all local)
+public/                    fonts, images, media (all local; media/<films|tv>/<slug>/)
 server.mjs                 production static server (real 404s, zero deps)
 vite.routePlugin.ts        dev/preview 404 routing + build artifacts
-scripts/                   route tests, asset audit, static prerender
-docs/                      routing, deployment, dependency and notices docs
+scripts/                   content validation, content tests, route tests, asset audit, static prerender
+docs/                      content editing/architecture/audit, routing, deployment, notices
 ```
+
+---
+
+## Content editing
+
+All production content lives in **one** typed file, `src/data/productions.ts`
+(12 films + 12 television). The same record drives its gallery entry, the Index
+dropdown, the production page, the UP NEXT shelf, the document title and the
+share metadata — nothing is duplicated in components. Site-wide labels, route
+paths and default metadata live in `src/data/siteConfig.ts`.
+
+```bash
+# edit src/data/productions.ts (or siteConfig.ts), then:
+npm run validate:content     # records, assets, routes, labels — exact record + field on failure
+npm run test:content         # proves every consumer reads the records
+npm run dev                  # HMR shows the change immediately
+```
+
+Start with [docs/CONTENT_EDITING.md](docs/CONTENT_EDITING.md) (how-to for every
+kind of edit); the data model and data flow are in
+[docs/CONTENT_ARCHITECTURE.md](docs/CONTENT_ARCHITECTURE.md).
+
+Site-wide routes also have one source: `SITE_CONFIG.routes` drives the navbar,
+the router and the inline preload script in `index.html` (placeholder tokens
+there are replaced by `vite.routePlugin.ts` when the shell is served and built,
+so the script stays synchronous and no route value is duplicated).
 
 ---
 
@@ -115,6 +149,9 @@ Platform requirements and limitations are documented in
 
 | Document | Contents |
 | --- | --- |
+| [docs/CONTENT_EDITING.md](docs/CONTENT_EDITING.md) | How to edit titles, credits, synopsis, reviews, awards, artwork, trailers, links; add/remove productions; validate |
+| [docs/CONTENT_ARCHITECTURE.md](docs/CONTENT_ARCHITECTURE.md) | Data model, required/optional fields, site config, lookup helpers, consumers, asset conventions, data flow |
+| [docs/CONTENT_AUDIT.md](docs/CONTENT_AUDIT.md) | Where every piece of content lived before/after Phase 2; regression proof |
 | [docs/ROUTING.md](docs/ROUTING.md) | Route table, normalisation, navigation lifecycle, Barba integration, 404 layers |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Requirements, Node/Netlify/Vercel/GitHub Pages hosting, checklist |
 | [docs/EXTERNAL_DEPENDENCY_AUDIT.md](docs/EXTERNAL_DEPENDENCY_AUDIT.md) | Every external host, why it exists, whether it is essential |
@@ -130,8 +167,17 @@ Platform requirements and limitations are documented in
   binary, browser downloads blocked), so WebGL rendering, keyboard navigation,
   the trailer lightbox and Barba transition animations still need the manual pass
   in [docs/MANUAL_QA.md](docs/MANUAL_QA.md). Routing, status codes, host
-  security and per-route React rendering are covered automatically (225 + 202 +
-  30 + 15 checks).
+  security, per-route React rendering and the whole content architecture are
+  covered automatically (226 + 203 + 30 + 15 route checks, 112 content checks,
+  91 content-editing checks, `validate:content`).
+- **Trailer-lightbox labels are only partly centralised.** `TrailerLightbox`
+  renders its initial labels from `SITE_CONFIG.labels.lightbox`, but the
+  protected runtime (`src/runtime/experienceCore.js`) rewrites the play/pause
+  and fullscreen controls with its own literals (`PAUSE`/`PLAY`/`OFFLINE`,
+  `MAXIMIZE`/`MINIMIZE`) and offers no configuration hook. `pause` and
+  `maximize` must therefore keep the runtime's values — `validate:content`
+  rejects any other value. Externalising those labels is a Phase 3 runtime
+  change (see docs/CONTENT_ARCHITECTURE.md › Runtime-owned UI text).
 - The build is a single self-contained `index.html` (~2 MB / ~626 kB gzip), so
   the 404 document is the same size, and `build:static` duplicates it per route.
 - Third-party trailer playback requires network access to YouTube; the rest of

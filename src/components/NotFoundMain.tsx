@@ -41,7 +41,7 @@ export function NotFoundMain() {
           <a
             aria-label={SITE_CONFIG.notFound.spinAriaLabel}
             data-scroll-next-link=""
-            href="/"
+            href={SITE_CONFIG.routes.films}
             className="scroll-to__link w-inline-block"
           ></a>
         </div>

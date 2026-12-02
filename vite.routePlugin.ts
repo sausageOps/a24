@@ -115,8 +115,35 @@ function escapeAttribute(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 }
 
-/** Rewrite <title> and the description/og/twitter meta tags in a built HTML file. */
-function applyDocumentMetadata(html: string, title: string, description: string): string {
+/**
+ * Route tokens for the inline <head> preload script.
+ *
+ * That script runs synchronously before any module, so it cannot import
+ * SITE_CONFIG. index.html therefore carries placeholder tokens for the two
+ * gallery routes, and `transformIndexHtml` swaps in the authoritative values
+ * from SITE_CONFIG.routes — both when the shell is served in dev/preview and
+ * when it is built. The route value lives in exactly one place.
+ */
+const ROUTE_TOKENS: ReadonlyArray<readonly [token: string, value: string]> = [
+  ['__A24_ROUTE_FILMS__', SITE_CONFIG.routes.films],
+  ['__A24_ROUTE_TELEVISION__', SITE_CONFIG.routes.television],
+];
+const UNRESOLVED_ROUTE_TOKEN_RE = /__A24_ROUTE_[A-Z_]+__/;
+
+/** Replace every route token with a JSON-escaped string literal of its value. */
+function injectRouteTokens(html: string): string {
+  return ROUTE_TOKENS.reduce(
+    (acc, [token, value]) => acc.split(token).join(JSON.stringify(value)),
+    html
+  );
+}
+
+/**
+ * Rewrite <title> and the description/og/twitter meta tags in a built HTML file.
+ * `ogImage` is optional: when given, og:image / twitter:image follow the route
+ * (production pages use the record's trailer poster; galleries use the site default).
+ */
+function applyDocumentMetadata(html: string, title: string, description: string, ogImage?: string): string {
   const withTitle = html.replace(/<title>[^<]*<\/title>/i, `<title>${escapeAttribute(title)}</title>`);
   const metaReplacements: Array<[string, string, string]> = [
     ['name', 'description', description],
@@ -124,6 +151,12 @@ function applyDocumentMetadata(html: string, title: string, description: string)
     ['property', 'og:description', description],
     ['name', 'twitter:title', title],
     ['name', 'twitter:description', description],
+    ...(ogImage
+      ? ([
+          ['property', 'og:image', ogImage],
+          ['name', 'twitter:image', ogImage],
+        ] as Array<[string, string, string]>)
+      : []),
   ];
   return metaReplacements.reduce((acc, [attr, key, value]) => {
     const tagRe = new RegExp(`<meta[^>]*\\b${attr}="${escapeRegExp(key)}"[^>]*>`, 'i');
@@ -156,6 +189,14 @@ async function writeBuildArtifacts(config: ResolvedConfig): Promise<void> {
   if (!fs.existsSync(indexPath)) return;
 
   const indexHtml = await fs.promises.readFile(indexPath, 'utf8');
+  if (UNRESOLVED_ROUTE_TOKEN_RE.test(indexHtml)) {
+    // transformIndexHtml did not run for the entry shell: fail loudly rather
+    // than ship a preload script referencing undefined variables.
+    throw new Error(
+      '[a24-route-status] dist/index.html still contains an unresolved route token ' +
+        `(matched ${UNRESOLVED_ROUTE_TOKEN_RE.exec(indexHtml)?.[0]}); expected SITE_CONFIG.routes values.`
+    );
+  }
 
   // Resolve the manifest through the same resolver the client uses.
   const routes = listResolvedRoutes().map((route) => ({
@@ -163,6 +204,7 @@ async function writeBuildArtifacts(config: ResolvedConfig): Promise<void> {
     kind: route.kind,
     title: route.title,
     description: route.description,
+    ogImage: route.ogImage,
   }));
 
   const notFoundHtml = applyDocumentMetadata(
@@ -202,6 +244,10 @@ export function routeStatusPlugin(): Plugin {
 
     configResolved(config) {
       resolvedConfig = config;
+    },
+
+    transformIndexHtml(html) {
+      return injectRouteTokens(html);
     },
 
     configureServer(server) {

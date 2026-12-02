@@ -36,7 +36,7 @@ function escapeAttribute(value) {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 }
 
-function applyMetadata(html, title, description) {
+function applyMetadata(html, title, description, ogImage) {
   const withTitle = html.replace(/<title>[^<]*<\/title>/i, `<title>${escapeAttribute(title)}</title>`);
   const metas = [
     ['name', 'description', description],
@@ -44,6 +44,14 @@ function applyMetadata(html, title, description) {
     ['property', 'og:description', description],
     ['name', 'twitter:title', title],
     ['name', 'twitter:description', description],
+    // Per-route share image (routes.json ogImage, from the production record); the
+    // twitter:image tag does not exist in the shell, so that replace is a no-op.
+    ...(ogImage
+      ? [
+          ['property', 'og:image', ogImage],
+          ['name', 'twitter:image', ogImage],
+        ]
+      : []),
   ];
   return metas.reduce((acc, [attr, key, value]) => {
     const tagRe = new RegExp(`<meta[^>]*\\b${attr}="${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>`, 'i');
@@ -58,7 +66,7 @@ for (const route of manifest.routes) {
   if (route.path === '/') continue; // dist/index.html already is the home page
   const dir = path.join(DIST, route.path);
   fs.mkdirSync(dir, { recursive: true });
-  const html = applyMetadata(indexHtml, route.title, route.description).replace(
+  const html = applyMetadata(indexHtml, route.title, route.description, route.ogImage).replace(
     '<head>',
     '<head>\n    <meta name="a24-prerendered-route" content="1" />'
   );

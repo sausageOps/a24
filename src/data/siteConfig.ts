@@ -1,7 +1,20 @@
 import type { PageMetaConfig } from '../types/production';
 
+/**
+ * Site-wide configuration: everything that is *not* production-specific.
+ *
+ * Only global values belong here — brand, default page metadata, navigation
+ * labels, route paths and shared UI labels. Production content lives in
+ * `src/data/productions.ts` and is reached through `src/lib/productions.ts`.
+ */
 export const SITE_CONFIG = {
   brandName: 'A24',
+  routes: {
+    films: '/',
+    television: '/television',
+    /** Detail routes are `${production}/<slug>` — see productionPath() in src/lib/productions.ts. */
+    production: '/production',
+  },
   filmsMeta: {
     title: 'A24 — Films',
     description:
@@ -27,6 +40,50 @@ export const SITE_CONFIG = {
   galleryHeadings: {
     filmsSrTitle: 'Discover the A24 library of Films',
     televisionSrTitle: 'Discover the A24 library of Television',
+  },
+  gallery: {
+    /** How many cast members the gallery panel lists (the production page lists all). */
+    castLimit: 5,
+  },
+  labels: {
+    credits: {
+      directedBy: 'DIRECTED BY',
+      writtenBy: 'WRITTEN BY',
+      starring: 'STARRING',
+    },
+    metadata: {
+      year: 'YEAR',
+      genre: 'GENRE',
+      languages: 'LANGUAGES',
+      runtime: 'RUNTIME',
+      episodes: 'EPISODES',
+    },
+    links: {
+      streaming: 'WATCH ONLINE',
+      purchase: 'GET IN BLU-RAY',
+    },
+    production: {
+      watchTrailer: 'WATCH TRAILER',
+      shelfKicker: 'UP NEXT',
+      shelfTitle: 'Next production',
+      shelfLinkAriaLabel: 'Go to the next production',
+    },
+    lightbox: {
+      // Initial labels rendered by TrailerLightbox. The protected runtime
+      // (src/runtime/experienceCore.js) rewrites the play/pause and fullscreen
+      // controls itself with its own literals — PAUSE / PLAY / OFFLINE and
+      // MAXIMIZE / MINIMIZE — on every playback, connectivity or fullscreen
+      // change, and reads nothing from the DOM or this config. `pause` and
+      // `maximize` must therefore keep exactly these values (validate:content
+      // enforces it) or the control text would flip after the first toggle.
+      // Phase 3 limitation: externalise the runtime's labels.
+      tapForSound: 'TAP FOR SOUND',
+      close: 'CLOSE',
+      pause: 'PAUSE', // runtime-owned literal
+      sound: 'SOUND',
+      maximize: 'MAXIMIZE', // runtime-owned literal
+      timePlaceholder: '00:00 / 00:00',
+    },
   },
   notFound: {
     shelfTitle: '404 | Empty | Shelf',

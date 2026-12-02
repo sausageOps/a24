@@ -77,9 +77,9 @@ same rules:
 3. **In-app link click.** Barba intercepts the click, requests the target
    document with `XMLHttpRequest`, runs the original `disc-flip` /
    `disc-detail-open` / `disc-detail-close` transitions, swaps the container and
-   pushes history. All 24 detail links are produced from
-   `gallery.detailUrl` in the data, and the test suite asserts every one of them
-   is a real route.
+   pushes history. All 24 detail links are produced from each record's `slug`
+   through `productionPath()` (`src/lib/productions.ts`), and the test suite
+   asserts every one of them is a real route.
 4. **Back / forward.** Barba's `popstate` handler restores the cached page; a
    second `popstate` listener in `bootstrapExperience` re-syncs the document
    title and meta tags.

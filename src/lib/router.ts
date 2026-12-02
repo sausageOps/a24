@@ -1,18 +1,24 @@
 import type { ProductionRecord } from '../types/production';
-import { PRODUCTIONS, PRODUCTIONS_BY_SLUG } from '../data/productions';
 import { SITE_CONFIG } from '../data/siteConfig';
+import {
+  buildProductionPageMeta,
+  getProductionBySlug,
+  productionPath,
+  productionPaths,
+} from './productions';
 
 export type ResolvedRoute =
-  | { kind: 'films'; pathname: string; title: string; description: string }
-  | { kind: 'television'; pathname: string; title: string; description: string }
+  | { kind: 'films'; pathname: string; title: string; description: string; ogImage: string }
+  | { kind: 'television'; pathname: string; title: string; description: string; ogImage: string }
   | {
       kind: 'production';
       pathname: string;
       production: ProductionRecord;
       title: string;
       description: string;
+      ogImage: string;
     }
-  | { kind: 'not-found'; pathname: string; title: string; description: string };
+  | { kind: 'not-found'; pathname: string; title: string; description: string; ogImage: string };
 
 export function normalizePathname(input: string): string {
   try {
@@ -26,38 +32,53 @@ export function normalizePathname(input: string): string {
   }
 }
 
+/**
+ * Map a pathname to the page it represents. Titles and descriptions for the
+ * gallery and 404 pages come from SITE_CONFIG; production pages derive theirs
+ * from the record (`buildProductionPageMeta`), so a title edit in the data is
+ * the only place a document title ever changes.
+ */
 export function resolveRoute(input: string): ResolvedRoute {
   const pathname = normalizePathname(input);
 
-  if (pathname === '/') {
+  if (pathname === SITE_CONFIG.routes.films) {
     return {
       kind: 'films',
       pathname: '/',
       title: SITE_CONFIG.filmsMeta.title,
       description: SITE_CONFIG.filmsMeta.description,
+      ogImage: SITE_CONFIG.filmsMeta.ogImage,
     };
   }
 
-  if (pathname === '/television') {
+  if (pathname === SITE_CONFIG.routes.television) {
     return {
       kind: 'television',
-      pathname: '/television',
+      pathname: SITE_CONFIG.routes.television,
       title: SITE_CONFIG.televisionMeta.title,
       description: SITE_CONFIG.televisionMeta.description,
+      ogImage: SITE_CONFIG.televisionMeta.ogImage,
     };
   }
 
-  const prodMatch = pathname.match(/^\/production\/([^/]+)$/);
-  if (prodMatch) {
-    const slug = decodeURIComponent(prodMatch[1]);
-    const production = PRODUCTIONS_BY_SLUG[slug];
-    if (production) {
+  const prefix = `${SITE_CONFIG.routes.production}/`;
+  if (pathname.startsWith(prefix)) {
+    let slug: string;
+    try {
+      slug = decodeURIComponent(pathname.slice(prefix.length));
+    } catch {
+      slug = '';
+    }
+    const production = getProductionBySlug(slug);
+    if (production && production.slug === slug) {
+      const meta = buildProductionPageMeta(production);
       return {
         kind: 'production',
-        pathname: `/production/${production.slug}`,
+        pathname: productionPath(production),
         production,
-        title: production.pageTitle,
-        description: production.metaDescription,
+        title: meta.title,
+        description: meta.description,
+        ogImage: meta.ogImage,
       };
     }
   }
@@ -67,6 +88,7 @@ export function resolveRoute(input: string): ResolvedRoute {
     pathname,
     title: SITE_CONFIG.notFoundMeta.title,
     description: SITE_CONFIG.notFoundMeta.description,
+    ogImage: SITE_CONFIG.notFoundMeta.ogImage,
   };
 }
 
@@ -77,9 +99,9 @@ export function resolveRoute(input: string): ResolvedRoute {
  * build-time route manifest all share one source of truth.
  */
 export const ROUTE_PATHS: readonly string[] = [
-  '/',
-  '/television',
-  ...PRODUCTIONS.map((production) => `/production/${production.slug}`),
+  SITE_CONFIG.routes.films,
+  SITE_CONFIG.routes.television,
+  ...productionPaths(),
 ];
 
 /** Resolve every known route. Used by the build to emit `dist/routes.json`. */
@@ -87,12 +109,22 @@ export function listResolvedRoutes(): ResolvedRoute[] {
   return ROUTE_PATHS.map((path) => resolveRoute(path));
 }
 
+/**
+ * Push a resolved route's metadata into the live document. Called on first
+ * load and after every Barba / popstate navigation, so the browser tab and
+ * the share tags always describe the record currently on screen.
+ */
 export function syncDocumentMetadata(route: ResolvedRoute): void {
   if (typeof document === 'undefined') return;
   document.title = route.title;
 
-  const setMeta = (selector: string, content: string) => {
-    const el = document.querySelector<HTMLMetaElement>(selector);
+  const setMeta = (selector: string, content: string, createAs?: { attr: 'name' | 'property'; key: string }) => {
+    let el = document.querySelector<HTMLMetaElement>(selector);
+    if (!el && createAs) {
+      el = document.createElement('meta');
+      el.setAttribute(createAs.attr, createAs.key);
+      document.head.appendChild(el);
+    }
     if (el) el.setAttribute('content', content);
   };
 
@@ -101,4 +133,16 @@ export function syncDocumentMetadata(route: ResolvedRoute): void {
   setMeta('meta[property="og:description"]', route.description);
   setMeta('meta[name="twitter:title"]', route.title);
   setMeta('meta[name="twitter:description"]', route.description);
+  setMeta('meta[property="og:image"]', route.ogImage);
+  setMeta('meta[name="twitter:image"]', route.ogImage, { attr: 'name', key: 'twitter:image' });
+
+  if (typeof window !== 'undefined') {
+    let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute('href', `${window.location.origin}${route.pathname}`);
+  }
 }

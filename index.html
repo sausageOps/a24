@@ -33,8 +33,15 @@
     <link href="/images/favicon.png" rel="shortcut icon" type="image/x-icon" />
     <link href="/images/webclip.png" rel="apple-touch-icon" />
     <script>
+      // The two gallery routes are injected here from SITE_CONFIG.routes by
+      // vite.routePlugin.ts when the shell is served and built, so this
+      // synchronous head script keeps its original timing without importing
+      // the configuration module.
       (function () {
-        if (!/^\/(television\/?)?$/.test(location.pathname)) return;
+        var films = __A24_ROUTE_FILMS__;
+        var television = __A24_ROUTE_TELEVISION__;
+        var path = location.pathname;
+        if (path !== films && path !== television && path !== television + '/') return;
         if (matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         document.documentElement.setAttribute('data-preload', '');
 

@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import type { ProductionRecord } from '../types/production';
 import { SITE_CONFIG } from '../data/siteConfig';
+import { formatReviewStars, getGalleryCast, productionPath } from '../lib/productions';
 
 interface DiscGalleryMainProps {
   namespace: 'films' | 'television';
@@ -32,8 +33,10 @@ export function DiscGalleryMain({ namespace, items }: DiscGalleryMainProps) {
     namespace === 'television'
       ? SITE_CONFIG.galleryHeadings.televisionSrTitle
       : SITE_CONFIG.galleryHeadings.filmsSrTitle;
-  const rev0 = lead?.gallery.reviews[0];
-  const rev1 = lead?.gallery.reviews[1];
+  const rev0 = lead?.reviews[0];
+  const rev1 = lead?.reviews[1];
+  const leadCast = lead ? getGalleryCast(lead) : [];
+  const { credits: creditLabels, metadata: metadataLabels } = SITE_CONFIG.labels;
 
   return (
     <main data-barba-namespace={namespace} data-barba="container" className="main-wrapper">
@@ -51,7 +54,7 @@ export function DiscGalleryMain({ namespace, items }: DiscGalleryMainProps) {
                 data-reveal=""
                 className="custom-element heading-s"
               >
-                {lead?.gallery.title}
+                {lead?.title}
               </p>
               <div className="info-content">
                 <div className="info-content_panel">
@@ -66,7 +69,7 @@ export function DiscGalleryMain({ namespace, items }: DiscGalleryMainProps) {
                       data-reveal=""
                       className="custom-element subheading-xs"
                     >
-                      DIRECTED BY
+                      {creditLabels.directedBy}
                     </p>
                   </div>
                   <p
@@ -78,7 +81,7 @@ export function DiscGalleryMain({ namespace, items }: DiscGalleryMainProps) {
                     data-reveal=""
                     className="custom-element paragraph-m text-align-right"
                   >
-                    {lead?.gallery.directors.join(', ')}
+                    {lead?.credits.directors.join(', ')}
                   </p>
                 </div>
                 <div className="info-content_panel">
@@ -93,7 +96,7 @@ export function DiscGalleryMain({ namespace, items }: DiscGalleryMainProps) {
                       data-reveal=""
                       className="custom-element subheading-xs"
                     >
-                      YEAR
+                      {metadataLabels.year}
                     </p>
                   </div>
                   <p
@@ -105,7 +108,7 @@ export function DiscGalleryMain({ namespace, items }: DiscGalleryMainProps) {
                     data-reveal=""
                     className="custom-element paragraph-m text-align-right"
                   >
-                    {lead?.gallery.year}
+                    {lead?.releaseYear}
                   </p>
                 </div>
                 <div className="info-content_panel">
@@ -120,7 +123,7 @@ export function DiscGalleryMain({ namespace, items }: DiscGalleryMainProps) {
                       data-reveal=""
                       className="custom-element subheading-xs"
                     >
-                      STARRING
+                      {creditLabels.starring}
                     </p>
                   </div>
                   <p
@@ -132,7 +135,7 @@ export function DiscGalleryMain({ namespace, items }: DiscGalleryMainProps) {
                     data-reveal=""
                     className="custom-element paragraph-m text-align-right"
                   >
-                    {lead?.gallery.starring.map((actor, idx) => (
+                    {leadCast.map((actor, idx) => (
                       <Fragment key={actor}>
                         {idx > 0 && <br />}
                         {actor}
@@ -208,13 +211,13 @@ export function DiscGalleryMain({ namespace, items }: DiscGalleryMainProps) {
         <div data-film-list="" className="film-data w-dyn-list">
           <div role="list" className="w-dyn-items">
             {items.map((item) => (
-              <div key={item.slug} data-film-item="" role="listitem" className="collection-item w-dyn-item">
+              <div key={item.id} data-film-item="" role="listitem" className="collection-item w-dyn-item">
                 <p data-film-field="title" className="paragraph-xxs">
-                  {item.gallery.title}
+                  {item.title}
                 </p>
                 <div className="w-dyn-list">
                   <div role="list" className="w-dyn-items">
-                    {item.gallery.directors.map((dir) => (
+                    {item.credits.directors.map((dir) => (
                       <div key={dir} role="listitem" className="w-dyn-item">
                         <p data-film-field="directors" className="paragraph-xxs">
                           {dir}
@@ -224,11 +227,11 @@ export function DiscGalleryMain({ namespace, items }: DiscGalleryMainProps) {
                   </div>
                 </div>
                 <p data-film-field="year" className="paragraph-xxs">
-                  {item.gallery.year}
+                  {item.releaseYear}
                 </p>
                 <div className="w-dyn-list">
                   <div role="list" className="w-dyn-items">
-                    {item.gallery.starring.map((star) => (
+                    {getGalleryCast(item).map((star) => (
                       <div key={star} role="listitem" className="w-dyn-item">
                         <p data-film-field="starring" className="paragraph-xxs">
                           {star}
@@ -238,15 +241,15 @@ export function DiscGalleryMain({ namespace, items }: DiscGalleryMainProps) {
                   </div>
                 </div>
                 <p data-film-field="disc-art-url" className="paragraph-xxs">
-                  {item.gallery.discArtUrl}
+                  {item.artwork.disc.src}
                 </p>
                 <p data-film-field="disc-art-alt" className="paragraph-xxs">
-                  {item.gallery.discArtAlt}
+                  {item.artwork.disc.alt}
                 </p>
-                <a data-film-field="detail-url" href={item.gallery.detailUrl} className="w-inline-block"></a>
+                <a data-film-field="detail-url" href={productionPath(item)} className="w-inline-block"></a>
                 <div className="w-dyn-list">
                   <div role="list" className="w-dyn-items">
-                    {item.gallery.reviews.map((rev, rIdx) => (
+                    {item.reviews.map((rev, rIdx) => (
                       <div key={rIdx} data-review-source-item="" role="listitem" className="w-dyn-item">
                         <p data-film-field="review-publication" className="paragraph-xxs">
                           {rev.publication}
@@ -255,7 +258,7 @@ export function DiscGalleryMain({ namespace, items }: DiscGalleryMainProps) {
                           {rev.testimonial}
                         </p>
                         <p data-film-field="review-stars" className="paragraph-xxs">
-                          {Number.isInteger(rev.stars) ? String(rev.stars) : rev.stars.toFixed(1)}
+                          {formatReviewStars(rev.stars)}
                         </p>
                       </div>
                     ))}

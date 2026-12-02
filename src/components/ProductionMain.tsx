@@ -1,7 +1,16 @@
 import { Fragment } from 'react';
 import type { ProductionRecord } from '../types/production';
-import { PRODUCTIONS } from '../data/productions';
 import { SITE_CONFIG } from '../data/siteConfig';
+import {
+  getCategoryRoster,
+  getAwardSlots,
+  getCreditGroups,
+  getGenreLabel,
+  getMetadataItems,
+  getProductionLinks,
+  getRuntimeOrEpisodes,
+  getTrailerSource,
+} from '../lib/productions';
 import { RAVI_SIGNATURE_PATH } from '../data/signatureSvg';
 
 interface ProductionMainProps {
@@ -9,11 +18,17 @@ interface ProductionMainProps {
 }
 
 export function ProductionMain({ production }: ProductionMainProps) {
-  const trailerSource = production.trailerLocalVideoUrl || production.trailerYoutubeUrl;
-
+  const trailerSource = getTrailerSource(production);
+  const creditGroups = getCreditGroups(production);
+  const metadataItems = getMetadataItems(production);
+  const links = getProductionLinks(production);
   // Preserve the exact 6 pair + 1 summary slot layout while allowing unlimited custom awards
-  const slotCount = Math.max(7, production.awards.length);
-  const awardSlots = Array.from({ length: slotCount }, (_, idx) => production.awards[idx] ?? null);
+  const awardSlots = getAwardSlots(production);
+  // Same-category roster (catalog order, includes this production) — the runtime
+  // locates the current record by slug and walks to the next one.
+  const roster = getCategoryRoster(production);
+  const { production: productionLabels } = SITE_CONFIG.labels;
+  const { trailerPoster, vector } = production.artwork;
 
   return (
     <main data-barba-namespace="production" data-barba="container" className="main-wrapper">
@@ -43,7 +58,7 @@ export function ProductionMain({ production }: ProductionMainProps) {
                 </div>
                 <div data-reveal="rule" className="divider-horizontal"></div>
                 <div data-wrap-balance="2" data-wrap-flow="" className="production__credits">
-                  {production.creditGroups.map((group, gIdx) => (
+                  {creditGroups.map((group, gIdx) => (
                     <Fragment key={group.label}>
                       <p
                         space-top=""
@@ -81,7 +96,7 @@ export function ProductionMain({ production }: ProductionMainProps) {
                   ))}
                 </div>
                 <div className="production__metadata">
-                  {production.metadata.map((meta) => (
+                  {metadataItems.map((meta) => (
                     <div key={meta.label} className="production-metadata__item">
                       <div data-reveal="rule" className="divider-horizontal"></div>
                       <div className="metadata-item__content">
@@ -120,12 +135,12 @@ export function ProductionMain({ production }: ProductionMainProps) {
                     <div className="plus-stroke is--ver"></div>
                   </div>
                 ))}
-                {production.ctas.map((cta) => (
+                {links.map((cta) => (
                   <a
-                    key={cta.label + cta.href}
+                    key={cta.label + cta.url}
                     data-reveal="btn"
                     data-hover=""
-                    href={cta.href}
+                    href={cta.url}
                     className="btn w-inline-block"
                     target="_blank"
                     rel="noopener noreferrer"
@@ -147,21 +162,21 @@ export function ProductionMain({ production }: ProductionMainProps) {
         <section data-theme-change="nav:base" className="trailer theme-dark">
           <div data-dissolve-bleed="" data-parallax="trigger" className="trailer__vh">
             <img
-              src={production.trailerStillUrl}
+              src={trailerPoster.src}
               style={{ objectFit: 'cover', position: 'absolute', height: '130%', top: '-15%' }}
               data-parallax="target"
               data-parallax-start="-10"
               data-parallax-end="10"
               draggable={false}
               className="img"
-              alt={production.trailerStillAlt}
+              alt={trailerPoster.alt}
               decoding="async"
             />
             <div className="container">
               <div data-trailer-quote="" className="trailer__content">
                 <div className="trailer-content__row">
                   <p space-top="" space-bottom="" data-trailer-quote-text="" className="custom-element heading-l">
-                    {production.trailerQuote}
+                    {production.trailer.quote}
                   </p>
                   <div className="divider-horizontal"></div>
                 </div>
@@ -170,23 +185,25 @@ export function ProductionMain({ production }: ProductionMainProps) {
                 </div>
                 <div className="trailer-content__row">
                   <div className="divider-horizontal"></div>
-                  <a
-                    data-trailer-src={trailerSource}
-                    data-trailer-still={production.trailerStillUrl}
-                    data-reveal="btn"
-                    data-hover=""
-                    data-trailer-quote-btn=""
-                    href="#"
-                    className="btn w-inline-block"
-                  >
-                    <div className="btn__divider"></div>
-                    <span className="btn__p-mask">
-                      <span space-top="" space-bottom="" className="btn__p heading-s">
-                        WATCH TRAILER
+                  {trailerSource && (
+                    <a
+                      data-trailer-src={trailerSource}
+                      data-trailer-still={trailerPoster.src}
+                      data-reveal="btn"
+                      data-hover=""
+                      data-trailer-quote-btn=""
+                      href="#"
+                      className="btn w-inline-block"
+                    >
+                      <div className="btn__divider"></div>
+                      <span className="btn__p-mask">
+                        <span space-top="" space-bottom="" className="btn__p heading-s">
+                          {productionLabels.watchTrailer}
+                        </span>
                       </span>
-                    </span>
-                    <div className="btn__divider"></div>
-                  </a>
+                      <div className="btn__divider"></div>
+                    </a>
+                  )}
                 </div>
                 <div className="trailer-content__row">
                   <div className="divider-horizontal"></div>
@@ -264,14 +281,14 @@ export function ProductionMain({ production }: ProductionMainProps) {
               >
                 <div className="description-vector__img-wrap">
                   <img
-                    src={production.vectorUrl}
+                    src={vector.src}
                     style={{ width: '100%' }}
                     data-parallax="target"
                     data-parallax-start=""
                     data-parallax-end=""
                     draggable={false}
                     className="img"
-                    alt={production.vectorAlt}
+                    alt={vector.alt}
                     decoding="async"
                   />
                 </div>
@@ -294,51 +311,45 @@ export function ProductionMain({ production }: ProductionMainProps) {
             <div data-scroll-next-canvas="" className="scroll-to__canvas"></div>
             <div data-scroll-next-label="" className="scroll-to__label">
               <p data-scroll-next-kicker="" className="subheading-xs">
-                UP NEXT
+                {productionLabels.shelfKicker}
               </p>
               <h2 data-scroll-next-title="" className="heading-l">
-                Next production
+                {productionLabels.shelfTitle}
               </h2>
             </div>
             <a
-              aria-label="Go to the next production"
+              aria-label={productionLabels.shelfLinkAriaLabel}
               data-scroll-next-link=""
               href="#"
               className="scroll-to__link w-inline-block"
             ></a>
             <div data-scroll-next-list="" className="film-data w-dyn-list">
               <div role="list" className="w-dyn-items">
-                {PRODUCTIONS.map((item) => {
-                  const yearVal = item.metadata.find((m) => m.label === 'YEAR')?.value ?? item.gallery.year;
-                  const genreVal = item.metadata.find((m) => m.label === 'GENRE')?.value ?? '';
-                  const runtimeVal =
-                    item.metadata.find((m) => m.label === 'RUNTIME' || m.label === 'EPISODES')?.value ?? '';
-                  return (
-                    <div key={item.slug} data-scroll-next-item="" role="listitem" className="w-dyn-item">
-                      <p data-scroll-next-field="title" className="">
-                        {item.title}
-                      </p>
-                      <p data-scroll-next-field="type" className="">
-                        {item.category}
-                      </p>
-                      <p data-scroll-next-field="disc-art-url" className="">
-                        {item.gallery.discArtUrl}
-                      </p>
-                      <p data-scroll-next-field="slug" className="">
-                        {item.slug}
-                      </p>
-                      <p data-scroll-next-field="year" className="">
-                        {yearVal}
-                      </p>
-                      <p data-scroll-next-field="genre" className="">
-                        {genreVal}
-                      </p>
-                      <p data-scroll-next-field="runtime" className="">
-                        {runtimeVal}
-                      </p>
-                    </div>
-                  );
-                })}
+                {roster.map((item) => (
+                  <div key={item.id} data-scroll-next-item="" role="listitem" className="w-dyn-item">
+                    <p data-scroll-next-field="title" className="">
+                      {item.title}
+                    </p>
+                    <p data-scroll-next-field="type" className="">
+                      {item.category}
+                    </p>
+                    <p data-scroll-next-field="disc-art-url" className="">
+                      {item.artwork.disc.src}
+                    </p>
+                    <p data-scroll-next-field="slug" className="">
+                      {item.slug}
+                    </p>
+                    <p data-scroll-next-field="year" className="">
+                      {item.releaseYear}
+                    </p>
+                    <p data-scroll-next-field="genre" className="">
+                      {getGenreLabel(item)}
+                    </p>
+                    <p data-scroll-next-field="runtime" className="">
+                      {getRuntimeOrEpisodes(item)}
+                    </p>
+                  </div>
+                ))}
               </div>
             </div>
             <a

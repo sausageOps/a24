@@ -1,4 +1,4 @@
-import { FILMS, TELEVISION } from '../data/productions';
+import { FILMS, TELEVISION } from '../lib/productions';
 import type { ResolvedRoute } from '../lib/router';
 import { Navbar } from './Navbar';
 import { TrailerLightbox } from './TrailerLightbox';

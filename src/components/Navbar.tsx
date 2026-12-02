@@ -1,5 +1,5 @@
-import { FILMS, TELEVISION } from '../data/productions';
 import { SITE_CONFIG } from '../data/siteConfig';
+import { FILMS, TELEVISION, productionPath } from '../lib/productions';
 
 export type RouteKind = 'films' | 'television' | 'production' | 'not-found';
 
@@ -21,7 +21,7 @@ export function Navbar({ routeKind }: NavbarProps) {
             <ul className="nav-center__list">
               <li id="">
                 <a
-                  href="/"
+                  href={SITE_CONFIG.routes.films}
                   aria-current={isFilms ? 'page' : undefined}
                   className={`nav-logo w-inline-block${isFilms ? ' w--current' : ''}`}
                 >
@@ -41,7 +41,7 @@ export function Navbar({ routeKind }: NavbarProps) {
                 <a
                   data-hover=""
                   data-barba-update=""
-                  href="/"
+                  href={SITE_CONFIG.routes.films}
                   aria-current={isFilms ? 'page' : undefined}
                   className={`nav-link w-inline-block${isFilms ? ' w--current' : ''}`}
                 >
@@ -54,7 +54,7 @@ export function Navbar({ routeKind }: NavbarProps) {
                 <a
                   data-hover=""
                   data-barba-update=""
-                  href="/television"
+                  href={SITE_CONFIG.routes.television}
                   aria-current={isTelevision ? 'page' : undefined}
                   className={`nav-link w-inline-block${isTelevision ? ' w--current' : ''}`}
                 >
@@ -90,16 +90,16 @@ export function Navbar({ routeKind }: NavbarProps) {
                         <div className="nav-dropdown__content w-dyn-list">
                           <div role="list" className="nav-dropdown__content-li w-dyn-items">
                             {dropdownItems.map((item) => (
-                              <div key={item.slug} role="listitem" className="w-dyn-item">
+                              <div key={item.id} role="listitem" className="w-dyn-item">
                                 <a
-                                  data-film-scroll={item.gallery.title}
-                                  href={item.gallery.detailUrl}
+                                  data-film-scroll={item.title}
+                                  href={productionPath(item)}
                                   className="nav-dropdown__link w-inline-block"
                                   data-barba-prevent=""
                                 >
                                   <div className="nav-dropdown__link-inner">
-                                    <h2 className="nav-dropdown__link-label">{item.gallery.title}</h2>
-                                    <span className="nav-dropdown__link-label">{item.gallery.year}</span>
+                                    <h2 className="nav-dropdown__link-label">{item.title}</h2>
+                                    <span className="nav-dropdown__link-label">{item.releaseYear}</span>
                                   </div>
                                 </a>
                               </div>

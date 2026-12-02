@@ -1,3 +1,7 @@
+import { SITE_CONFIG } from '../data/siteConfig';
+
+const LIGHTBOX_LABELS = SITE_CONFIG.labels.lightbox;
+
 export function TrailerLightbox() {
   return (
     <div data-trailer-lightbox="" data-trailer-status="not-active" className="trailer-lightbox theme-dark">
@@ -13,7 +17,7 @@ export function TrailerLightbox() {
             <div data-trailer-shield="" className="trailer-lightbox__shield"></div>
             <div data-trailer-paused="" className="trailer-lightbox__paused"></div>
             <a data-hover="" data-trailer-unmute="" href="#" className="trailer-lightbox__unmute w-button">
-              TAP FOR SOUND
+              {LIGHTBOX_LABELS.tapForSound}
             </a>
           </div>
         </div>
@@ -26,7 +30,7 @@ export function TrailerLightbox() {
               className="trailer-lightbox__meta"
             ></div>
             <a data-hover="" data-trailer-close="" href="#" className="trailer-lightbox__ctl w-button">
-              CLOSE
+              {LIGHTBOX_LABELS.close}
             </a>
           </div>
           <div className="trailer-lightbox__bottom">
@@ -36,10 +40,10 @@ export function TrailerLightbox() {
               href="#"
               className="trailer-lightbox__ctl w-button"
             >
-              PAUSE
+              {LIGHTBOX_LABELS.pause}
             </a>
             <p data-trailer-time="" className="trailer-lightbox__time">
-              00:00 / 00:00
+              {LIGHTBOX_LABELS.timePlaceholder}
             </p>
             <div data-trailer-timeline="" className="trailer-lightbox__timeline">
               <div className="trailer-lightbox__timeline-rule"></div>
@@ -49,7 +53,7 @@ export function TrailerLightbox() {
             </div>
             <div data-trailer-sound="" className="trailer-lightbox__sound">
               <a data-hover="" data-trailer-control="mute" href="#" className="trailer-lightbox__ctl">
-                SOUND
+                {LIGHTBOX_LABELS.sound}
               </a>
               <div data-trailer-volume="" className="trailer-lightbox__volume">
                 <div className="trailer-lightbox__volume-rule"></div>
@@ -63,7 +67,7 @@ export function TrailerLightbox() {
               href="#"
               className="trailer-lightbox__ctl w-button"
             >
-              MAXIMIZE
+              {LIGHTBOX_LABELS.maximize}
             </a>
           </div>
         </div>

@@ -9,10 +9,12 @@
     "preview": "vite preview",
     "start": "node server.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "npm run test:assets && npm run test:routes",
+    "test": "npm run test:assets && npm run test:render && npm run test:routes",
     "test:routes": "node scripts/test-routes.mjs",
     "test:routes:dev": "node scripts/test-routes.mjs --base http://127.0.0.1:3000",
     "test:assets": "node scripts/check-assets.mjs",
+    "test:render": "node scripts/test-render.mjs",
+    "test:hosts": "node scripts/test-host-allowlist.mjs",
     "build:static": "npm run build && node scripts/prerender-routes.mjs"
   },
   "dependencies": {

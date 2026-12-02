@@ -37,9 +37,11 @@ No environment variables are required.
 | `npm run preview` | Serves the build with `vite preview` on :4173 |
 | `npm start` | Dependency-free production server with correct status codes |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | Asset audit + the full production route/asset suite |
-| `npm run test:routes` | 202 HTTP checks against `server.mjs` (auto-started) |
-| `npm run test:routes:dev` | Same checks against a running dev server on :3000 |
+| `npm test` | Asset audit + render tests + production route/security suite |
+| `npm run test:routes` | 225 HTTP checks against `server.mjs` (auto-started) |
+| `npm run test:routes:dev` | 202 routing checks against a running dev server on :3000 |
+| `npm run test:render` | Server-renders the React tree for all 26 routes + 404 |
+| `npm run test:hosts` | Verifies the Vite host allowlist (:3000, or `-- --port 4173`) |
 | `npm run test:assets` | Verifies every referenced local asset + lists external hosts |
 | `npm run build:static` | Build + real `dist/<route>/index.html` files for hosts without rewrite rules |
 
@@ -86,6 +88,19 @@ Full details: [docs/ROUTING.md](docs/ROUTING.md).
 
 ---
 
+## Security
+
+- **Host allowlist** — `vite.config.ts` no longer uses `allowedHosts: true`.
+  Allowed: `.e2b.app` (sandbox preview domains), Vite's inherent
+  `localhost`/IP handling, plus optional `PREVIEW_ALLOWED_HOSTS`. Every other
+  `Host` header gets **403**.
+- **Production server** — `GET`/`HEAD` only (**405** otherwise),
+  path-traversal in any encoding (**403**), null bytes / malformed encoding
+  (**400**), and only `dist/` is reachable (project sources and `package.json`
+  → **404**).
+- All of the above is covered by the automated suites above; see
+  `docs/DEPLOYMENT.md` §2a–2b.
+
 ## Deployment
 
 Node hosting is supported out of the box (`npm start`). Static hosting needs the
@@ -103,6 +118,7 @@ Platform requirements and limitations are documented in
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Requirements, Node/Netlify/Vercel/GitHub Pages hosting, checklist |
 | [docs/EXTERNAL_DEPENDENCY_AUDIT.md](docs/EXTERNAL_DEPENDENCY_AUDIT.md) | Every external host, why it exists, whether it is essential |
 | [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md) | Provenance, licences, unresolved rights |
+| [docs/MANUAL_QA.md](docs/MANUAL_QA.md) | Exact browser checks that could not be automated here |
 | `*.md` in the repo root | Phase-0 migration/parity audits, kept for history |
 
 ---
@@ -110,10 +126,11 @@ Platform requirements and limitations are documented in
 ## Known limitations
 
 - **Browser automation is unavailable in the development sandbox** (no Chromium
-  binary, downloads blocked), so visual/interaction checks (Three.js disc
-  gallery, keyboard navigation, trailer lightbox, Barba transitions) are verified
-  manually in the preview rather than by an automated test. Routing, status codes
-  and asset delivery are covered by the 202-check HTTP suite.
+  binary, browser downloads blocked), so WebGL rendering, keyboard navigation,
+  the trailer lightbox and Barba transition animations still need the manual pass
+  in [docs/MANUAL_QA.md](docs/MANUAL_QA.md). Routing, status codes, host
+  security and per-route React rendering are covered automatically (225 + 202 +
+  30 + 11 checks).
 - The build is a single self-contained `index.html` (~2 MB / ~626 kB gzip), so
   the 404 document is the same size, and `build:static` duplicates it per route.
 - Third-party trailer playback requires network access to YouTube; the rest of

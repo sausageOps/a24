@@ -15,6 +15,7 @@ Phase 1. What the project needs in order to run, and how each hosting model can
 | Output | `dist/` — single self-contained `index.html` (~2 MB, ~626 kB gzip) + `fonts/`, `images/`, `media/` (12 MB total) |
 | Environment variables | **None required.** No API keys, no secrets, no remote endpoints. `.env` is not used |
 | `PORT` / `HOST` | Optional, read only by `server.mjs` (defaults `3000` / `0.0.0.0`) |
+| `PREVIEW_ALLOWED_HOSTS` | Optional, comma-separated extra hostnames for the **dev/preview** servers (e.g. `staging.example.com`). Default allowlist: `.e2b.app` plus Vite's built-in `localhost`/IP handling |
 
 ### Reproducible start from a clean clone
 
@@ -64,6 +65,36 @@ Notes
 - `dist/routes.json` is required at runtime; it is produced by every build.
 
 ---
+
+## 2a. Dev/preview host allowlist (security)
+
+`vite.config.ts` no longer uses `allowedHosts: true`. The allowlist is:
+
+| Entry | Why |
+| --- | --- |
+| `.e2b.app` | Sandbox preview domain — a leading dot matches the domain **and** its subdomains, e.g. `3000-<sandbox>.e2b.app` and `4173-<sandbox>.e2b.app` |
+| `localhost`, `*.localhost`, `127.0.0.1`, `[::1]`, LAN IPs | Allowed inherently by Vite 7 (`isHostAllowedInternal` short-circuits IP literals and localhost); listing them is unnecessary |
+| `PREVIEW_ALLOWED_HOSTS` | Optional comma-separated extras for staging/custom domains |
+
+Any other `Host` header receives **403 `Blocked request`**, which closes the
+DNS-rebinding gap that `allowedHosts: true` left open.
+
+Verify with a running server:
+
+```bash
+npm run test:hosts                    # dev server on :3000 (11 checks)
+npm run test:hosts -- --port 4173     # preview server
+```
+
+## 2b. Production server security guards (`server.mjs`)
+
+| Guard | Behaviour | Test |
+| --- | --- | --- |
+| Method allowlist | `GET`/`HEAD` only; everything else **405** with `Allow: GET, HEAD` | `test:routes` |
+| Path traversal (literal, encoded, double-encoded, backslash, leading `//`) | **403**, checked on the raw request target before URL normalisation can collapse `..` | `test:routes` |
+| Null byte / malformed percent-encoding | **400** | `test:routes` |
+| Directory boundary | Only `dist/` is served; `package.json`, `server.mjs`, `src/**` → **404** (path resolution is re-checked against the dist root) | `test:routes` |
+| Response headers | `X-Content-Type-Options: nosniff` on every response | `test:routes` |
 
 ## 3. Static hosting
 

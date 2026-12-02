@@ -159,34 +159,54 @@ documents (`build:static`) carry their own titles.
 
 ## 5. Verified behaviour
 
-Both `scripts/test-routes.mjs` and manual `curl` runs were executed against
-three environments: `npm run dev` (:3000), `vite preview` (:4173) and
-`server.mjs` (:4174). **202/202 checks pass in each.**
+Static-host-independent suites were executed against three environments:
+`npm run dev` (:3000), `vite preview` (:4173) and `server.mjs` (:4174).
 
-Covered: all 26 routes (direct, query string, trailing slash, HEAD), `/index`
-and `/index.html` aliases, 7 unknown-route shapes (404 + shell), 6 missing-asset
-shapes (404, no shell), all 80 locally referenced assets (200 + MIME type), and
-the route manifest matching the source data.
+| Suite | Checks | Environments | Result |
+| --- | --- | --- | --- |
+| `test:routes` — routing + assets | 202 | dev, preview, production | **202/202 in each** |
+| `test:routes` — production security guards | +23 | production only | **225/225 total** |
+| `test:render` — React tree per route (SSR) | 30 | — | **30/30** |
+| `test:hosts` — Vite host allowlist | 11 | dev, preview | **11/11 in each** |
+| `test:assets` — local assets + external hosts | 80 assets | — | **80/80 present** |
+
+Routing coverage: all 26 routes (direct, query string, trailing slash, HEAD),
+`/index` and `/index.html` aliases, 7 unknown-route shapes (404 + shell), 6
+missing-asset shapes (404, no shell), 80 local assets (200 + MIME), internal-link
+integrity, and the route manifest matching the source data.
+
+Security coverage (`server.mjs`): 9 path-traversal shapes → **403**
+(literal, single-encoded, double-encoded, backslash, leading `//`), null byte and
+malformed encoding → **400**, `POST`/`PUT`/`DELETE`/`PATCH`/`OPTIONS` → **405**
+with `Allow: GET, HEAD`, project root/source files → **404**, HEAD bodyless 200,
+and normal routes still 200 afterwards. The suite was meta-tested against a copy
+of the server with the traversal guard removed: it reported 7 failures, proving
+the assertions are not vacuous.
+
+Host allowlist coverage: preview host and subdomains → 200, `localhost`/IPv4/IPv6
+→ 200, unrelated and lookalike hosts → **403**.
 
 ```bash
 npm run build
-npm run test:routes                 # production server (auto-started)
-npm run test:routes:dev             # against a running dev server on :3000
-npm run test:assets                 # local asset existence + external host list
+npm test                            # assets + render + production routes/security
+npm run test:routes:dev             # routing against a running dev server on :3000
+npm run test:hosts                  # host allowlist on :3000 (or --port 4173)
 ```
+
 
 ---
 
 ## 6. Known limitations (honest list)
 
 1. **No browser automation in this environment.** No Chromium/Playwright binary
-   is available and browser-binary downloads are blocked, so "browser tests"
-   (Three.js init, keyboard nav, lightbox, Barba transitions) could not be
-   executed here. They are covered by: unchanged runtime code, unchanged module
-   graph (all 20 source modules and all 80 assets verified over HTTP), and the
-   bundle markers (`data-barba`, `discGalleryFlip`, `RectAreaLight`, …) still
-   present in `dist/index.html`. Visual confirmation remains a manual check in
-   the preview.
+   exists and browser-binary downloads are blocked, so WebGL rendering, keyboard
+   navigation, the trailer lightbox and Barba transition *animations* could not be
+   executed here. Compensating evidence: unchanged runtime code, all 20 source
+   modules and 80 assets verified over HTTP, bundle markers (`data-barba`,
+   `discGalleryFlip`, `RectAreaLight`, …) present in `dist/index.html`, and
+   `test:render` server-rendering the real React tree for all 26 routes + the 404
+   page. **The exact remaining manual checks are listed in
+   `docs/MANUAL_QA.md`.**
 2. **Synthetic responder.** Documented in §3; it only fakes page HTML for
    in-page JS, never for the network.
 3. **404 body size.** The 404 page is the full app shell (~2 MB inlined), because

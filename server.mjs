@@ -73,6 +73,28 @@ const FILE_LIKE_RE = /\.[a-z0-9]{1,8}$/i;
 const INDEX_HTML = path.join(ROOT, 'index.html');
 const NOT_FOUND_HTML = path.join(ROOT, '404.html');
 
+const MAX_DECODE_PASSES = 3;
+const TRAVERSAL_SEGMENT_RE = /(?:^|[\\/])\.\.(?:[\\/]|$)/;
+
+/**
+ * Decode percent-encoding repeatedly so double-encoded traversal
+ * (`%252e%252e%252f`) is caught as well as single-encoded (`%2e%2e%2f`).
+ * Throws on malformed encoding, which the caller reports as 400.
+ */
+function decodePathRepeatedly(rawPath) {
+  let value = rawPath;
+  for (let pass = 0; pass < MAX_DECODE_PASSES; pass += 1) {
+    const next = decodeURIComponent(value);
+    if (next === value) return value;
+    value = next;
+  }
+  return value;
+}
+
+function hasTraversalSegment(value) {
+  return TRAVERSAL_SEGMENT_RE.test(value);
+}
+
 /** Mirrors the client-side `normalizePathname` in src/lib/router.ts. */
 function normalizeRoute(pathname) {
   const clean = pathname.replace(/\/+$/, '') || '/';
@@ -135,6 +157,26 @@ async function handleRequest(req, res) {
   }
   if (pathname.includes('\0')) {
     sendText(res, 400, 'Bad Request', req.method);
+    return;
+  }
+
+  // Reject path traversal before URL normalisation can hide it. WHATWG URL
+  // parsing collapses literal "/../" segments, so check the raw request target
+  // and its repeatedly-decoded form; a leading "//" is treated as ambiguous.
+  const rawPath = (req.url || '/').split('?')[0].split('#')[0];
+  let decodedForSafety;
+  try {
+    decodedForSafety = decodePathRepeatedly(rawPath);
+  } catch {
+    sendText(res, 400, 'Bad Request', req.method);
+    return;
+  }
+  if (
+    hasTraversalSegment(rawPath) ||
+    hasTraversalSegment(decodedForSafety) ||
+    rawPath.startsWith('//')
+  ) {
+    sendText(res, 403, 'Forbidden', req.method);
     return;
   }
 

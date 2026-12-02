@@ -1,5 +1,16 @@
 # Manual browser QA — remaining checks for the project owner
 
+> **Phase 4 update.** The statement below that no browser can be installed is
+> no longer true: a version-pinned Chromium is now delivered through npm
+> (`@sparticuz/chromium`) and drives the Playwright suite in `tests/e2e/`.
+> Checks about interaction, navigation, history, the trailer lightbox, the 404
+> page, responsive layout, reduced motion and keyboard access are automated —
+> see [TESTING_AUDIT.md](TESTING_AUDIT.md) for the exact coverage. What still
+> needs a human with a real device is: other browser engines (Safari, Firefox),
+> real GPUs and touch hardware, the *look and feel* of animations, real YouTube
+> playback, and screen-reader output. The checklist is kept unchanged as the
+> script for that pass.
+
 ## Why this is manual
 
 Browser automation is **not possible in this development sandbox**. Verified

@@ -29,7 +29,8 @@ npm run dev       # http://localhost:3000
 ```bash
 npm run build     # dist/ + 404.html + routes.json + _redirects
 npm start         # production server on http://localhost:3000
-npm test          # asset audit + production route/asset suite
+npm test          # fast suite: typechecks, unit/component tests, build, routes, HTTP security
+npm run test:e2e  # browser tests against the production build (see docs/TESTING.md)
 ```
 
 Verification commands:

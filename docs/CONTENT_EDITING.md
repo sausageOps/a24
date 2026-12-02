@@ -297,7 +297,8 @@ size, and `--json` for machine-readable output.
 | `npm run test:render` | all 26 routes + 404 server-render (Phase 1) |
 | `npm run test:assets` | every referenced local asset exists (Phase 1) |
 | `npm run build && npm run test:routes` | 226 HTTP route/asset/security checks against the production server (Phase 1) |
-| `npm test` | assets → render → content → content-edit → routes (routes needs a prior `npm run build`) |
+| `npm test` | the fast browser-free suite: typechecks → content validation → unit + component tests → assets → render → content → content-edit → runtime → build → build output → routes → HTTP security (see [TESTING.md](TESTING.md)) |
+| `npm run test:e2e` | browser tests against the production build. Most expectations are read from the catalog, but some pin the current line-up (12 films / 12 series, the first and last titles, the `tony` page) and `npm run test:visual` compares screenshots of the first film, the first series and `tony` — after editing those, update the expectations and regenerate the baselines ([VISUAL_REGRESSION.md](VISUAL_REGRESSION.md)) |
 | `npm run build` | production bundle + `404.html`, `routes.json`, `_redirects` |
 | `npm run build:static` | additionally writes real `dist/<route>/index.html` files with each route's title/description/og:image |
 

@@ -57,7 +57,19 @@ export default defineConfig({
   // which serves valid routes with 200, unknown routes with 404 and never lets
   // a missing .js/.css/.png fall back to HTML.
   appType: "mpa",
-  plugins: [react(), tailwindcss(), viteSingleFile(), routeStatusPlugin()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    // `vite-plugin-singlefile` otherwise forces `base: "./"` on the inlined
+    // bundle, which rewrites every public asset URL in the generated CSS to a
+    // RELATIVE path (`./fonts/…`, `./images/noise_1noise.avif`). That resolves
+    // correctly on `/` but breaks on every nested route:
+    // `/production/<slug>` requests `/production/fonts/…` → 404, so production
+    // pages lose their fonts and the grain overlay. Keep the single-file
+    // inlining, but serve public assets from the absolute site root.
+    viteSingleFile({ overrideConfig: { base: "/" } }),
+    routeStatusPlugin(),
+  ],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),

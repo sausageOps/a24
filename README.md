@@ -38,7 +38,14 @@ No environment variables are required.
 | `npm start` | Dependency-free production server with correct status codes |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run validate:content` | Validates every production record, asset reference, route and shared label (exact record + field on failure) |
-| `npm test` | Asset audit + render tests + content architecture tests + content-editing acceptance test + production route/security suite |
+| `npm test` | Fast, browser-free suite (`test:fast`): both typechecks, content validation, unit + component tests, the pre-existing Node suites, a production build, build-output checks, production routes and HTTP security |
+| `npm run test:all` | `test:fast` + dev/preview/production server suites + every browser test |
+| `npm run test:unit` / `test:components` | Vitest: pure logic / React components in jsdom |
+| `npm run test:e2e` | Playwright browser tests against the production build (gallery, Barba navigation and history, production pages, trailer lightbox, 404, responsive, reduced motion, accessibility) |
+| `npm run test:visual` | Screenshot comparison against committed baselines (`test:visual:update` regenerates them — see [docs/VISUAL_REGRESSION.md](docs/VISUAL_REGRESSION.md)) |
+| `npm run test:a11y` / `test:responsive` | Accessibility / responsive + reduced-motion browser tests only |
+| `npm run test:servers` | Builds, then runs the route, asset and host suites against the production, dev and preview servers |
+| `npm run test:legacy` | The exact command `npm test` ran before Phase 4 (assets → render → content → content-edit → routes → runtime) |
 | `npm run test:content` | 112 checks: catalog shape, lookup helpers, route/metadata generation, asset existence, validation guards, gallery/Index/detail/shelf consumers, the `index.html` preload script |
 | `npm run test:content-edit` | 91 checks: a title/credit/year/artwork edit, an added test record, a removed field and a site-wide route edit propagate (or are rejected) through every consumer; data edits run in memory, the brief on-disk edits for the CLI/Vite-pipeline checks are restored and hash-verified |
 | `npm run test:routes` | 226 HTTP checks against `server.mjs` (auto-started; run `npm run build` first) |
@@ -159,20 +166,24 @@ Platform requirements and limitations are documented in
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Requirements, Node/Netlify/Vercel/GitHub Pages hosting, checklist |
 | [docs/EXTERNAL_DEPENDENCY_AUDIT.md](docs/EXTERNAL_DEPENDENCY_AUDIT.md) | Every external host, why it exists, whether it is essential |
 | [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md) | Provenance, licences, unresolved rights |
-| [docs/MANUAL_QA.md](docs/MANUAL_QA.md) | Exact browser checks that could not be automated here |
+| [docs/TESTING.md](docs/TESTING.md) | How to run every test layer, what each one proves, debugging failures, writing tests, CI |
+| [docs/TESTING_AUDIT.md](docs/TESTING_AUDIT.md) | What is and is not covered, executed results, defects and known gaps found by the tests |
+| [docs/VISUAL_REGRESSION.md](docs/VISUAL_REGRESSION.md) | Screenshot baselines: coverage, determinism, reviewing and updating |
+| [docs/MANUAL_QA.md](docs/MANUAL_QA.md) | Browser checks that are still manual (see TESTING_AUDIT for what is now automated) |
 | `*.md` in the repo root | Phase-0 migration/parity audits, kept for history |
 
 ---
 
 ## Known limitations
 
-- **Browser automation is unavailable in the development sandbox** (no Chromium
-  binary, browser downloads blocked), so WebGL rendering, keyboard navigation,
-  the trailer lightbox and Barba transition animations still need the manual pass
-  in [docs/MANUAL_QA.md](docs/MANUAL_QA.md). Routing, status codes, host
-  security, per-route React rendering and the whole content architecture are
-  covered automatically (226 + 203 + 30 + 15 route checks, 112 content checks,
-  91 content-editing checks, `validate:content`).
+- **Browser tests run in Chromium only**, with software-rendered WebGL. Gallery
+  input, Barba navigation and history, the trailer lightbox, the 404 page,
+  responsive layout, reduced motion, accessibility and nine screenshots are
+  automated (`npm run test:e2e`, `npm run test:visual`); Safari, Firefox, real
+  GPUs, touch hardware, animation *appearance* and screen-reader output are
+  not. What exactly is and is not covered — including defects the tests found
+  in the protected runtime — is in [docs/TESTING_AUDIT.md](docs/TESTING_AUDIT.md);
+  the remaining manual checks are in [docs/MANUAL_QA.md](docs/MANUAL_QA.md).
 - **Trailer-lightbox labels are only partly centralised.** `TrailerLightbox`
   renders its initial labels from `SITE_CONFIG.labels.lightbox`, but the
   protected runtime (`src/runtime/experienceCore.js`) rewrites the play/pause

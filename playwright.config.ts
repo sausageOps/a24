@@ -56,6 +56,10 @@ export default defineConfig({
   reporter: isCI
     ? [
         ['list'],
+        // Failed tests become check-run annotations (title, location, error),
+        // so a red run can be diagnosed from the pull request and the GitHub
+        // API without downloading logs or artifacts.
+        ['github'],
         ['junit', { outputFile: path.join(TEST_ARTIFACT_DIR, 'playwright', 'junit.xml') }],
         ['html', { outputFolder: path.join(TEST_ARTIFACT_DIR, 'playwright-report'), open: 'never' }],
       ]
@@ -95,6 +99,11 @@ export default defineConfig({
       // Functional, responsive, reduced-motion and accessibility tests.
       name: 'chromium-desktop',
       testIgnore: /visual\.spec\.ts$/,
+      // Every test opens its own page and shares no state, so tests may be
+      // distributed individually. This matters for CI sharding: with whole
+      // files as the unit, 11 files of very different sizes left one of the
+      // six shards without any test (it "passed" having run nothing).
+      fullyParallel: true,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { ...TEST_VIEWPORT },

@@ -6,7 +6,14 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "start": "node server.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run test:assets && npm run test:routes",
+    "test:routes": "node scripts/test-routes.mjs",
+    "test:routes:dev": "node scripts/test-routes.mjs --base http://127.0.0.1:3000",
+    "test:assets": "node scripts/check-assets.mjs",
+    "build:static": "npm run build && node scripts/prerender-routes.mjs"
   },
   "dependencies": {
     "@barba/core": "^2.10.3",
@@ -29,5 +36,6 @@
     "typescript": "5.9.3",
     "vite": "7.3.7",
     "vite-plugin-singlefile": "2.3.0"
-  }
+  },
+  "description": "A24 master copy — React + TypeScript + Three.js experience"
 }

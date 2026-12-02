@@ -1,0 +1,242 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import type { ServerResponse } from 'node:http';
+import type { Connect, Plugin, ResolvedConfig } from 'vite';
+import { listResolvedRoutes, resolveRoute } from './src/lib/router';
+import { SITE_CONFIG } from './src/data/siteConfig';
+
+/**
+ * Route-status plugin.
+ *
+ * Why this exists
+ * ---------------
+ * Vite's default `appType: 'spa'` rewrites *every* HTML-accepting request to
+ * `/index.html` with HTTP 200 — including unknown routes, missing images and
+ * missing scripts. That makes invalid URLs look successful and hands HTML to
+ * requests for `.js`/`.css`/`.png` files.
+ *
+ * The app is a client-rendered single page, so at the HTTP layer the only way
+ * to be honest about status codes is to answer them in the server itself.
+ * This plugin does exactly that for `vite` (dev) and `vite preview` (built
+ * output), and emits the static-host artifacts (`404.html`, `routes.json`,
+ * `_redirects`) during `vite build`.
+ *
+ * Behaviour:
+ *   - GET/HEAD navigation for a valid route  -> `index.html`, 200 (SPA boots)
+ *   - GET/HEAD navigation for an invalid one -> `index.html`, 404 (the app's
+ *     own not-found experience renders, but the response status is truthful)
+ *   - anything file-like (.js/.css/.png/...) never falls back to HTML, so a
+ *     missing asset is a real 404 from the static layer
+ */
+
+const ASSET_PREFIX_RE = /^\/(?:@|__|src\/|node_modules\/|\.vite\/|assets\/)/;
+const FILE_LIKE_RE = /\.[a-z0-9]{1,8}$/i;
+const HTML_ACCEPT_RE = /text\/html|\*\/\*/i;
+
+function safeDecodeURIComponent(value: string): string | null {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+}
+
+/** Pathname only — strips query string and hash, then percent-decodes. */
+function requestPathname(url: string | undefined): string | null {
+  if (!url) return null;
+  const withoutHash = url.split('#')[0] ?? '';
+  const queryIndex = withoutHash.indexOf('?');
+  const rawPath = queryIndex === -1 ? withoutHash : withoutHash.slice(0, queryIndex);
+  return safeDecodeURIComponent(rawPath);
+}
+
+function isHtmlNavigationRequest(req: Connect.IncomingMessage, pathname: string): boolean {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return false;
+  const accept = String(req.headers.accept ?? '');
+  if (accept !== '' && !HTML_ACCEPT_RE.test(accept)) return false;
+  // Explicit shell documents are navigations, not assets.
+  if (pathname === '/index.html' || pathname === '/index') return true;
+  // Vite internals, source files and build assets are never page navigations.
+  if (FILE_LIKE_RE.test(pathname)) return false;
+  return !ASSET_PREFIX_RE.test(pathname);
+}
+
+function sendHtmlWithStatus(
+  req: Connect.IncomingMessage,
+  res: ServerResponse,
+  html: string,
+  status: number
+): void {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-A24-Route-Status', String(status));
+  res.end(req.method === 'HEAD' ? undefined : html);
+}
+
+/**
+ * Valid-route navigations are handed back to Vite so the normal HTML pipeline
+ * (HMR injection in dev, static file serving in preview) stays untouched.
+ */
+function handleNavigation(
+  req: Connect.IncomingMessage,
+  res: ServerResponse,
+  next: Connect.NextFunction,
+  renderNotFoundShell: () => Promise<string>
+): void {
+  const pathname = requestPathname(req.url);
+  if (!pathname || !isHtmlNavigationRequest(req, pathname)) {
+    next();
+    return;
+  }
+
+  const route = resolveRoute(pathname);
+  if (route.kind !== 'not-found') {
+    // Reuse the real shell; keep the query string off the filesystem lookup.
+    req.url = '/index.html';
+    next();
+    return;
+  }
+
+  renderNotFoundShell()
+    .then((html) => sendHtmlWithStatus(req, res, html, 404))
+    .catch(next);
+}
+
+/* ------------------------------------------------------------------ */
+/* Build artifacts                                                     */
+/* ------------------------------------------------------------------ */
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function escapeAttribute(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+}
+
+/** Rewrite <title> and the description/og/twitter meta tags in a built HTML file. */
+function applyDocumentMetadata(html: string, title: string, description: string): string {
+  const withTitle = html.replace(/<title>[^<]*<\/title>/i, `<title>${escapeAttribute(title)}</title>`);
+  const metaReplacements: Array<[string, string, string]> = [
+    ['name', 'description', description],
+    ['property', 'og:title', title],
+    ['property', 'og:description', description],
+    ['name', 'twitter:title', title],
+    ['name', 'twitter:description', description],
+  ];
+  return metaReplacements.reduce((acc, [attr, key, value]) => {
+    const tagRe = new RegExp(`<meta[^>]*\\b${attr}="${escapeRegExp(key)}"[^>]*>`, 'i');
+    return acc.replace(tagRe, (tag) =>
+      tag.replace(/content="[^"]*"/i, `content="${escapeAttribute(value)}"`)
+    );
+  }, withTitle);
+}
+
+function buildRedirects(routes: Array<{ path: string }>): string {
+  const lines = [
+    '# Generated by vite.routePlugin.ts during `npm run build` - do not edit by hand.',
+    '# Netlify-style rules: real files win, so existing assets are never rewritten.',
+    '# Valid SPA routes are served the app shell with 200; everything else is 404.',
+    '',
+  ];
+  for (const route of routes) {
+    lines.push(`${route.path.padEnd(34)} /index.html  200`);
+    if (route.path !== '/') {
+      lines.push(`${`${route.path}/`.padEnd(34)} /index.html  200`);
+    }
+  }
+  lines.push('', `/*                                 /404.html    404`, '');
+  return lines.join('\n');
+}
+
+async function writeBuildArtifacts(config: ResolvedConfig): Promise<void> {
+  const outDir = path.resolve(config.root, config.build.outDir);
+  const indexPath = path.join(outDir, 'index.html');
+  if (!fs.existsSync(indexPath)) return;
+
+  const indexHtml = await fs.promises.readFile(indexPath, 'utf8');
+
+  // Resolve the manifest through the same resolver the client uses.
+  const routes = listResolvedRoutes().map((route) => ({
+    path: route.pathname,
+    kind: route.kind,
+    title: route.title,
+    description: route.description,
+  }));
+
+  const notFoundHtml = applyDocumentMetadata(
+    indexHtml,
+    SITE_CONFIG.notFoundMeta.title,
+    SITE_CONFIG.notFoundMeta.description
+  ).replace('<head>', '<head>\n    <meta name="a24-route-status" content="404" />');
+
+  await Promise.all([
+    fs.promises.writeFile(path.join(outDir, '404.html'), notFoundHtml),
+    fs.promises.writeFile(
+      path.join(outDir, 'routes.json'),
+      `${JSON.stringify(
+        {
+          generatedAt: new Date().toISOString(),
+          base: config.base,
+          routes,
+          notFound: { path: '404.html', status: 404 },
+        },
+        null,
+        2
+      )}\n`
+    ),
+    fs.promises.writeFile(path.join(outDir, '_redirects'), buildRedirects(routes)),
+  ]);
+
+  config.logger.info(
+    `[a24-route-status] emitted 404.html, routes.json (${routes.length} routes) and _redirects`
+  );
+}
+
+export function routeStatusPlugin(): Plugin {
+  let resolvedConfig: ResolvedConfig | null = null;
+
+  return {
+    name: 'a24-route-status',
+
+    configResolved(config) {
+      resolvedConfig = config;
+    },
+
+    configureServer(server) {
+      const indexPath = path.join(server.config.root, 'index.html');
+      const renderShell = async () => {
+        const html = await fs.promises.readFile(indexPath, 'utf8');
+        const shell = applyDocumentMetadata(
+          html,
+          SITE_CONFIG.notFoundMeta.title,
+          SITE_CONFIG.notFoundMeta.description
+        );
+        return server.transformIndexHtml('/index.html', shell);
+      };
+      server.middlewares.use((req, res, next) => {
+        handleNavigation(req, res, next, renderShell);
+      });
+    },
+
+    configurePreviewServer(server) {
+      const outDir = path.resolve(server.config.root, server.config.build.outDir);
+      // Prefer the dedicated 404 document emitted by the build (it carries the
+      // "A24 — 404" title/meta); fall back to the plain shell.
+      const renderShell = () => {
+        const notFoundPath = path.join(outDir, '404.html');
+        const target = fs.existsSync(notFoundPath) ? notFoundPath : path.join(outDir, 'index.html');
+        return fs.promises.readFile(target, 'utf8');
+      };
+      server.middlewares.use((req, res, next) => {
+        handleNavigation(req, res, next, renderShell);
+      });
+    },
+
+    async closeBundle() {
+      if (!resolvedConfig || resolvedConfig.command !== 'build') return;
+      await writeBuildArtifacts(resolvedConfig);
+    },
+  };
+}

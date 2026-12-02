@@ -1,6 +1,6 @@
 # Content parity diff — original reference vs local copy
 
-Generated: 2026-12-02T19:03:22.705Z
+Generated: 2026-12-02T20:30:27.985Z
 
 **Quantitative result: 788/788 checks match (100.00%).**
 

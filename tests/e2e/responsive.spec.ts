@@ -70,7 +70,10 @@ interface NavMeasurement {
   hit: boolean;
 }
 
-async function measureNavigation(page: Page, items: NavItem[]): Promise<NavMeasurement[]> {
+async function measureNavigation(
+  page: Page,
+  items: NavItem[]
+): Promise<{ revealing: boolean; diag: Record<string, unknown>; items: NavMeasurement[] }> {
   return page.evaluate((items) => {
     const round = (box: DOMRect) => ({
       left: Math.round(box.left),
@@ -78,38 +81,67 @@ async function measureNavigation(page: Page, items: NavItem[]): Promise<NavMeasu
       right: Math.round(box.right),
       bottom: Math.round(box.bottom),
     });
-    return items.map((item) => {
-      const link = document.querySelector(item.link);
-      const label = document.querySelector(item.label);
-      const labelBox = label?.getBoundingClientRect();
-      let hit = false;
-      if (link && labelBox && labelBox.width > 0) {
-        const target = document.elementFromPoint(
-          labelBox.left + labelBox.width / 2,
-          labelBox.top + labelBox.height / 2
-        );
-        hit = !!target && (target === link || link.contains(target));
-      }
-      return {
-        name: item.name,
-        link: link ? round(link.getBoundingClientRect()) : null,
-        label: labelBox ? round(labelBox) : null,
-        hit,
-      };
-    });
+    const nav = document.querySelector('nav');
+    const list = document.querySelector('.nav-center__list');
+    const diag = {
+      dockVar: (nav as HTMLElement | null)?.style.getPropertyValue('--nav-dock-width') ?? '',
+      navBox: nav ? round(nav.getBoundingClientRect()) : null,
+      listBox: list ? round(list.getBoundingClientRect()) : null,
+      dropdown: nav?.getAttribute('data-nav-dropdown') ?? '',
+      li: Array.from(document.querySelectorAll('.nav-center__list > li')).map((li) => {
+        const cs = getComputedStyle(li);
+        return {
+          w: (li as HTMLElement).offsetWidth,
+          d: cs.display,
+          v: cs.visibility,
+          t: (li.textContent ?? '').trim().slice(0, 12),
+        };
+      }),
+    };
+    return {
+      revealing: nav?.hasAttribute('data-nav-revealing') ?? true,
+      diag,
+      items: items.map((item) => {
+        const link = document.querySelector(item.link);
+        const label = document.querySelector(item.label);
+        const labelBox = label?.getBoundingClientRect();
+        let hit = false;
+        if (link && labelBox && labelBox.width > 0) {
+          const target = document.elementFromPoint(
+            labelBox.left + labelBox.width / 2,
+            labelBox.top + labelBox.height / 2
+          );
+          hit = !!target && (target === link || link.contains(target));
+        }
+        return {
+          name: item.name,
+          link: link ? round(link.getBoundingClientRect()) : null,
+          label: labelBox ? round(labelBox) : null,
+          hit,
+        };
+      }),
+    };
   }, items);
 }
 
 /**
  * The navigation bar animates into its docked position after a page becomes
  * interactive, and the runtime re-measures the dock once web fonts resolve
- * (experienceCore init: `re()` runs immediately, then again from
- * `document.fonts.ready.then(Ye)`). The pre-font layout can be stable but
- * wrong — fallback metrics squeeze the labels until the post-font measure —
- * so first wait for the explicit readiness signals (fonts resolved, nav
- * initialised), then sample until two consecutive measurements are identical.
+ * (experienceCore init: `re()` runs immediately, then again from the
+ * `document.fonts.ready` callback). Two transient states can look "settled"
+ * while being wrong:
+ *   • the pre-font layout (fallback metrics squeeze the labels), and
+ *   • a mid-reveal layout (the dock reveal is tween-driven; under software
+ *     rendering its frame updates can stall longer than a stillness window).
+ * So wait for the explicit readiness signals — fonts resolved, nav
+ * initialised, and NO `data-nav-revealing` (the runtime removes it when the
+ * reveal tween completes) — and only count stillness samples taken while the
+ * reveal is finished.
  */
-async function settledNavigation(page: Page, items: NavItem[]): Promise<NavMeasurement[]> {
+async function settledNavigation(
+  page: Page,
+  items: NavItem[]
+): Promise<{ revealing: boolean; diag: Record<string, unknown>; items: NavMeasurement[] }> {
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
@@ -117,22 +149,37 @@ async function settledNavigation(page: Page, items: NavItem[]): Promise<NavMeasu
     const nav = document.querySelector('nav');
     return !!nav && nav.getAttribute('data-navigation-init') === 'true';
   });
+  // The runtime's nav reveal/measure is deferred in 500 ms increments while its
+  // internal busy flag is set, and `data-nav-revealing` only appears once that
+  // deferred reveal actually starts. The nav's loading indicator li
+  // (aria-hidden="false" while pending) is dismissed by the same reveal body
+  // that performs the final dock measure, so its absence proves the final
+  // measure has run — where it was ever shown. Together with a stillness window
+  // longer than the 500 ms retry cadence this closes the "reveal hasn't
+  // started yet" gap without loosening any assertion.
+  await page.waitForFunction(() => document.querySelectorAll('.nav-center__list > li[aria-hidden="false"]').length === 0);
   let previous = '';
   let unchanged = 0;
   await expect
     .poll(
       async () => {
-        const current = JSON.stringify(await measureNavigation(page, items));
-        unchanged = current === previous ? unchanged + 1 : 0;
+        const state = await measureNavigation(page, items);
+        const current = JSON.stringify(state);
+        unchanged = current === previous && !state.revealing ? unchanged + 1 : 0;
         previous = current;
         return unchanged;
       },
       // Software rendering can stall for several hundred milliseconds, so one
-      // unchanged sample is not proof of rest: require a full second of it.
-      { message: 'navigation stops moving', intervals: [250], timeout: 30_000 }
+      // unchanged sample is not proof of rest: require 2.5 s of stillness —
+      // longer than the runtime's own 500 ms deferred-reveal retry cadence.
+      { message: 'navigation stops moving (and the reveal finished)', intervals: [250], timeout: 45_000 }
     )
-    .toBeGreaterThanOrEqual(4);
-  return JSON.parse(previous) as NavMeasurement[];
+    .toBeGreaterThanOrEqual(10);
+  return JSON.parse(previous) as {
+    revealing: boolean;
+    diag: Record<string, unknown>;
+    items: NavMeasurement[];
+  };
 }
 
 async function expectNavigationFits(page: Page, viewport: Viewport, hasIndex: boolean): Promise<void> {
@@ -140,7 +187,9 @@ async function expectNavigationFits(page: Page, viewport: Viewport, hasIndex: bo
   for (const item of items) {
     await expect.soft(page.locator(item.link), `${item.name} is visible`).toBeVisible();
   }
-  const measured = await settledNavigation(page, items);
+  const settled = await settledNavigation(page, items);
+  const measured = settled.items;
+  const diag = `diag ${JSON.stringify(settled.diag)}`;
 
   for (const item of measured) {
     expect.soft(item.link, `${item.name} link exists`).not.toBeNull();
@@ -154,7 +203,7 @@ async function expectNavigationFits(page: Page, viewport: Viewport, hasIndex: bo
     expect.soft(item.label.right - item.label.left, `${item.name} label width`).toBeGreaterThan(0);
     expect.soft(item.label.bottom - item.label.top, `${item.name} label height`).toBeGreaterThan(0);
     // Usable: tapping the visible label reaches this link, i.e. nothing covers it.
-    expect.soft(item.hit, `${item.name}: a tap on its label reaches the link`).toBe(true);
+    expect.soft(item.hit, `${item.name}: a tap on its label reaches the link — ${diag}`).toBe(true);
   }
 
   // Readable: the visible labels never overlap each other.
@@ -169,7 +218,7 @@ async function expectNavigationFits(page: Page, viewport: Viewport, hasIndex: bo
         .soft(
           overlapX > 1 && overlapY > 1,
           `${measured[i].name} label ${JSON.stringify(a)} overlaps ${measured[j].name} label ` +
-            `${JSON.stringify(b)} by ${overlapX}×${overlapY}px`
+            `${JSON.stringify(b)} by ${overlapX}×${overlapY}px — ${diag}`
         )
         .toBe(false);
     }

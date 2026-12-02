@@ -1,10 +1,11 @@
 {
- "generatedAt": "2026-12-02T18:41:47.544Z",
+ "generatedAt": "2026-12-02T20:30:27.848Z",
  "method": {
-  "distance": "pixelmatch YIQ: Δ = 0.5053·ΔY² + 0.299·ΔI² + 0.1957·ΔQ², YIQ from RGB",
-  "pixelThreshold": "Δ > 35215·0.2² (1408.6000000000001) counts as differing (pixelmatch maxDelta, Playwright threshold=0.2)",
-  "pairTolerance": "differingRatio ≤ 0.01 (Playwright maxDiffPixelRatio)",
-  "mae": "mean over pixels of (|ΔR|+|ΔG|+|ΔB|)/3, 0–255 scale"
+  "distance": "pixelmatch YIQ colour-distance formula: Δ = 0.5053·ΔY² + 0.299·ΔI² + 0.1957·ΔQ², YIQ from RGB",
+  "pixelThreshold": "Δ > 35215·0.2² (1408.6000000000001) counts as differing (pixelmatch maxDelta rule, threshold=0.2 = the suite's toHaveScreenshot threshold)",
+  "pairTolerance": "differingRatio ≤ 0.01 (the suite's maxDiffPixelRatio)",
+  "mae": "separate RGB metric: mean over pixels of (|ΔR|+|ΔG|+|ΔB|)/3, 0–255 scale (informational, not the verdict metric)",
+  "pipelineScope": "distance + maxDelta rule only; pixelmatch's anti-alias detection/classification and alpha handling are NOT implemented — counts may differ from pixelmatch/Playwright on AA-heavy edges"
  },
  "results": [
   {

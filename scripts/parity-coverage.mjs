@@ -213,7 +213,7 @@ md.push('|---|---|---|---|---|---|---|');
 for (const c of cells) {
   if (!c.screenshot && !c.geometry && !c.tests.length) continue;
   const geo = c.geometry
-    ? `ok (HTTP ${c.status}, scroll ${c.horizontalScroll}, escapees ${c.escapees}, broken ${c.brokenImages})`
+    ? `ok (HTTP ${c.geometry.status}, scroll ${c.geometry.horizontalScroll}, escapees ${c.geometry.escapees}, broken ${c.geometry.brokenImages})`
     : '—';
   md.push(
     `| \`${c.route}\` | ${c.viewport} | ${c.screenshot ? '✅' : '—'} | ${geo} | ${

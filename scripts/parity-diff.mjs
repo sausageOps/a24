@@ -10,19 +10,27 @@
  *   • mean absolute error (MAE), % differing pixels, and the bounding box of
  *     differing pixels.
  *
- * Comparison methodology (matches Playwright's screenshot comparator, which
- * derives from pixelmatch):
- *   • MAE = mean over pixels of (|ΔR| + |ΔG| + |ΔB|) / 3, on the 0–255 scale.
- *   • Per-pixel colour distance is the pixelmatch YIQ perceptual distance:
+ * Comparison methodology (read precisely; implemented in compare() below):
+ *   • Per-pixel colour distance is the pixelmatch YIQ colour-distance FORMULA:
  *       Y = 0.299R + 0.587G + 0.114B
  *       I = 0.596R − 0.274G − 0.322B
  *       Q = 0.211R − 0.523G + 0.312B
  *       Δ = 0.5053·ΔY² + 0.299·ΔI² + 0.1957·ΔQ²   (range 0…35215)
- *     A pixel counts as DIFFERENT when Δ > 35215·threshold²  (pixelmatch's
- *     `maxDelta`), with threshold = 0.2 — the same `threshold` value the
- *     visual suite passes to toHaveScreenshot (playwright.config.ts).
+ *     A pixel counts as DIFFERENT when Δ > 35215·threshold² (the `maxDelta`
+ *     rule), with threshold = 0.2 — the same `threshold` value the visual
+ *     suite passes to toHaveScreenshot (playwright.config.ts).
+ *   • MAE is a SEPARATE RGB metric: the mean over pixels of
+ *     (|ΔR| + |ΔG| + |ΔB|) / 3 on the 0–255 scale. It is reported for
+ *     information only and is not the verdict metric.
  *   • A pair is within tolerance when differingRatio ≤ 0.01, mirroring the
  *     suite's `maxDiffPixelRatio: 0.01`.
+ *   • Scope caveat: this comparator applies the YIQ distance + maxDelta rule
+ *     only. It does NOT implement pixelmatch's full pipeline — notably its
+ *     anti-aliasing detection/classification and alpha-blend handling — so
+ *     differing-pixel counts can differ from pixelmatch's (and from
+ *     Playwright's screenshot comparator) on AA-heavy edges. Thresholds are
+ *     configured identically to the visual suite; the two comparators are not
+ *     bit-for-bit equivalent.
  *
  * Default comparisons: the nine approved baselines (tests/visual-baselines/)
  * against the fresh deterministic captures in docs/parity-evidence/, proving
@@ -283,10 +291,11 @@ async function main() {
       {
         generatedAt: new Date().toISOString(),
         method: {
-          distance: 'pixelmatch YIQ: Δ = 0.5053·ΔY² + 0.299·ΔI² + 0.1957·ΔQ², YIQ from RGB',
-          pixelThreshold: `Δ > 35215·${THRESHOLD}² (${MAX_DELTA}) counts as differing (pixelmatch maxDelta, Playwright threshold=${THRESHOLD})`,
-          pairTolerance: `differingRatio ≤ ${MAX_DIFF_PIXEL_RATIO} (Playwright maxDiffPixelRatio)`,
-          mae: 'mean over pixels of (|ΔR|+|ΔG|+|ΔB|)/3, 0–255 scale',
+          distance: 'pixelmatch YIQ colour-distance formula: Δ = 0.5053·ΔY² + 0.299·ΔI² + 0.1957·ΔQ², YIQ from RGB',
+          pixelThreshold: `Δ > 35215·${THRESHOLD}² (${MAX_DELTA}) counts as differing (pixelmatch maxDelta rule, threshold=${THRESHOLD} = the suite's toHaveScreenshot threshold)`,
+          pairTolerance: `differingRatio ≤ ${MAX_DIFF_PIXEL_RATIO} (the suite's maxDiffPixelRatio)`,
+          mae: 'separate RGB metric: mean over pixels of (|ΔR|+|ΔG|+|ΔB|)/3, 0–255 scale (informational, not the verdict metric)',
+          pipelineScope: 'distance + maxDelta rule only; pixelmatch\'s anti-alias detection/classification and alpha handling are NOT implemented — counts may differ from pixelmatch/Playwright on AA-heavy edges',
         },
         results,
       },

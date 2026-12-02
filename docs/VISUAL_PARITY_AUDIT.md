@@ -87,18 +87,26 @@ production); up-next ordering is the cyclic catalog order (verified via *Ex Mach
 approved-baseline states in a fresh deterministic run (frozen clock `2026-01-01T12:00:00Z`,
 PRNG seed `0x0a24`, reduced motion, DSF 1) and compared each pair:
 
-**Comparison methodology** (matches Playwright's screenshot comparator, derived from
-pixelmatch; recorded verbatim in `results.json` → `method`):
+**Comparison methodology** (implemented in `scripts/parity-diff.mjs`; recorded verbatim
+in `results.json` → `method`):
 
-- per-pixel colour distance: **pixelmatch YIQ** — Y = 0.299R + 0.587G + 0.114B,
-  I = 0.596R − 0.274G − 0.322B, Q = 0.211R − 0.523G + 0.312B;
+- per-pixel colour distance: the **pixelmatch YIQ colour-distance formula** —
+  Y = 0.299R + 0.587G + 0.114B, I = 0.596R − 0.274G − 0.322B,
+  Q = 0.211R − 0.523G + 0.312B;
   **Δ = 0.5053·ΔY² + 0.299·ΔI² + 0.1957·ΔQ²** (0 … 35215);
-- a pixel counts as **differing** when Δ > 35215·threshold² (pixelmatch `maxDelta`,
-  threshold = 0.2 → 1408.6), mirroring `toHaveScreenshot({ threshold: 0.2 })`;
-- a pair is **within tolerance** when `differingRatio ≤ 0.01`, mirroring
-  `maxDiffPixelRatio: 0.01` in `playwright.config.ts`;
-- MAE = mean over pixels of (|ΔR| + |ΔG| + |ΔB|)/3 on the 0–255 scale (raw channel
-  error, reported for information; it is not the verdict metric).
+- a pixel counts as **differing** when Δ > 35215·threshold² (the `maxDelta` rule,
+  threshold = 0.2 → 1408.6) — threshold configured identically to
+  `toHaveScreenshot({ threshold: 0.2 })`;
+- a pair is **within tolerance** when `differingRatio ≤ 0.01`, configured
+  identically to `maxDiffPixelRatio: 0.01` in `playwright.config.ts`;
+- MAE is a **separate RGB metric**: mean over pixels of (|ΔR| + |ΔG| + |ΔB|)/3 on
+  the 0–255 scale, reported for information; it is not the verdict metric.
+- **Scope caveat:** the comparator applies the YIQ distance + maxDelta rule only.
+  It does **not** implement pixelmatch's full pipeline — notably anti-aliasing
+  detection/classification and alpha-blend handling — so differing-pixel counts
+  can differ from pixelmatch's (and Playwright's) on AA-heavy edges. Thresholds
+  match the suite's configuration; the comparators are not bit-for-bit
+  equivalent.
 
 | Baseline | MAE | differing px @ YIQ threshold | Verdict |
 |---|---|---|---|
@@ -161,7 +169,7 @@ images: [`interactions/`](parity-evidence/interactions/); per-state machine note
 | `gallery-disc-flip-settled` | ✅ | Space + 6000 ms, reviews shown (5 / 4½ stars visible) | **Verified** — see harness note §6 |
 | `nav-index-open` | ✅ | `data-nav-dropdown="open"` | **Verified** |
 | `nav-index-select-jump` | ✅ | lead **"Marty Supreme"** after selecting dropdown entry 4 | **Verified** |
-| `nav-menu-open-mobile` | ✅ | `data-menu-status` stays `"closed"` | **Not applicable by design — reference-verified** (no menu trigger exists in the original either) |
+| `nav-menu-closed-mobile` | ✅ | `data-menu-status` stays `"closed"` | **Not applicable by design — reference-verified** (no menu trigger exists in the original either) |
 | `transition-detail-open-mid` | ✅ | Enter + 700 ms mid-dissolve | **Verified** (mid-state) |
 | `transition-detail-open-done` | ✅ | hero **"Backrooms"** (first disc) | **Verified** |
 | `production-trailer-poster-region` | ✅ | trailer still region scrolled into view | **Verified** |
@@ -171,7 +179,8 @@ images: [`interactions/`](parity-evidence/interactions/); per-state machine note
 | `trailer-lightbox-controls` | ✅ | lightbox open, play/pause pressed | **Verified (offline fallback path)** |
 | `not-found-shelf-seeded` | ✅ | seeded pick **"The Smashing Machine"** == predicted pick | **Verified** (PRNG-guard re-proved) |
 
-**`nav-menu-open-mobile` — not applicable by design; classified against the reference
+**`nav-menu-closed-mobile`** (captured state: `data-menu-status="closed"`, bottom dock
+visible) **— not applicable by design; classified against the reference
 markup (earlier "open question" resolved).** The original website genuinely has **no
 mobile menu trigger**: the complete `<nav>` markup of the live original (source lines
 65–180, retrieved via the W3C Nu Html Checker source view on 2026-12-02 and corroborated

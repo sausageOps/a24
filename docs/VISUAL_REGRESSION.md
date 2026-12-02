@@ -156,8 +156,10 @@ How to review these: they are **evidence for the parity audit**
 `metrics/summary.json` lists every route/viewport with horizontal overflow,
 escaped elements, clipped text or broken images — those rows are the actionable
 findings. `baseline-verification/results.json` quantifies how close the fresh
-captures are to the nine approved baselines (MAE + % differing pixels at the
-pixelmatch-YIQ threshold of the `toHaveScreenshot` comparison). A change to the accepted
+captures are to the nine approved baselines (MAE — a separate RGB metric — plus
+% differing pixels at the pixelmatch-YIQ colour-distance threshold; the
+comparator uses the distance + maxDelta rule only, not pixelmatch's full
+anti-alias pipeline — see the `parity-diff.mjs` header). A change to the accepted
 appearance still goes through the baseline process above; the parity corpus is
 regenerated deliberately with `npm run parity:capture` and reviewed in the PR.
 

@@ -550,7 +550,7 @@ async function main() {
       },
     },
     {
-      name: 'nav-menu-open-mobile',
+      name: 'nav-menu-closed-mobile',
       viewport: VP_390,
       route: '/',
       gallery: true,

@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-02T19:00:16.347Z",
+ "generatedAt": "2026-12-02T20:29:09.732Z",
  "summary": {
   "grid": "26 routes × 11 viewports = 286 cells",
   "screenshotAndGeometry": 110,
@@ -145,7 +145,7 @@
    ],
    "testResult": "pass (closure runs 2026-12-02)",
    "interactionEvidence": [
-    "nav-menu-open-mobile"
+    "nav-menu-closed-mobile"
    ],
    "missing": []
   },

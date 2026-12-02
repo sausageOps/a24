@@ -66,7 +66,7 @@
   "interactions/gallery-disc-flip-settled.png",
   "interactions/nav-index-open.png",
   "interactions/nav-index-select-jump.png",
-  "interactions/nav-menu-open-mobile.png",
+  "interactions/nav-menu-closed-mobile.png",
   "interactions/not-found-shelf-seeded.png",
   "interactions/production-credits-metadata.png",
   "interactions/production-trailer-poster-region.png",
@@ -173,10 +173,12 @@
    "leadTitle": "Marty Supreme"
   },
   {
-   "name": "nav-menu-open-mobile",
+   "name": "nav-menu-closed-mobile",
    "route": "/",
    "viewport": "mobile-390x844",
-   "menuStatus": "closed"
+   "menuStatus": "closed",
+   "note": "",
+   "stateNote": "captured state: data-menu-status=\"closed\", bottom dock visible; no menu trigger exists (reference-verified). Renamed from nav-menu-open-mobile to match the captured state."
   },
   {
    "name": "transition-detail-open-mid",
@@ -233,7 +235,7 @@
  "failures": [],
  "captureRuns": [
   "full plan (sets A-E): 123 screenshots, 1 failure (gallery-disc-flip-settled)",
-  "re-run fixed states: nav-menu-open-mobile, trailer-lightbox-open-offline, trailer-lightbox-controls, not-found-shelf-seeded (gallery-disc-flip-settled still failed)",
+  "re-run fixed states: nav-menu-closed-mobile, trailer-lightbox-open-offline, trailer-lightbox-controls, not-found-shelf-seeded (gallery-disc-flip-settled still failed)",
   "re-run with CDP fallback: gallery-disc-flip-settled captured"
  ],
  "coverage": {

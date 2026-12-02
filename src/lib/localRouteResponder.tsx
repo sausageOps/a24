@@ -52,10 +52,16 @@ export function installLocalRouteResponder(): void {
       const check = isInternalPageRouteRequest(rawUrl);
       if (check.matched) {
         const html = renderFullDocumentHtml(check.pathname);
+        // Only a genuinely known route may report 200. Unknown in-app routes
+        // stay 404 so in-page code never mistakes a miss for a hit.
+        const status = resolveRoute(check.pathname).kind === 'not-found' ? 404 : 200;
         return new Response(html, {
-          status: 200,
-          statusText: 'OK',
-          headers: { 'Content-Type': 'text/html; charset=utf-8' },
+          status,
+          statusText: status === 404 ? 'Not Found' : 'OK',
+          headers: {
+            'Content-Type': 'text/html; charset=utf-8',
+            'X-A24-Synthetic-Route': '1',
+          },
         });
       }
     }
@@ -110,9 +116,13 @@ export function installLocalRouteResponder(): void {
     queueMicrotask(() => {
       try {
         const html = renderFullDocumentHtml(routeTarget.pathname);
+        const status = resolveRoute(routeTarget.pathname).kind === 'not-found' ? 404 : 200;
         Object.defineProperty(this, 'readyState', { configurable: true, value: 4 });
-        Object.defineProperty(this, 'status', { configurable: true, value: 200 });
-        Object.defineProperty(this, 'statusText', { configurable: true, value: 'OK' });
+        Object.defineProperty(this, 'status', { configurable: true, value: status });
+        Object.defineProperty(this, 'statusText', {
+          configurable: true,
+          value: status === 404 ? 'Not Found' : 'OK',
+        });
         Object.defineProperty(this, 'responseText', { configurable: true, value: html });
         Object.defineProperty(this, 'response', { configurable: true, value: html });
         Object.defineProperty(this, 'responseURL', { configurable: true, value: routeTarget.fullUrl });

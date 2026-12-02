@@ -1,5 +1,5 @@
 import type { ProductionRecord } from '../types/production';
-import { PRODUCTIONS_BY_SLUG } from '../data/productions';
+import { PRODUCTIONS, PRODUCTIONS_BY_SLUG } from '../data/productions';
 import { SITE_CONFIG } from '../data/siteConfig';
 
 export type ResolvedRoute =
@@ -68,6 +68,23 @@ export function resolveRoute(input: string): ResolvedRoute {
     title: SITE_CONFIG.notFoundMeta.title,
     description: SITE_CONFIG.notFoundMeta.description,
   };
+}
+
+/**
+ * Every addressable route in the application: both gallery routes ("/" and
+ * "/television") plus one detail route per production (24). Kept next to
+ * `resolveRoute` so the client, the dev/preview server middleware and the
+ * build-time route manifest all share one source of truth.
+ */
+export const ROUTE_PATHS: readonly string[] = [
+  '/',
+  '/television',
+  ...PRODUCTIONS.map((production) => `/production/${production.slug}`),
+];
+
+/** Resolve every known route. Used by the build to emit `dist/routes.json`. */
+export function listResolvedRoutes(): ResolvedRoute[] {
+  return ROUTE_PATHS.map((path) => resolveRoute(path));
 }
 
 export function syncDocumentMetadata(route: ResolvedRoute): void {

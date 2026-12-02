@@ -94,3 +94,22 @@ Before making this repository public or deploying it commercially, resolve:
 This document does not claim ownership of any third-party material and keeps
 required attribution intact (author credit link, library licences, platform
 links).
+
+## Phase 3 runtime audit supplement
+
+The existing compiled runtime is retained byte-identically to `ea1bbdc`; its
+module wrapper predates this phase. Its console attribution explicitly says
+© 2026 Ravi Klaassens and describes an unofficial, non-commercial passion
+project. No original source/source map, upstream build recipe or permission to
+redistribute the derived runtime was established by this audit. Minified-code
+possession and this documentation do not confer rights. Dependency licences
+must be reviewed independently of design, font and media permissions.
+
+Development-only `linkedom` (version pinned in package-lock.json) is ISC-licensed;
+its dependency notices remain in node_modules. It parses SSR markup for runtime
+contract tests and is not imported into the browser application. No new
+production runtime dependency was added. For runtime library roles, provenance,
+configuration restrictions and maintenance boundaries see
+[RUNTIME_ARCHITECTURE.md](RUNTIME_ARCHITECTURE.md).
+The bootstrap test also declares the already-installed `esbuild` version as a
+direct development dependency (MIT); instrumented bundling is test-only.

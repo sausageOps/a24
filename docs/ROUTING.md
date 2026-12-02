@@ -167,7 +167,7 @@ Static-host-independent suites were executed against three environments:
 | `test:routes` — routing + assets | 202 | dev, preview, production | **202/202 in each** |
 | `test:routes` — production security guards | +23 | production only | **225/225 total** |
 | `test:render` — React tree per route (SSR) | 30 | — | **30/30** |
-| `test:hosts` — Vite host allowlist | 11 | dev, preview | **11/11 in each** |
+| `test:hosts` — exact Vite host allowlist | 15 | dev, preview | **15/15 in each** |
 | `test:assets` — local assets + external hosts | 80 assets | — | **80/80 present** |
 
 Routing coverage: all 26 routes (direct, query string, trailing slash, HEAD),
@@ -183,8 +183,9 @@ and normal routes still 200 afterwards. The suite was meta-tested against a copy
 of the server with the traversal guard removed: it reported 7 failures, proving
 the assertions are not vacuous.
 
-Host allowlist coverage: preview host and subdomains → 200, `localhost`/IPv4/IPv6
-→ 200, unrelated and lookalike hosts → **403**.
+Host allowlist coverage: the two exact E2B preview hostnames → 200,
+`localhost`/IPv4/IPv6 → 200, and the `e2b.app` apex, other `*.e2b.app`
+subdomains, other sandbox ids, foreign and lookalike hosts → **403**.
 
 ```bash
 npm run build

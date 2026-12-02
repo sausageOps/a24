@@ -15,7 +15,8 @@ Phase 1. What the project needs in order to run, and how each hosting model can
 | Output | `dist/` — single self-contained `index.html` (~2 MB, ~626 kB gzip) + `fonts/`, `images/`, `media/` (12 MB total) |
 | Environment variables | **None required.** No API keys, no secrets, no remote endpoints. `.env` is not used |
 | `PORT` / `HOST` | Optional, read only by `server.mjs` (defaults `3000` / `0.0.0.0`) |
-| `PREVIEW_ALLOWED_HOSTS` | Optional, comma-separated extra hostnames for the **dev/preview** servers (e.g. `staging.example.com`). Default allowlist: `.e2b.app` plus Vite's built-in `localhost`/IP handling |
+| `E2B_SANDBOX_ID` | Provided by the sandbox. Used to derive the two exact preview hostnames; absent on a normal machine, in which case only loopback works |
+| `PREVIEW_ALLOWED_HOSTS` | Optional, comma-separated extra hostnames for the **dev/preview** servers (e.g. `staging.example.com`) |
 
 ### Reproducible start from a clean clone
 
@@ -70,20 +71,31 @@ Notes
 
 `vite.config.ts` no longer uses `allowedHosts: true`. The allowlist is:
 
-| Entry | Why |
-| --- | --- |
-| `.e2b.app` | Sandbox preview domain — a leading dot matches the domain **and** its subdomains, e.g. `3000-<sandbox>.e2b.app` and `4173-<sandbox>.e2b.app` |
-| `localhost`, `*.localhost`, `127.0.0.1`, `[::1]`, LAN IPs | Allowed inherently by Vite 7 (`isHostAllowedInternal` short-circuits IP literals and localhost); listing them is unnecessary |
-| `PREVIEW_ALLOWED_HOSTS` | Optional comma-separated extras for staging/custom domains |
+The allowlist is **exact — there is no wildcard**:
 
-Any other `Host` header receives **403 `Blocked request`**, which closes the
-DNS-rebinding gap that `allowedHosts: true` left open.
+| Allowed entry | Source |
+| --- | --- |
+| `3000-${E2B_SANDBOX_ID}.e2b.app` | Dev-server preview host, derived at config time from the real sandbox id |
+| `4173-${E2B_SANDBOX_ID}.e2b.app` | `vite preview` host, derived the same way |
+| `localhost`, `*.localhost`, `127.0.0.1`, `[::1]`, LAN IPs | Vite 7 built-in (`isHostAllowedInternal` short-circuits IP literals and localhost), so nothing is listed for loopback |
+| `PREVIEW_ALLOWED_HOSTS` entries | Explicit custom/staging hostnames |
+
+Rejected with **403 `Blocked request`**: the `e2b.app` apex, any other
+`*.e2b.app` subdomain (wrong port prefix, non-numeric prefix, sandbox id without
+a port prefix), any other sandbox id, and every foreign or lookalike host.
+
+Notes
+
+- Without `E2B_SANDBOX_ID` (normal local clone) only loopback works; add your
+  own hostnames through `PREVIEW_ALLOWED_HOSTS`.
+- Changing the served ports requires updating `DEV_PORT` / `PREVIEW_PORT` in
+  `vite.config.ts`, because the preview hostnames embed the port.
 
 Verify with a running server:
 
 ```bash
-npm run test:hosts                    # dev server on :3000 (11 checks)
-npm run test:hosts -- --port 4173     # preview server
+npm run test:hosts                    # dev server on :3000 (15 checks)
+npm run test:hosts -- --port 4173     # preview server (15 checks)
 ```
 
 ## 2b. Production server security guards (`server.mjs`)

@@ -9,28 +9,43 @@ import { routeStatusPlugin } from "./vite.routePlugin";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+const DEV_PORT = 3000;
+const PREVIEW_PORT = 4173;
+
 /**
- * Host allowlist for the dev and preview servers.
+ * Exact host allowlist for the dev and preview servers.
  *
  * Vite 7 already accepts `localhost`, `*.localhost` and IP literals
  * (127.0.0.1, [::1], LAN addresses) without configuration — see
- * `isHostAllowedInternal` in vite/dist/node. Everything else must be listed.
+ * `isHostAllowedInternal` in vite/dist/node — so loopback needs no entry here.
  *
- * - `.e2b.app` is the sandbox preview domain (a leading dot allows the domain
- *   and all of its subdomains, e.g. `3000-<sandbox>.e2b.app` and
- *   `4173-<sandbox>.e2b.app`). This replaces the previous unrestricted
- *   `allowedHosts: true`.
- * - Additional deployment hostnames can be added without editing this file:
- *   PREVIEW_ALLOWED_HOSTS="staging.example.com,qa.example.test"
+ * Everything else is listed explicitly:
+ * - The sandbox preview hostnames are derived from the real `E2B_SANDBOX_ID`
+ *   environment variable, one per served port:
+ *     `${DEV_PORT}-${E2B_SANDBOX_ID}.e2b.app`      (dev server)
+ *     `${PREVIEW_PORT}-${E2B_SANDBOX_ID}.e2b.app`  (vite preview)
+ *   No wildcard is used, so unrelated `*.e2b.app` hostnames are rejected.
+ * - Additional hosts (staging, custom domains) are supplied explicitly:
+ *     PREVIEW_ALLOWED_HOSTS="staging.example.com,qa.example.test"
+ *
+ * With no sandbox id and no PREVIEW_ALLOWED_HOSTS, only loopback works — a safe
+ * default for an unpreviewed clone.
  */
-const PREVIEW_HOST_DOMAINS = [".e2b.app"];
-
 function resolveAllowedHosts(): string[] {
-  const extraHosts = (process.env.PREVIEW_ALLOWED_HOSTS ?? "")
-    .split(",")
-    .map((host) => host.trim().toLowerCase())
-    .filter(Boolean);
-  return [...PREVIEW_HOST_DOMAINS, ...extraHosts];
+  const hosts = new Set<string>();
+
+  const sandboxId = (process.env.E2B_SANDBOX_ID ?? "").trim();
+  if (sandboxId) {
+    hosts.add(`${DEV_PORT}-${sandboxId}.e2b.app`);
+    hosts.add(`${PREVIEW_PORT}-${sandboxId}.e2b.app`);
+  }
+
+  for (const entry of (process.env.PREVIEW_ALLOWED_HOSTS ?? "").split(",")) {
+    const host = entry.trim().toLowerCase();
+    if (host) hosts.add(host);
+  }
+
+  return [...hosts];
 }
 
 const allowedHosts = resolveAllowedHosts();
@@ -51,14 +66,14 @@ export default defineConfig({
   server: {
     // Bind to all interfaces so the sandbox preview proxy can reach the server.
     host: "0.0.0.0",
-    port: 3000,
+    port: DEV_PORT,
     strictPort: true,
     // Explicit allowlist instead of allowing every Host header.
     allowedHosts,
   },
   preview: {
     host: "0.0.0.0",
-    port: 4173,
+    port: PREVIEW_PORT,
     strictPort: true,
     allowedHosts,
   },

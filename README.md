@@ -90,10 +90,11 @@ Full details: [docs/ROUTING.md](docs/ROUTING.md).
 
 ## Security
 
-- **Host allowlist** — `vite.config.ts` no longer uses `allowedHosts: true`.
-  Allowed: `.e2b.app` (sandbox preview domains), Vite's inherent
-  `localhost`/IP handling, plus optional `PREVIEW_ALLOWED_HOSTS`. Every other
-  `Host` header gets **403**.
+- **Host allowlist** — `vite.config.ts` uses an exact allowlist, not a wildcard:
+  the two preview hostnames derived from `E2B_SANDBOX_ID`
+  (`3000-<id>.e2b.app`, `4173-<id>.e2b.app`), Vite's inherent
+  `localhost`/loopback handling, and optional `PREVIEW_ALLOWED_HOSTS`. The
+  `e2b.app` apex, other `*.e2b.app` subdomains and foreign hosts get **403**.
 - **Production server** — `GET`/`HEAD` only (**405** otherwise),
   path-traversal in any encoding (**403**), null bytes / malformed encoding
   (**400**), and only `dist/` is reachable (project sources and `package.json`
@@ -130,7 +131,7 @@ Platform requirements and limitations are documented in
   the trailer lightbox and Barba transition animations still need the manual pass
   in [docs/MANUAL_QA.md](docs/MANUAL_QA.md). Routing, status codes, host
   security and per-route React rendering are covered automatically (225 + 202 +
-  30 + 11 checks).
+  30 + 15 checks).
 - The build is a single self-contained `index.html` (~2 MB / ~626 kB gzip), so
   the 404 document is the same size, and `build:static` duplicates it per route.
 - Third-party trailer playback requires network access to YouTube; the rest of

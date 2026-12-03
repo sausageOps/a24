@@ -29,3 +29,23 @@ technical-independence handover; see `KNOWN_LIMITATIONS.md`.
   Browser testing of that clone was not performed.
 - CI status must be checked on the pull request; it is not inferred from local
   tests. Licensing review is deferred and existing notices are retained.
+
+## Continuation on PR #8
+
+The branch and PR head were confirmed at `b5d8ae2`; the working tree was clean
+and `origin/main` remained the Phase 7 merge. The pre-existing CI run on that
+head reported all checks successful, including six E2E shards and visual tests.
+The 404 shelf's source list now derives from the configured existing gallery
+routes, and route-root validation rejects malformed, reserved and conflicting
+paths. A component test exercises a changed source and content tests exercise
+invalid roots. The protected runtime still has the namespace, preloader and
+fallback assumptions documented in `KNOWN_LIMITATIONS.md`; these changes do
+not implement a third category or complete rebranding. The continuation's
+verification results must be checked separately from the earlier CI run.
+
+Continuation verification: `npm test` passed (including 58 unit, 159 component,
+120 content, 95 content-edit, 19 build, 226 route and 104 HTTP checks),
+`npm run test:visual` passed 9/9, and `npx playwright test
+--project=chromium-desktop tests/e2e/not-found.spec.ts` passed 9/9. These do not
+constitute a full browser run or a third-category acceptance test. The earlier
+clean-clone result applies to the previous PR head, not this continuation.

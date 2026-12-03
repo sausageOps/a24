@@ -90,6 +90,11 @@ docs/                      content editing/architecture/audit, routing, deployme
 
 ---
 
+## Developer guides
+
+- [Architecture](docs/ARCHITECTURE.md) and [development guide](docs/DEVELOPMENT_GUIDE.md)
+- [Runtime architecture](docs/RUNTIME_ARCHITECTURE.md), [deployment](docs/DEPLOYMENT.md), and [Phase 8 status](docs/PHASE8_STATUS.md)
+
 ## Content editing
 
 For identity and asset replacement see [asset management](docs/ASSET_MANAGEMENT.md);

@@ -5,7 +5,7 @@ export function NotFoundMain() {
     <main data-barba-namespace="not-found" data-barba="container" className="main-wrapper">
       <section
         data-theme-change="nav:dark"
-        data-scroll-next-source="/,/television"
+        data-scroll-next-source={[SITE_CONFIG.routes.films, SITE_CONFIG.routes.television].join(',')}
         data-scroll-next=""
         data-scroll-next-random=""
         className="scroll-to is--base theme-base"

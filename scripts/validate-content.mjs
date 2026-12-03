@@ -343,11 +343,35 @@ export function validateRecords(productions, { expected = null } = {}) {
   return issues.items;
 }
 
+/** Validate the currently supported route roots before serving/building them. */
+export function validateSiteRoutes(routes) {
+  const issues = new Issues();
+  const canonical = /^\/(?:[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*)?$/;
+  const reserved = new Set(['index', 'fonts', 'images', 'media', 'assets', 'src', 'node_modules']);
+  for (const key of ['films', 'television', 'production']) {
+    const value = routes?.[key];
+    if (typeof value !== 'string' || !canonical.test(value)) {
+      issues.add(null, `siteConfig.routes.${key}`, 'must be a canonical absolute path using lowercase kebab-case segments');
+      continue;
+    }
+    const first = value.slice(1).split('/')[0];
+    if (reserved.has(first)) issues.add(null, `siteConfig.routes.${key}`, 'collides with a reserved shell or asset path');
+    if (key !== 'films' && value === '/') issues.add(null, `siteConfig.routes.${key}`, 'must not be the home route');
+  }
+  if (routes?.films !== '/') issues.add(null, 'siteConfig.routes.films', 'must remain / for the current home and static-shell aliases');
+  if (routes?.television && routes?.production &&
+      (routes.television === routes.production || routes.television.startsWith(`${routes.production}/`))) {
+    issues.add(null, 'siteConfig.routes.television', 'collides with the production route prefix');
+  }
+  return issues.items;
+}
+
 /** Validate the whole wiring: records + helpers + routes + static shell. */
 export function validateContent(modules, { expected = null } = {}) {
   const { PRODUCTIONS, SITE_CONFIG, selectors, router } = modules;
   const issues = new Issues();
   issues.items.push(...validateRecords(PRODUCTIONS, { expected }));
+  issues.items.push(...validateSiteRoutes(SITE_CONFIG.routes));
 
   // Category selectors must agree with the raw data.
   if (selectors.FILMS.length !== PRODUCTIONS.filter((p) => p?.category === 'Film').length) {

@@ -27,3 +27,25 @@ This is a partial Phase 8 handover, not a claim of complete independence.
 - `npm run test:e2e` exceeded the 30-minute execution limit in this environment;
   75 tests passed before timeout and the remainder were not verified in that run.
   CI and the complete acceptance tests must be checked separately.
+
+## Protected runtime boundary: specific evidence
+
+The preloader's closed-over `J` object in `experienceCore.js` supplies
+`beats[0].value = "A24"` and `left = ["A24 {page}"]`; it derives the page
+caption using `/tele/i` on the Barba namespace. No documented DOM attribute or
+public initialization option overrides those values. The gallery inserts its
+own keyboard-help text referring to films; the lightbox also writes its own
+state labels. The nav's index is enabled only for the `films` and `television`
+namespaces, and specialized gallery transitions enumerate those namespaces.
+The 404 shelf classifies sources using a television-related substring of their
+URL and has fallback URLs hardcoded to `/` and `/television`.
+
+An external DOM adapter must be investigated and tested across startup,
+transitions, reduced motion and accessibility before relying on it: merely
+changing initial markup will not change the closed-over preloader strings.
+Alternatively, the smallest direct runtime change would expose these literals
+and namespace/type mappings as explicit inputs at their existing reads, with a
+reviewed runtime hash/contract update and full browser regressions. That change
+has **not** been made here; neither approach is verified as preserving all
+animation behavior. `data-scroll-next-source` now follows the configured two
+routes, but that does not remove the runtime's URL classification assumption.

@@ -199,6 +199,19 @@ describe('TrailerLightbox', () => {
 });
 
 describe('NotFoundMain', () => {
+  it('derives shelf sources from configured routes', () => {
+    const previous = SITE_CONFIG.routes.television;
+    try {
+      SITE_CONFIG.routes.television = '/series';
+      const { container } = render(<NotFoundMain />);
+      expect(container.querySelector('[data-scroll-next-source]')).toHaveAttribute(
+        'data-scroll-next-source', `${SITE_CONFIG.routes.films},/series`
+      );
+    } finally {
+      SITE_CONFIG.routes.television = previous;
+    }
+  });
+
   it('renders the 404 heading and the random-production shelf contract', () => {
     const { container } = render(<NotFoundMain />);
     const main = container.querySelector('main');

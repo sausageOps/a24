@@ -25,7 +25,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
-import { createContentServer, loadContentModules, validateRecords, validateContent, EXPECTED_COUNTS } from './validate-content.mjs';
+import { createContentServer, loadContentModules, validateRecords, validateContent, validateSiteRoutes, EXPECTED_COUNTS } from './validate-content.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -221,6 +221,11 @@ async function main() {
   record('validator: 25 records accepted when the expected size is updated', validateRecords(dupe, { expected: { total: 25, films: 13, television: 12 } }).filter((i) => /expected exactly/.test(i.message)).length === 0);
   const unknownField = clone(); unknownField[tonyIdx].gallery = {};
   record('validator: unknown/legacy field reported', validateRecords(unknownField).some((i) => i.scope.includes('"tony"') && i.field === 'record' && /gallery/.test(i.message)));
+  record('route validator accepts the configured routes', validateSiteRoutes(SITE_CONFIG.routes).length === 0);
+  for (const bad of ['/production/tony', '/images', '/index', '/series/', '/series?x=1']) {
+    record(`route validator rejects unsafe television route ${bad}`, validateSiteRoutes({ ...SITE_CONFIG.routes, television: bad }).length > 0);
+  }
+  record('route validator rejects non-home films path', validateSiteRoutes({ ...SITE_CONFIG.routes, films: '/films' }).length > 0);
   const notArray = validateRecords('nope');
   record('validator: non-array catalog rejected', notArray.length === 1 && /must be an array/.test(notArray[0].message));
 

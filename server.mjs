@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -76,6 +77,82 @@ const NOT_FOUND_HTML = path.join(ROOT, '404.html');
 const MAX_DECODE_PASSES = 3;
 const TRAVERSAL_SEGMENT_RE = /(?:^|[\\/])\.\.(?:[\\/]|$)/;
 
+// The single-file application document is large but highly compressible. Keep
+// compressed copies in memory after the first request so negotiated delivery
+// does not repeatedly spend CPU on the same immutable build output. Media and
+// font files are already compressed and are intentionally excluded.
+const COMPRESSIBLE_EXTENSIONS = new Set([
+  '.html',
+  '.js',
+  '.mjs',
+  '.css',
+  '.json',
+  '.svg',
+  '.txt',
+  '.xml',
+]);
+const MIN_COMPRESS_BYTES = 1024;
+const compressedCache = new Map();
+
+/**
+ * Parse Accept-Encoding without treating `gzip;q=0` as permission to send
+ * gzip. Unknown codings are ignored; identity remains the fallback.
+ */
+function negotiateEncoding(req) {
+  const header = req.headers['accept-encoding'];
+  if (!header) return null;
+  const accepted = new Map();
+  for (const part of String(header).split(',')) {
+    const [rawName, ...params] = part.trim().toLowerCase().split(';');
+    if (!rawName) continue;
+    let quality = 1;
+    for (const param of params) {
+      const match = /^\s*q\s*=\s*([0-9.]+)\s*$/i.exec(param);
+      if (match) quality = Number.parseFloat(match[1]);
+    }
+    if (Number.isFinite(quality) && quality > 0) accepted.set(rawName, quality);
+  }
+  if (accepted.has('br')) return 'br';
+  if (accepted.has('gzip')) return 'gzip';
+  return null;
+}
+
+function weakEtag(stat) {
+  return `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+}
+
+function ifNoneMatchMatches(header, etag) {
+  if (!header) return false;
+  const normalize = (value) => value.trim().replace(/^W\//i, '');
+  const expected = normalize(etag);
+  return String(header)
+    .split(',')
+    .some((value) => value.trim() === '*' || normalize(value) === expected);
+}
+
+function compressedFile(filePath, stat, encoding) {
+  const key = `${filePath}\0${stat.size}\0${stat.mtimeMs}\0${encoding}`;
+  const cached = compressedCache.get(key);
+  if (cached) return cached;
+
+  const source = fs.readFileSync(filePath);
+  const body =
+    encoding === 'br'
+      ? zlib.brotliCompressSync(source, {
+          params: {
+            [zlib.constants.BROTLI_PARAM_QUALITY]: 5,
+            [zlib.constants.BROTLI_PARAM_SIZE_HINT]: source.length,
+          },
+        })
+      : zlib.gzipSync(source, { level: 6 });
+
+  // One entry per served text document/encoding. The map is bounded so a
+  // long-running server cannot grow it without limit if dist/ is replaced.
+  if (compressedCache.size >= 16) compressedCache.clear();
+  compressedCache.set(key, body);
+  return body;
+}
+
 /**
  * Decode percent-encoding repeatedly so double-encoded traversal
  * (`%252e%252e%252f`) is caught as well as single-encoded (`%2e%2e%2f`).
@@ -115,18 +192,43 @@ async function sendFile(req, res, filePath, status) {
 
   const ext = path.extname(filePath).toLowerCase();
   const isShell = ext === '.html';
+  const cacheControl = status === 404 || isShell ? 'no-cache' : 'public, max-age=86400';
+  const etag = weakEtag(stat);
+  const compressible =
+    COMPRESSIBLE_EXTENSIONS.has(ext) && stat.size >= MIN_COMPRESS_BYTES;
+  const encoding = compressible ? negotiateEncoding(req) : null;
+
+  if (ifNoneMatchMatches(req.headers['if-none-match'], etag)) {
+    res.statusCode = 304;
+    res.setHeader('Cache-Control', cacheControl);
+    res.setHeader('ETag', etag);
+    res.setHeader('Last-Modified', stat.mtime.toUTCString());
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (compressible) res.setHeader('Vary', 'Accept-Encoding');
+    if (status !== 200) res.setHeader('X-A24-Route-Status', String(status));
+    res.end();
+    return true;
+  }
+
+  const body = encoding ? compressedFile(filePath, stat, encoding) : null;
   res.statusCode = status;
   res.setHeader('Content-Type', MIME[ext] || 'application/octet-stream');
-  res.setHeader('Content-Length', stat.size);
+  res.setHeader('Content-Length', body ? body.length : stat.size);
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader(
-    'Cache-Control',
-    status === 404 || isShell ? 'no-cache' : 'public, max-age=86400'
-  );
+  res.setHeader('Cache-Control', cacheControl);
+  res.setHeader('ETag', etag);
+  res.setHeader('Last-Modified', stat.mtime.toUTCString());
+  if (compressible) res.setHeader('Vary', 'Accept-Encoding');
+  if (encoding && body) res.setHeader('Content-Encoding', encoding);
   if (status !== 200) res.setHeader('X-A24-Route-Status', String(status));
 
   if (req.method === 'HEAD') {
     res.end();
+    return true;
+  }
+
+  if (body) {
+    res.end(body);
     return true;
   }
 

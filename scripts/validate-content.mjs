@@ -463,14 +463,15 @@ export function validateContent(modules, { expected = null } = {}) {
     ['labels.credits.directedBy'], ['labels.credits.writtenBy'], ['labels.credits.starring'],
     ['labels.metadata.year'], ['labels.metadata.genre'], ['labels.metadata.languages'], ['labels.metadata.runtime'], ['labels.metadata.episodes'],
     ['labels.links.streaming'], ['labels.links.purchase'],
-    ['labels.production.watchTrailer'], ['labels.production.shelfKicker'], ['labels.production.shelfTitle'], ['labels.production.shelfLinkAriaLabel'],
-    ['labels.lightbox.tapForSound'], ['labels.lightbox.close'], ['labels.lightbox.pause'], ['labels.lightbox.play'], ['labels.lightbox.offline'], ['labels.lightbox.sound'], ['labels.lightbox.maximize'], ['labels.lightbox.minimize'], ['labels.lightbox.offlineHeading'], ['labels.lightbox.offlineMessage'], ['labels.lightbox.timePlaceholder'],
-    ['nav.indexLabel'], ['brandName'],
+    ['labels.production.watchTrailer'], ['labels.production.shelfKicker'], ['labels.production.shelfTitle'], ['labels.production.shelfLinkAriaLabel'], ['labels.production.shelfBackLabel'],
+    ['labels.lightbox.dialogLabel'], ['labels.lightbox.tapForSound'], ['labels.lightbox.close'], ['labels.lightbox.pause'], ['labels.lightbox.play'], ['labels.lightbox.offline'], ['labels.lightbox.sound'], ['labels.lightbox.maximize'], ['labels.lightbox.minimize'], ['labels.lightbox.offlineHeading'], ['labels.lightbox.offlineMessage'], ['labels.lightbox.timePlaceholder'],
+    ['nav.indexLabel'], ['brandName'], ['preloader.captionTemplate'], ['gallery.positionAnnouncement'],
   ];
   for (const [labelPath] of requiredLabels) {
     const value = labelPath.split('.').reduce((acc, part) => acc?.[part], SITE_CONFIG);
     if (!isNonEmptyString(value)) issues.add(null, `siteConfig.${labelPath}`, 'shared UI label is missing');
   }
+  if (typeof SITE_CONFIG.preloader?.counterStart !== 'string' || (SITE_CONFIG.preloader.counterStart && !/^A?\d{1,3}$/.test(SITE_CONFIG.preloader.counterStart))) issues.add(null, 'siteConfig.preloader.counterStart', 'must be empty or an optional A followed by 1–3 digits');
   if (!Number.isInteger(SITE_CONFIG.gallery?.castLimit) || SITE_CONFIG.gallery.castLimit < 1) {
     issues.add(null, 'siteConfig.gallery.castLimit', 'must be a positive integer');
   }

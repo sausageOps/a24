@@ -30,6 +30,11 @@ try {
   fixtureConfig = replaceOnce(fixtureConfig,
     "keyboardHelp: 'Use the left and right arrow keys to browse films. Press Enter to open the film in front, or Space to flip the disc over.'",
     "keyboardHelp: 'Use arrow keys to browse projects.'");
+  fixtureConfig = replaceOnce(fixtureConfig, "positionAnnouncement: '{title}, {index} of {count}'", "positionAnnouncement: '{title} — {index} / {count}'");
+  fixtureConfig = replaceOnce(fixtureConfig, "indexLabel: 'Index'", "indexLabel: 'Browse'");
+  fixtureConfig = replaceOnce(fixtureConfig, "counterStart: '', captionTemplate: '{brand} {page}'", "counterStart: '37', captionTemplate: 'Welcome {brand} — {page}'");
+  fixtureConfig = replaceOnce(fixtureConfig, "shelfBackLabel: 'Back to'", "shelfBackLabel: 'Return to'");
+  fixtureConfig = replaceOnce(fixtureConfig, "dialogLabel: 'Trailer'", "dialogLabel: 'Preview player'");
   fixtureConfig = replaceOnce(fixtureConfig, "offline: 'OFFLINE',", "offline: 'NOT AVAILABLE',");
   fixtureConfig = replaceOnce(fixtureConfig, "offlineHeading: 'EXTERNAL STREAM UNAVAILABLE OFFLINE',", "offlineHeading: 'STREAM IS UNAVAILABLE',");
   fixtureConfig = replaceOnce(fixtureConfig, '  ] as CategoryDefinition[],',
@@ -38,6 +43,7 @@ try {
   writeFileSync(dataPath, originalData + "\nPRODUCTIONS.push({ ...PRODUCTIONS[0], id: 'fixture-short', slug: 'fixture-short', title: 'Fixture Short', category: 'Short', metaDescription: 'A temporary project.' });\n");
   cpSync(path.join(temp, 'tests/acceptance/category-fixture.spec.ts'), path.join(temp, 'tests/e2e/category-fixture.spec.ts'));
   run('npm', ['run', 'validate:content']);
+  run('node', ['tests/acceptance/dev-metadata.mjs']);
   run('npx', ['playwright', 'test', '--project=chromium-desktop', '--workers=1', 'tests/e2e/category-fixture.spec.ts']);
   // Replace, rather than extend, both defaults in an isolated copy.
   const categoryStart = originalConfig.indexOf('  categories: [');

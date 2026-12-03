@@ -185,6 +185,9 @@ async function main() {
   badTheme.theme.colors.brand = 'not a color';
   const themeIssues = validateContent({ ...mods, SITE_CONFIG: badTheme });
   for (const field of ['siteConfig.theme.fonts.heading.src', 'siteConfig.theme.textures.grain.src', 'siteConfig.theme.colors.brand']) record(`validator rejects invalid ${field}`, themeIssues.some((issue) => issue.field === field));
+  const badTicker = structuredClone(SITE_CONFIG);
+  badTicker.preloader.counterStart = 'BAD';
+  record('validator rejects unsupported ticker text', validateContent({ ...mods, SITE_CONFIG: badTicker }).some((issue) => issue.field === 'siteConfig.preloader.counterStart'));
   const clone = () => JSON.parse(JSON.stringify(PRODUCTIONS));
   const tonyIdx = PRODUCTIONS.findIndex((p) => p.slug === 'tony');
   const expectIssue = (name, mutate, slug, field) => {

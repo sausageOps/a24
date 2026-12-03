@@ -14,6 +14,7 @@ import { PRODUCTIONS } from '../../src/data/productions';
 import { SITE_CONFIG } from '../../src/data/siteConfig';
 import { productionPaths } from '../../src/lib/productions';
 import { ROUTE_PATHS } from '../../src/lib/router';
+import { getRuntimeConfiguration } from '../../src/runtime/runtimeConfiguration';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -75,6 +76,25 @@ describe('site configuration consistency', () => {
     );
     for (const literal of ['PAUSE', 'MAXIMIZE', 'OFFLINE', 'PLAY', 'MINIMIZE']) {
       expect(runtime).toContain(literal);
+    }
+  });
+
+  it('uses a safe configured ticker and retains arbitrary branding in its caption', () => {
+    const originalBrand = SITE_CONFIG.brandName;
+    const original = { ...SITE_CONFIG.preloader };
+    try {
+      expect(getRuntimeConfiguration().counterStart).toBe('A24');
+      SITE_CONFIG.brandName = 'Fixture Studio';
+      SITE_CONFIG.preloader.captionTemplate = 'Welcome {brand} {page}';
+      expect(getRuntimeConfiguration().counterStart).toBe('0');
+      expect(getRuntimeConfiguration().preloaderCaption).toBe('Welcome Fixture Studio {page}');
+      SITE_CONFIG.preloader.counterStart = '37';
+      expect(getRuntimeConfiguration().counterStart).toBe('37');
+      SITE_CONFIG.preloader.counterStart = 'not-supported';
+      expect(getRuntimeConfiguration().counterStart).toBe('0');
+    } finally {
+      SITE_CONFIG.brandName = originalBrand;
+      Object.assign(SITE_CONFIG.preloader, original);
     }
   });
 

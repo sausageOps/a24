@@ -65,11 +65,14 @@ export const SITE_CONFIG = {
     ogImage: '/images/a24thumb.png',
   } satisfies PageMetaConfig,
   nav: { indexLabel: 'Index' },
+  /** The ticker supports an optional A and up to three digits; empty selects a safe automatic value. */
+  preloader: { counterStart: '', captionTemplate: '{brand} {page}' },
   gallery: {
     /** How many cast members the gallery panel lists (the production page lists all). */
     castLimit: 5,
     keyboardHelp: 'Use the left and right arrow keys to browse films. Press Enter to open the film in front, or Space to flip the disc over.',
     ariaLabel: 'Film disc gallery',
+    positionAnnouncement: '{title}, {index} of {count}',
   },
   labels: {
     credits: {
@@ -93,9 +96,11 @@ export const SITE_CONFIG = {
       shelfKicker: 'UP NEXT',
       shelfTitle: 'Next production',
       shelfLinkAriaLabel: 'Go to the next production',
+      shelfBackLabel: 'Back to',
     },
     lightbox: {
       // Shared initial and runtime-updated lightbox text.
+      dialogLabel: 'Trailer',
       tapForSound: 'TAP FOR SOUND',
       close: 'CLOSE',
       pause: 'PAUSE',

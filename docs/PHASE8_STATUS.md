@@ -109,3 +109,13 @@ settings and production builds generate route-specific metadata documents.
 Disposable browser checks exercise identity, fonts, colors and metadata at three
 viewports. This does not centralize every compiled-runtime string, CSS value or
 dynamic asset; see `KNOWN_LIMITATIONS.md`.
+
+## Technical editability continuation
+
+Development HTML responses are transformed by Vite and then receive resolved
+route metadata before delivery. Built root metadata follows the root route even
+when the configured home destination is elsewhere. Disposable raw-HTTP tests
+exercise that case, including 404 and the Vite HMR client. The typed runtime
+bridge now also configures the shelf return label, gallery position announcement,
+Index fallback, trailer accessible name and ticker/caption. The ticker remains
+restricted to an optional A and one to three digits.

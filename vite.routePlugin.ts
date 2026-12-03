@@ -83,7 +83,8 @@ function handleNavigation(
   res: ServerResponse,
   next: Connect.NextFunction,
   renderNotFoundShell: () => Promise<string>,
-  useRouteDocuments = false
+  useRouteDocuments = false,
+  renderValidShell?: (route: ReturnType<typeof resolveRoute>) => Promise<string>
 ): void {
   const pathname = requestPathname(req.url);
   if (!pathname || !isHtmlNavigationRequest(req, pathname)) {
@@ -93,6 +94,10 @@ function handleNavigation(
 
   const route = resolveRoute(pathname);
   if (route.kind !== 'not-found') {
+    if (renderValidShell) {
+      renderValidShell(route).then((html) => sendHtmlWithStatus(req, res, html, 200)).catch(next);
+      return;
+    }
     // Reuse the real shell; keep the query string off the filesystem lookup.
     req.url = useRouteDocuments && route.pathname !== '/' ? `${route.pathname}/index.html` : '/index.html';
     next();
@@ -206,7 +211,7 @@ async function writeBuildArtifacts(config: ResolvedConfig): Promise<void> {
   const indexPath = path.join(outDir, 'index.html');
   if (!fs.existsSync(indexPath)) return;
 
-  const indexHtml = await fs.promises.readFile(indexPath, 'utf8');
+  let indexHtml = await fs.promises.readFile(indexPath, 'utf8');
   if (UNRESOLVED_ROUTE_TOKEN_RE.test(indexHtml)) {
     // transformIndexHtml did not run for the entry shell: fail loudly rather
     // than ship a preload script referencing undefined variables.
@@ -224,6 +229,14 @@ async function writeBuildArtifacts(config: ResolvedConfig): Promise<void> {
     description: route.description,
     ogImage: route.ogImage,
   }));
+
+  // The root is a real route, even when the configured home link points elsewhere.
+  // Its initial document must describe that route, not the home destination.
+  const rootRoute = routes.find((route) => route.path === '/');
+  if (rootRoute) {
+    indexHtml = applyDocumentMetadata(indexHtml, rootRoute.title, rootRoute.description, rootRoute.ogImage);
+    await fs.promises.writeFile(indexPath, indexHtml);
+  }
 
   const notFoundHtml = applyDocumentMetadata(
     indexHtml,
@@ -290,8 +303,14 @@ export function routeStatusPlugin(): Plugin {
         );
         return server.transformIndexHtml('/index.html', shell);
       };
+      const renderValidShell = async (route: ReturnType<typeof resolveRoute>) => {
+        const html = await fs.promises.readFile(indexPath, 'utf8');
+        // Let Vite inject its HMR client and transform all configured tokens first.
+        const transformed = await server.transformIndexHtml(route.pathname, html);
+        return applyDocumentMetadata(transformed, route.title, route.description, route.ogImage);
+      };
       server.middlewares.use((req, res, next) => {
-        handleNavigation(req, res, next, renderShell);
+        handleNavigation(req, res, next, renderShell, false, renderValidShell);
       });
     },
 

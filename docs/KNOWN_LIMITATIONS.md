@@ -8,9 +8,9 @@ This is a partial Phase 8 handover, not a claim of complete independence.
 - The home category and detail Index are configuration-driven. The initial
   category registry requires at least one record per gallery.
 - The preloader side caption, gallery help and lightbox state/offline text have
-  explicit runtime inputs. The counter animation only handles `A` plus digits;
-  other brands use a neutral numeric start. Other runtime strings and fallback
-  links still need independent review before declaring rebranding complete.
+  explicit runtime inputs. The counter animation supports only an optional `A`
+  followed by one to three digits; other brands use a configurable numeric start
+  or the neutral fallback `0`. Some specialized runtime strings remain fixed.
 - Content validation permits a variable number of records but requires at least
   one item in each gallery, two reviews, required credit fields, and a trailer.
   The reference regression suites still pin the original dataset; intentional
@@ -40,5 +40,5 @@ semantics. No source map or original uncompiled implementation was found.
 
 - Production route metadata documents are generated at build time. This preserves
   single-file route delivery but increases build output size with catalog size.
-  The development server still sends the default shell first and relies on client
-  metadata synchronization for non-home routes.
+  Development responses also apply route metadata before sending HTML; Vite HMR
+  still operates through the transformed shell.

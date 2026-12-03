@@ -348,26 +348,15 @@ export function validateSiteRoutes(routes, categories = []) {
   const issues = new Issues();
   const canonical = /^\/(?:[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*)?$/;
   const reserved = new Set(['index', '404', 'fonts', 'images', 'media', 'assets', 'src', 'node_modules']);
-  for (const key of ['films', 'television', 'production']) {
-    const value = routes?.[key];
-    if (typeof value !== 'string' || !canonical.test(value)) {
-      issues.add(null, `siteConfig.routes.${key}`, 'must be a canonical absolute path using lowercase kebab-case segments');
-      continue;
-    }
-    const first = value.slice(1).split('/')[0];
-    if (reserved.has(first)) issues.add(null, `siteConfig.routes.${key}`, 'collides with a reserved shell or asset path');
-    if (key !== 'films' && value === '/') issues.add(null, `siteConfig.routes.${key}`, 'must not be the home route');
+  const value = routes?.production;
+  if (typeof value !== 'string' || !canonical.test(value) || value === '/' || reserved.has(value.slice(1).split('/')[0])) {
+    issues.add(null, 'siteConfig.routes.production', 'must be a canonical non-root path outside reserved paths');
   }
-  if (routes?.films !== '/') issues.add(null, 'siteConfig.routes.films', 'must remain / for the current home and static-shell aliases');
-  if (routes?.television && routes?.production &&
-      (routes.television === routes.production || routes.television.startsWith(`${routes.production}/`))) {
-    issues.add(null, 'siteConfig.routes.television', 'collides with the production route prefix');
+  const registry = categories;
+  if (!Array.isArray(registry) || registry.length === 0) {
+    issues.add(null, 'siteConfig.categories', 'must contain at least one category');
+    return issues.items;
   }
-  const registry = [
-    { id: 'films', contentCategory: 'Film', path: routes?.films },
-    { id: 'television', contentCategory: 'Television', path: routes?.television },
-    ...categories,
-  ];
   const ids = new Set(), mappings = new Set();
   for (const entry of registry) {
     if (!SLUG_RE.test(entry.id || '') || ids.has(entry.id)) issues.add(null, 'siteConfig.categories', `invalid or duplicate category id ${JSON.stringify(entry.id)}`);
@@ -395,32 +384,19 @@ export function validateSiteRoutes(routes, categories = []) {
 export function validateContent(modules, { expected = null } = {}) {
   const { PRODUCTIONS, SITE_CONFIG, selectors, router } = modules;
   const issues = new Issues();
-  const extraCategories = SITE_CONFIG.additionalCategories ?? [];
-  const categories = [
-    { id: 'films', contentCategory: 'Film', path: SITE_CONFIG.routes.films },
-    { id: 'television', contentCategory: 'Television', path: SITE_CONFIG.routes.television },
-    ...extraCategories,
-  ];
+  const categories = SITE_CONFIG.categories ?? [];
   issues.items.push(...validateRecords(PRODUCTIONS, { expected, categories: categories.map((category) => category.contentCategory) }));
-  issues.items.push(...validateSiteRoutes(SITE_CONFIG.routes, extraCategories));
+  issues.items.push(...validateSiteRoutes(SITE_CONFIG.routes, categories));
   if (!categories.some((category) => category.id === SITE_CONFIG.homeCategoryId)) {
     issues.add(null, 'siteConfig.homeCategoryId', 'must identify an active category');
   }
-  for (const category of extraCategories) {
+  for (const category of categories) {
     if (!isNonEmptyString(category.label) || !isNonEmptyString(category.heading) || !category.meta ||
       !isNonEmptyString(category.meta.title) || !isNonEmptyString(category.meta.description) || !isNonEmptyString(category.meta.ogImage) ||
       typeof category.navVisible !== 'boolean' || !Number.isFinite(category.navOrder) || !['films', 'television'].includes(category.namespace)) {
       issues.add(null, 'siteConfig.categories', `incomplete category ${category.id}`);
     }
     if (category.meta?.ogImage) checkLocalAsset(issues, null, `siteConfig.categories.${category.id}.ogImage`, { src: category.meta.ogImage, alt: '' }, { requireAlt: false });
-  }
-
-  // Category selectors must agree with the raw data.
-  if (selectors.FILMS.length !== PRODUCTIONS.filter((p) => p?.category === 'Film').length) {
-    issues.add(null, 'siteConfig', 'FILMS selector does not match the Film records');
-  }
-  if (selectors.TELEVISION.length !== PRODUCTIONS.filter((p) => p?.category === 'Television').length) {
-    issues.add(null, 'siteConfig', 'TELEVISION selector does not match the Television records');
   }
 
   // Route integrity: every slug resolves back to its own record, routes are unique.
@@ -456,23 +432,13 @@ export function validateContent(modules, { expected = null } = {}) {
   if (router.resolveRoute(`${SITE_CONFIG.routes.production}/definitely-not-a-production`).kind !== 'not-found') {
     issues.add(null, 'siteConfig', 'unknown production slug must resolve to not-found');
   }
-  // Gallery pages need a lead record (the hero panel renders items[0]).
-  if (selectors.FILMS.length === 0) issues.add(null, 'siteConfig', 'the films gallery has no records');
-  if (selectors.TELEVISION.length === 0) issues.add(null, 'siteConfig', 'the television gallery has no records');
-
-  for (const category of extraCategories) if (!PRODUCTIONS.some((p) => p.category === category.contentCategory)) issues.add(null, 'siteConfig.categories', `category ${category.id} has no records`);
-
-  // Site configuration + shared assets.
-  for (const [key, meta] of Object.entries({ filmsMeta: SITE_CONFIG.filmsMeta, televisionMeta: SITE_CONFIG.televisionMeta, notFoundMeta: SITE_CONFIG.notFoundMeta })) {
-    if (!meta || !isNonEmptyString(meta.title) || !isNonEmptyString(meta.description) || !isNonEmptyString(meta.ogImage)) {
-      issues.add(null, `siteConfig.${key}`, 'needs title, description and ogImage');
-    }
+  // Each gallery needs a lead record; no particular category is mandatory.
+  for (const category of categories) if (!PRODUCTIONS.some((p) => p.category === category.contentCategory)) issues.add(null, 'siteConfig.categories', `category ${category.id} has no records`);
+  const meta = SITE_CONFIG.notFoundMeta;
+  if (!meta || !isNonEmptyString(meta.title) || !isNonEmptyString(meta.description) || !isNonEmptyString(meta.ogImage)) {
+    issues.add(null, 'siteConfig.notFoundMeta', 'needs title, description and ogImage');
   }
-  for (const [key, meta] of [['filmsMeta', SITE_CONFIG.filmsMeta], ['televisionMeta', SITE_CONFIG.televisionMeta], ['notFoundMeta', SITE_CONFIG.notFoundMeta]]) {
-    if (meta?.ogImage && !fs.existsSync(path.join(PUBLIC_DIR, meta.ogImage.replace(/^\//, '')))) {
-      issues.add(null, `siteConfig.${key}.ogImage`, `file does not exist: public${meta.ogImage}`);
-    }
-  }
+  if (meta?.ogImage) checkLocalAsset(issues, null, 'siteConfig.notFoundMeta.ogImage', { src: meta.ogImage, alt: '' }, { requireAlt: false });
   for (const [key, src] of Object.entries({ favicon: SITE_CONFIG.favicon, appleTouchIcon: SITE_CONFIG.appleTouchIcon, ...(SITE_CONFIG.logoSrc ? { logoSrc: SITE_CONFIG.logoSrc } : {}) })) {
     checkLocalAsset(issues, null, `siteConfig.${key}`, { src, alt: '' }, { requireAlt: false });
   }
@@ -486,7 +452,7 @@ export function validateContent(modules, { expected = null } = {}) {
     ['labels.links.streaming'], ['labels.links.purchase'],
     ['labels.production.watchTrailer'], ['labels.production.shelfKicker'], ['labels.production.shelfTitle'], ['labels.production.shelfLinkAriaLabel'],
     ['labels.lightbox.tapForSound'], ['labels.lightbox.close'], ['labels.lightbox.pause'], ['labels.lightbox.play'], ['labels.lightbox.offline'], ['labels.lightbox.sound'], ['labels.lightbox.maximize'], ['labels.lightbox.minimize'], ['labels.lightbox.offlineHeading'], ['labels.lightbox.offlineMessage'], ['labels.lightbox.timePlaceholder'],
-    ['nav.filmsLabel'], ['nav.televisionLabel'], ['nav.indexLabel'], ['brandName'],
+    ['nav.indexLabel'], ['brandName'],
   ];
   for (const [labelPath] of requiredLabels) {
     const value = labelPath.split('.').reduce((acc, part) => acc?.[part], SITE_CONFIG);
@@ -506,15 +472,7 @@ export function validateContent(modules, { expected = null } = {}) {
       if (!html.includes(token)) issues.add(null, 'index.html', `missing identity token ${token}`);
     }
 
-    // The inline preload script cannot import SITE_CONFIG, so it carries route tokens that
-    // vite.routePlugin.ts replaces with SITE_CONFIG.routes at serve/build time. The literal
-    // route must therefore NOT appear in the shell (that would be a second copy of the value).
-    for (const [token, key] of [['__A24_ROUTE_FILMS__', 'films'], ['__A24_ROUTE_TELEVISION__', 'television']]) {
-      if (!html.includes(token)) issues.add(null, `index.html preload script`, `missing route token ${token} — the inline script must take the ${key} route from SITE_CONFIG.routes (injected by vite.routePlugin.ts)`);
-    }
-    if (html.includes(SITE_CONFIG.routes.television)) {
-      issues.add(null, 'index.html preload script', `hardcodes the television route "${SITE_CONFIG.routes.television}" — use the __A24_ROUTE_TELEVISION__ token so the value lives only in SITE_CONFIG.routes`);
-    }
+    if (!html.includes('__SITE_GALLERY_ROUTES__')) issues.add(null, 'index.html preload script', 'missing configured gallery routes token');
   }
 
   return issues.items;

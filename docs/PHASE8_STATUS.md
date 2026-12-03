@@ -91,3 +91,12 @@ initial 404 link and Index fallback use it; the additive-category browser fixtur
 also follows a changed home link. This is partial: the static shell metadata and
 runtime still have built-in assumptions, and both original categories are still
 mandatory. A complete replacement fixture has not yet been implemented.
+
+## Replaceable-category continuation
+
+`SITE_CONFIG.categories` is the complete registry, and `homeCategoryId` selects
+the home destination. Gallery identity is separate from the two compiled runtime
+presentation profiles. A disposable browser fixture replaces both defaults with
+Photography and Journal and restores the original configuration and catalog.
+This does not complete the broader brand-editability work; typography and colours
+remain limitations. Current-head CI results must be checked separately.

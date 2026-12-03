@@ -189,3 +189,5 @@ parser (ISC) for contract tests; it provides no layout/WebGL/browser parity.
 Fonts/artwork/design/runtime permissions remain unresolved; npm licences do not
 license the original experience. No upstream permission was obtained here.
 See [operations](RUNTIME_OPERATIONS.md) and [DOM contract](RUNTIME_DOM_CONTRACT.md).
+
+Category fallback mapping: previous SHA-256 `e84197b094f9eb692161871ace5b08e8d7baca148f5ee933728d432d347519b1`; after SHA-256 `25a96797a90c9ae64cb16913d52bcad0ac963573da7bf5ac50dccd49d1b1aff9`. Unknown categories now fail closed instead of guessing a route from words.

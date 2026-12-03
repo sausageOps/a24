@@ -8,8 +8,6 @@ import {
 } from './productions';
 
 export type ResolvedRoute =
-  | { kind: 'films'; pathname: string; title: string; description: string; ogImage: string }
-  | { kind: 'television'; pathname: string; title: string; description: string; ogImage: string }
   | { kind: 'category'; category: CategoryDefinition; pathname: string; title: string; description: string; ogImage: string }
   | {
       kind: 'production';
@@ -46,8 +44,6 @@ export function resolveRoute(input: string): ResolvedRoute {
   if (category) {
     const meta = { pathname: category.path, title: category.meta.title,
       description: category.meta.description, ogImage: category.meta.ogImage };
-    if (category.id === 'films') return { kind: 'films', ...meta };
-    if (category.id === 'television') return { kind: 'television', ...meta };
     return { kind: 'category', category, ...meta };
   }
 

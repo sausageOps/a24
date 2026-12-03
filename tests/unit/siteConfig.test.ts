@@ -20,8 +20,6 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 describe('site configuration consistency', () => {
   it('defines the three route roots used by the app', () => {
     expect(SITE_CONFIG.routes).toEqual({
-      films: '/',
-      television: '/television',
       production: '/production',
     });
     expect(SITE_CONFIG.brandName).toBe('A24');
@@ -29,8 +27,8 @@ describe('site configuration consistency', () => {
 
   it('builds the route table from configured gallery roots plus production routes', () => {
     expect(ROUTE_PATHS.slice(0, 2)).toEqual([
-      SITE_CONFIG.routes.films,
-      SITE_CONFIG.routes.television,
+      SITE_CONFIG.categories[0].path,
+      SITE_CONFIG.categories[1].path,
     ]);
     expect(ROUTE_PATHS.slice(2)).toEqual(productionPaths());
     for (const route of productionPaths()) {
@@ -40,8 +38,8 @@ describe('site configuration consistency', () => {
 
   it('has complete page metadata for galleries and 404', () => {
     for (const meta of [
-      SITE_CONFIG.filmsMeta,
-      SITE_CONFIG.televisionMeta,
+      SITE_CONFIG.categories[0].meta,
+      SITE_CONFIG.categories[1].meta,
       SITE_CONFIG.notFoundMeta,
     ]) {
       expect(typeof meta.title).toBe('string');
@@ -50,22 +48,20 @@ describe('site configuration consistency', () => {
       expect(meta.ogImage.startsWith('/')).toBe(true);
       expect(fs.existsSync(path.join(ROOT, 'public', meta.ogImage))).toBe(true);
     }
-    expect(SITE_CONFIG.filmsMeta.title).toBe('A24 — Films');
-    expect(SITE_CONFIG.televisionMeta.title).toBe('A24 — Television');
+    expect(SITE_CONFIG.categories[0].meta.title).toBe('A24 — Films');
+    expect(SITE_CONFIG.categories[1].meta.title).toBe('A24 — Television');
     expect(SITE_CONFIG.notFoundMeta.title).toBe('A24 — 404');
   });
 
   it('exposes non-empty shared navigation labels', () => {
     expect(SITE_CONFIG.nav).toEqual({
-      filmsLabel: 'Films',
-      televisionLabel: 'Television',
       indexLabel: 'Index',
     });
     for (const label of Object.values(SITE_CONFIG.nav)) {
       expect(label.trim().length).toBeGreaterThan(0);
     }
-    expect(SITE_CONFIG.galleryHeadings.filmsSrTitle.length).toBeGreaterThan(0);
-    expect(SITE_CONFIG.galleryHeadings.televisionSrTitle.length).toBeGreaterThan(0);
+    expect(SITE_CONFIG.categories[0].heading.length).toBeGreaterThan(0);
+    expect(SITE_CONFIG.categories[1].heading.length).toBeGreaterThan(0);
   });
 
   it('uses the runtime-owned lightbox literals (PAUSE/MAXIMIZE) so controls do not flip', () => {

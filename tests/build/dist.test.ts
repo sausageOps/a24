@@ -92,8 +92,7 @@ describe.each(['index.html', '404.html'])('dist/%s', (file) => {
   });
 
   it('has the gallery routes injected into the head preload script (no unresolved token)', () => {
-    expect(html.includes(`var films = ${JSON.stringify(SITE_CONFIG.routes.films)};`)).toBe(true);
-    expect(html.includes(`var television = ${JSON.stringify(SITE_CONFIG.routes.television)};`)).toBe(true);
+    expect(html.includes(`var galleries = ${JSON.stringify(SITE_CONFIG.categories.map(c => c.path))};`)).toBe(true);
     expect(/__[A-Z_]+_ROUTE__|%[A-Z_]+%/.test(html.split('<script type="module"')[0])).toBe(false);
   });
 });
@@ -102,9 +101,9 @@ describe('dist document metadata', () => {
   it('index.html carries the films metadata and 404.html the not-found metadata', () => {
     const index = read('index.html');
     const notFound = read('404.html');
-    expect(index.includes(`<title>${SITE_CONFIG.filmsMeta.title}</title>`)).toBe(true);
+    expect(index.includes(`<title>${SITE_CONFIG.categories[0].meta.title}</title>`)).toBe(true);
     expect(notFound.includes(`<title>${SITE_CONFIG.notFoundMeta.title}</title>`)).toBe(true);
-    expect(notFound.includes(`<title>${SITE_CONFIG.filmsMeta.title}</title>`)).toBe(false);
+    expect(notFound.includes(`<title>${SITE_CONFIG.categories[0].meta.title}</title>`)).toBe(false);
   });
 });
 
@@ -177,8 +176,8 @@ describe('dist assets', () => {
 
   it('ships the share image and icons named in the configuration', () => {
     for (const reference of [
-      SITE_CONFIG.filmsMeta.ogImage,
-      SITE_CONFIG.televisionMeta.ogImage,
+      SITE_CONFIG.categories[0].meta.ogImage,
+      SITE_CONFIG.categories[1].meta.ogImage,
       SITE_CONFIG.notFoundMeta.ogImage,
       '/images/favicon.png',
       '/images/webclip.png',

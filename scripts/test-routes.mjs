@@ -65,8 +65,8 @@ const productions = catalog.map((production) => {
 const detailLinks = selectors.productionPaths();
 
 const routes = [
-  { path: '/', title: router.resolveRoute('/').title, kind: 'films' },
-  { path: '/television', title: router.resolveRoute('/television').title, kind: 'television' },
+  { path: '/', title: router.resolveRoute('/').title, kind: 'category' },
+  { path: '/television', title: router.resolveRoute('/television').title, kind: 'category' },
   ...productions.map((p) => ({ path: p.path, title: p.pageTitle, kind: 'production' })),
 ];
 
@@ -277,11 +277,9 @@ async function runSuite(base) {
     const shell = await shellRes.text();
     const shellRecord = { name: 'shell preload script uses SITE_CONFIG.routes', ok: true, details: [], status: shellRes.status };
     if (shellRes.status !== 200) shellRecord.details.push(`expected 200, got ${shellRes.status}`);
-    if (shell.includes('__A24_ROUTE_')) shellRecord.details.push('unresolved route token in the served shell');
-    for (const key of ['films', 'television']) {
-      const literal = `var ${key} = ${JSON.stringify(contentModules.SITE_CONFIG.routes[key])};`;
-      if (!shell.includes(literal)) shellRecord.details.push(`missing "${literal}"`);
-    }
+    if (shell.includes('__SITE_GALLERY_ROUTES__')) shellRecord.details.push('unresolved route token in the served shell');
+    const literal = `var galleries = ${JSON.stringify(contentModules.SITE_CONFIG.categories.map((category) => category.path))};`;
+    if (!shell.includes(literal)) shellRecord.details.push(`missing "${literal}"`);
     shellRecord.ok = shellRecord.details.length === 0;
     results.push(shellRecord);
   }

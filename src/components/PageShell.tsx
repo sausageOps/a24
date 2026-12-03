@@ -12,8 +12,7 @@ interface PageShellProps {
 }
 
 export function PageShell({ route }: PageShellProps) {
-  const category = route.kind === 'category' ? route.category :
-    getCategories().find((item) => item.id === route.kind);
+  const category = route.kind === 'category' ? route.category : undefined;
   return (
     <div className="page-wrapper">
       <div className="global-styles">

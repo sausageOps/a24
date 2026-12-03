@@ -50,8 +50,8 @@ try {
     }
     if (!html.includes('trailer-lightbox')) details.push('missing trailer lightbox');
 
-    if (route.kind === 'films' || route.kind === 'television') {
-      if (!html.includes(`data-barba-namespace="${route.kind}"`)) {
+    if (route.kind === 'category') {
+      if (!html.includes(`data-barba-namespace="${route.category.namespace}"`)) {
         details.push(`missing ${route.kind} namespace`);
       }
       if (!html.includes('data-disc-gallery')) details.push('missing disc gallery container');

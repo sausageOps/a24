@@ -291,7 +291,8 @@ async function handleRequest(req, res) {
         await sendFile(req, res, resolved, 200);
         return;
       }
-      if (stat.isDirectory()) {
+      // The root directory is the SPA shell, not an implicit valid category.
+      if (stat.isDirectory() && resolved !== ROOT) {
         const dirIndex = path.join(resolved, 'index.html');
         if (fs.existsSync(dirIndex)) {
           await sendFile(req, res, dirIndex, 200);

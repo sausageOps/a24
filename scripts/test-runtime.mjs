@@ -11,7 +11,7 @@ import { parseHTML } from 'linkedom';
 import { inventory, inventoryPath } from './runtime-contract-inventory.mjs';
 
 const core = readFileSync('src/runtime/experienceCore.js', 'utf8');
-assert.equal(createHash('sha256').update(core).digest('hex'), 'e84197b094f9eb692161871ace5b08e8d7baca148f5ee933728d432d347519b1');
+assert.equal(createHash('sha256').update(core).digest('hex'), '25a96797a90c9ae64cb16913d52bcad0ac963573da7bf5ac50dccd49d1b1aff9');
 assert.deepEqual(JSON.parse(readFileSync(inventoryPath, 'utf8')), inventory());
 // Static forensic invariants, not execution of compiled animation lifecycle.
 for (const fragment of ['siteOldPageCleanups', 'barba.hooks.beforeEnter', 'barba.hooks.afterLeave', 'barba.hooks.afterEnter', 'preventRunning:!0', '__experienceStarted']) {
@@ -31,7 +31,7 @@ try {
     const { document } = parseHTML(`<html><body>${html}</body></html>`);
     assert.deepEqual(inspectRuntimeContract(document), [], path);
     assert.equal(document.querySelectorAll('[data-barba="container"]').length, 1, path);
-    assert.equal(document.querySelector('[data-barba-namespace]').getAttribute('data-barba-namespace'), route.kind);
+    assert.equal(document.querySelector('[data-barba-namespace]').getAttribute('data-barba-namespace'), route.kind === 'category' ? route.category.namespace : route.kind);
     const lightbox = document.querySelector('[data-trailer-lightbox]');
     assert.ok(!lightbox.closest('[data-barba="container"]'));
     for (const control of ['playpause', 'mute', 'fullscreen']) assert.ok(lightbox.querySelector(`[data-trailer-control="${control}"]`));

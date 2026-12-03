@@ -28,45 +28,33 @@ export const SITE_CONFIG = {
   brandName: 'A24',
   /** Category reached by the logo and used when no page category is active. */
   homeCategoryId: 'films',
-  /** Extra category definitions. See runtime limitations before adding one. */
-  additionalCategories: [] as CategoryDefinition[],
-  categoryNavigation: { films: { visible: true, order: 0 }, television: { visible: true, order: 1 } },
+  /** The complete active category registry. Replace this list to change the catalog. */
+  categories: [
+    {
+      id: 'films', contentCategory: 'Film', path: '/', label: 'Films', navVisible: true, navOrder: 0,
+      meta: { title: 'A24 — Films', description: "Explore A24's acclaimed film catalog featuring award-winning independent cinema from visionary directors. Discover upcoming releases and praised movies.", ogImage: '/images/a24thumb.png' },
+      heading: 'Discover the A24 library of Films', nextLabel: 'Next film', allLabel: 'All films', namespace: 'films',
+    },
+    {
+      id: 'television', contentCategory: 'Television', path: '/television', label: 'Television', navVisible: true, navOrder: 1,
+      meta: { title: 'A24 — Television', description: "Explore A24's acclaimed television catalog featuring boundary-pushing series from visionary creators. Discover hit shows and praised originals.", ogImage: '/images/a24thumb.png' },
+      heading: 'Discover the A24 library of Television', nextLabel: 'Next show', allLabel: 'All shows', namespace: 'television',
+    },
+  ] as CategoryDefinition[],
   // Set logoSrc to a local image path to replace the inline reference logo.
   logoSrc: '' as string,
   favicon: '/images/favicon.png',
   appleTouchIcon: '/images/webclip.png',
   routes: {
-    films: '/',
-    television: '/television',
-    /** Detail routes are `${production}/<slug>` — see productionPath() in src/lib/productions.ts. */
+    /** Detail routes are `${production}/<slug>`. */
     production: '/production',
   },
-  filmsMeta: {
-    title: 'A24 — Films',
-    description:
-      "Explore A24's acclaimed film catalog featuring award-winning independent cinema from visionary directors. Discover upcoming releases and praised movies.",
-    ogImage: '/images/a24thumb.png',
-  } satisfies PageMetaConfig,
-  televisionMeta: {
-    title: 'A24 — Television',
-    description:
-      "Explore A24's acclaimed television catalog featuring boundary-pushing series from visionary creators. Discover hit shows and praised originals.",
-    ogImage: '/images/a24thumb.png',
-  } satisfies PageMetaConfig,
   notFoundMeta: {
     title: 'A24 — 404',
     description: 'Page not found.',
     ogImage: '/images/a24thumb.png',
   } satisfies PageMetaConfig,
-  nav: {
-    filmsLabel: 'Films',
-    televisionLabel: 'Television',
-    indexLabel: 'Index',
-  },
-  galleryHeadings: {
-    filmsSrTitle: 'Discover the A24 library of Films',
-    televisionSrTitle: 'Discover the A24 library of Television',
-  },
+  nav: { indexLabel: 'Index' },
   gallery: {
     /** How many cast members the gallery panel lists (the production page lists all). */
     castLimit: 5,
@@ -132,13 +120,9 @@ export const SITE_CONFIG = {
   },
 };
 
-/** The current default galleries plus any explicitly configured additional galleries. */
+/** All active categories, in author-defined order. */
 export function getCategories(): CategoryDefinition[] {
-  return [
-    { id: 'films', contentCategory: 'Film', path: SITE_CONFIG.routes.films, label: SITE_CONFIG.nav.filmsLabel, navVisible: SITE_CONFIG.categoryNavigation.films.visible, navOrder: SITE_CONFIG.categoryNavigation.films.order, meta: SITE_CONFIG.filmsMeta, heading: SITE_CONFIG.galleryHeadings.filmsSrTitle, nextLabel: 'Next film', allLabel: 'All films', namespace: 'films' },
-    { id: 'television', contentCategory: 'Television', path: SITE_CONFIG.routes.television, label: SITE_CONFIG.nav.televisionLabel, navVisible: SITE_CONFIG.categoryNavigation.television.visible, navOrder: SITE_CONFIG.categoryNavigation.television.order, meta: SITE_CONFIG.televisionMeta, heading: SITE_CONFIG.galleryHeadings.televisionSrTitle, nextLabel: 'Next show', allLabel: 'All shows', namespace: 'television' },
-    ...SITE_CONFIG.additionalCategories,
-  ];
+  return SITE_CONFIG.categories;
 }
 
 /** A missing home is a configuration error, never an implicit route fallback. */

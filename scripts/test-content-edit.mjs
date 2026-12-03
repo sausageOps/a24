@@ -398,8 +398,9 @@ import { createServer } from 'vite';
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, optimizeDeps: { noDiscovery: true }, appType: 'custom', logLevel: 'error' });
 try {
   const html = await server.transformIndexHtml('/index.html', fs.readFileSync('index.html', 'utf8'));
-  const pick = (name) => new RegExp('var ' + name + ' = "([^"]*)";').exec(html)?.[1] ?? null;
-  console.log(JSON.stringify({ films: pick('films'), television: pick('television'), unresolved: /__A24_ROUTE_/.test(html), title: /<title>([^<]*)<\\/title>/.exec(html)?.[1], favicon: /<link href="([^"]*)" rel="shortcut icon"/.exec(html)?.[1], html }));
+  const routeText = html.split('var galleries = ')[1]?.split(';')[0] ?? '[]';
+  const routes = JSON.parse(routeText);
+  console.log(JSON.stringify({ films: routes[0], television: routes[1], unresolved: /__SITE_GALLERY_ROUTES__/.test(html), title: /<title>([^<]*)<\\/title>/.exec(html)?.[1], favicon: /<link href="([^"]*)" rel="shortcut icon"/.exec(html)?.[1], html }));
 } finally { await server.close(); }
 `;
 
@@ -419,9 +420,9 @@ async function testE() {
 
   let during;
   try {
-    const pattern = "television: '/television',";
+    const pattern = "path: '/television',";
     if (!ORIGINAL_CONFIG_SOURCE.includes(pattern)) throw new Error(`"${pattern}" not found in siteConfig.ts`);
-    fs.writeFileSync(CONFIG_FILE, ORIGINAL_CONFIG_SOURCE.replace(pattern, "television: '/series',"));
+    fs.writeFileSync(CONFIG_FILE, ORIGINAL_CONFIG_SOURCE.replace(pattern, "path: '/series',"));
     during = probeServedShell();
   } finally {
     fs.writeFileSync(CONFIG_FILE, ORIGINAL_CONFIG_SOURCE);
@@ -431,7 +432,7 @@ async function testE() {
   const after = probeServedShell();
   record('E2 restored pipeline serves "/television" again', after.television === '/television' && after.films === '/', [JSON.stringify(after)]);
   const staticShell = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  record('E3 the static shell carries only the token (no literal copy of the route)', staticShell.includes('__A24_ROUTE_TELEVISION__') && !staticShell.includes('/television'));
+  record('E3 the static shell carries only the token (no literal copy of the route)', staticShell.includes('__SITE_GALLERY_ROUTES__') && !staticShell.includes('/television'));
 }
 
 /* Identity fixture uses the actual Vite config pipeline and restores the file. */

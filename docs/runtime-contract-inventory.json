@@ -1,6 +1,6 @@
 {
   "note": "Lexical index, not a list of required inputs. Excerpts include reads, writes and generated state.",
-  "sha256": "e84197b094f9eb692161871ace5b08e8d7baca148f5ee933728d432d347519b1",
+  "sha256": "25a96797a90c9ae64cb16913d52bcad0ac963573da7bf5ac50dccd49d1b1aff9",
   "tokens": [
     {
       "token": "data-active-film-index",
@@ -551,7 +551,7 @@
     {
       "token": "data-film-item",
       "excerpts": [
-        ":`film`);new DOMParser().parseFromString(t,`text/html`).querySelectorAll(`[data-film-item]`).forEach(e=>{if(e.parentElement?.closest(`[data-film-item]`))return;let t=t=>St(e.querySelector(`",
+        "a)return;new DOMParser().parseFromString(t,`text/html`).querySelectorAll(`[data-film-item]`).forEach(e=>{if(e.parentElement?.closest(`[data-film-item]`))return;let t=t=>St(e.querySelector(`",
         "lement?.closest(`[data-film-item]`)).map((e,t)=>{let n={},r=t=>t.closest(`[data-film-item]`)===e;e.querySelectorAll(`[data-film-field]`).forEach(e=>{if(!r(e)||e.closest(`[data-review-source",
         "r(`Missing \"data-disc-canvas\".`);let m=he(e);if(!m.length)throw Error(`No \"data-film-item\" elements were found.`);let h=M(e),v=_e(e),y=matchMedia(`(prefers-reduced-motion: reduce)`).matches",
         "return e.querySelectorAll(`[data-film-target]`).forEach(e=>{if(e.closest(`[data-film-item]`))return;let n=p(e.getAttribute(`data-film-target`));n&&(t.has(n)||t.set(n,[]),t.get(n).push(e))})",

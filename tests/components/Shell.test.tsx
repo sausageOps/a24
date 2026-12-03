@@ -32,16 +32,16 @@ describe('Navbar', () => {
     const { container } = render(<Navbar routeKind="films" />);
     expect(container.querySelector('a.nav-logo')).toHaveAttribute(
       'href',
-      SITE_CONFIG.routes.films
+      SITE_CONFIG.categories[0].path
     );
     // The logo has a static accessible name on every route, including the 404
     // page where the runtime's Index-dropdown enhancement is not present.
     expect(container.querySelector('a.nav-logo')).toHaveAttribute('aria-label', 'A24 home');
-    expect(screen.getByRole('link', { name: SITE_CONFIG.nav.filmsLabel })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: SITE_CONFIG.categories[0].label })).toHaveAttribute(
       'href',
       '/'
     );
-    expect(screen.getByRole('link', { name: SITE_CONFIG.nav.televisionLabel })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: SITE_CONFIG.categories[1].label })).toHaveAttribute(
       'href',
       '/television'
     );
@@ -71,7 +71,7 @@ describe('Navbar', () => {
     const record = PRODUCTIONS[0];
     const originalCategory = record.category;
     try {
-      SITE_CONFIG.additionalCategories.push(fixture);
+      SITE_CONFIG.categories.push(fixture);
       record.category = 'Short';
       const route = resolveRoute('/shorts');
       expect(route.kind).toBe('category');
@@ -89,7 +89,7 @@ describe('Navbar', () => {
       hidden.unmount();
     } finally {
       record.category = originalCategory;
-      SITE_CONFIG.additionalCategories.pop();
+      SITE_CONFIG.categories.pop();
     }
     expect(resolveRoute('/shorts').kind).toBe('not-found');
   });
@@ -231,15 +231,15 @@ describe('TrailerLightbox', () => {
 
 describe('NotFoundMain', () => {
   it('derives shelf sources from configured routes', () => {
-    const previous = SITE_CONFIG.routes.television;
+    const previous = SITE_CONFIG.categories[1].path;
     try {
-      SITE_CONFIG.routes.television = '/series';
+      SITE_CONFIG.categories[1].path = '/series';
       const { container } = render(<NotFoundMain />);
       expect(container.querySelector('[data-scroll-next-source]')).toHaveAttribute(
-        'data-scroll-next-source', `${SITE_CONFIG.routes.films},/series`
+        'data-scroll-next-source', `${SITE_CONFIG.categories[0].path},/series`
       );
     } finally {
-      SITE_CONFIG.routes.television = previous;
+      SITE_CONFIG.categories[1].path = previous;
     }
   });
 
@@ -257,8 +257,8 @@ describe('NotFoundMain', () => {
     expect(shelf).toHaveAttribute('data-scroll-next-random');
     // The random shelf draws from both gallery routes.
     expect(shelf.getAttribute('data-scroll-next-source')?.split(',')).toEqual([
-      SITE_CONFIG.routes.films,
-      SITE_CONFIG.routes.television,
+      SITE_CONFIG.categories[0].path,
+      SITE_CONFIG.categories[1].path,
     ]);
     expect(shelf.querySelectorAll('[data-scroll-next-canvas]')).toHaveLength(1);
     expect(shelf.querySelector('[data-scroll-next-hint]')).toHaveAttribute('aria-hidden', 'true');
@@ -267,7 +267,7 @@ describe('NotFoundMain', () => {
   it('exposes an accessible link back to the films page', () => {
     render(<NotFoundMain />);
     const link = screen.getByRole('link', { name: SITE_CONFIG.notFound.spinAriaLabel });
-    expect(link).toHaveAttribute('href', SITE_CONFIG.routes.films);
+    expect(link).toHaveAttribute('href', SITE_CONFIG.categories[0].path);
     expect(link).toHaveAttribute('data-scroll-next-link');
   });
 
@@ -291,7 +291,7 @@ describe('PageShell', () => {
 
     const containers = container.querySelectorAll('[data-barba="container"]');
     expect(containers).toHaveLength(1);
-    const expectedNamespace = route.kind;
+    const expectedNamespace = route.kind === 'category' ? route.category.namespace : route.kind;
     expect(containers[0]).toHaveAttribute('data-barba-namespace', expectedNamespace);
 
     // One and only one top-level heading per page.

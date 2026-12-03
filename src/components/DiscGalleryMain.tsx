@@ -6,7 +6,7 @@ import { formatReviewStars, getGalleryCast, productionPath } from '../lib/produc
 interface DiscGalleryMainProps {
   namespace: 'films' | 'television';
   items: ProductionRecord[];
-  heading?: string;
+  heading: string;
   caption?: string;
 }
 
@@ -31,10 +31,7 @@ function StarIcons() {
 
 export function DiscGalleryMain({ namespace, items, heading, caption }: DiscGalleryMainProps) {
   const lead = items[0];
-  const srTitle = heading ?? (
-    namespace === 'television'
-      ? SITE_CONFIG.galleryHeadings.televisionSrTitle
-      : SITE_CONFIG.galleryHeadings.filmsSrTitle);
+  const srTitle = heading;
   const rev0 = lead?.reviews[0];
   const rev1 = lead?.reviews[1];
   const leadCast = lead ? getGalleryCast(lead) : [];

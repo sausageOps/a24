@@ -136,8 +136,8 @@ export async function loadCatalog(): Promise<Catalog> {
         siteConfig: {
           brandName: site.SITE_CONFIG.brandName,
           routes: { ...site.SITE_CONFIG.routes },
-          filmsMeta: { ...site.SITE_CONFIG.filmsMeta },
-          televisionMeta: { ...site.SITE_CONFIG.televisionMeta },
+          filmsMeta: { ...site.SITE_CONFIG.categories[0].meta },
+          televisionMeta: { ...site.SITE_CONFIG.categories[1].meta },
           notFoundMeta: { ...site.SITE_CONFIG.notFoundMeta },
           nav: { ...site.SITE_CONFIG.nav },
           labels: JSON.parse(JSON.stringify(site.SITE_CONFIG.labels)),

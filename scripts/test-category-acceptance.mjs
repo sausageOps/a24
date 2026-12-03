@@ -32,15 +32,34 @@ try {
     "keyboardHelp: 'Use arrow keys to browse projects.'");
   fixtureConfig = replaceOnce(fixtureConfig, "offline: 'OFFLINE',", "offline: 'NOT AVAILABLE',");
   fixtureConfig = replaceOnce(fixtureConfig, "offlineHeading: 'EXTERNAL STREAM UNAVAILABLE OFFLINE',", "offlineHeading: 'STREAM IS UNAVAILABLE',");
-  fixtureConfig = replaceOnce(fixtureConfig, 'additionalCategories: [] as CategoryDefinition[],',
-    "additionalCategories: [{ id: 'shorts', contentCategory: 'Short', path: '/shorts', label: 'Shorts', navVisible: true, navOrder: 0.5, meta: { title: 'Shorts preview', description: 'A temporary category', ogImage: '/images/a24thumb.png' }, heading: 'Discover Shorts', namespace: 'films' }] as CategoryDefinition[],");
+  fixtureConfig = replaceOnce(fixtureConfig, '  ] as CategoryDefinition[],',
+    "    { id: 'shorts', contentCategory: 'Short', path: '/shorts', label: 'Shorts', navVisible: true, navOrder: 0.5, meta: { title: 'Shorts preview', description: 'A temporary category', ogImage: '/images/a24thumb.png' }, heading: 'Discover Shorts', namespace: 'films' },\n  ] as CategoryDefinition[],");
   writeFileSync(configPath, fixtureConfig);
   writeFileSync(dataPath, originalData + "\nPRODUCTIONS.push({ ...PRODUCTIONS[0], id: 'fixture-short', slug: 'fixture-short', title: 'Fixture Short', category: 'Short', metaDescription: 'A temporary project.' });\n");
   cpSync(path.join(temp, 'tests/acceptance/category-fixture.spec.ts'), path.join(temp, 'tests/e2e/category-fixture.spec.ts'));
   run('npm', ['run', 'validate:content']);
   run('npx', ['playwright', 'test', '--project=chromium-desktop', '--workers=1', 'tests/e2e/category-fixture.spec.ts']);
+  // Replace, rather than extend, both defaults in an isolated copy.
+  const categoryStart = originalConfig.indexOf('  categories: [');
+  const categoryEnd = originalConfig.indexOf('  ] as CategoryDefinition[],', categoryStart);
+  if (categoryStart < 0 || categoryEnd < 0) throw new Error('category registry fixture anchors missing');
+  const replacement = `  categories: [
+    { id: 'photography', contentCategory: 'Photo', path: '/photography', label: 'Photography', navVisible: true, navOrder: 2, meta: { title: 'Photo gallery', description: 'Photos', ogImage: '/images/a24thumb.png' }, heading: 'Discover Photography', namespace: 'films', nextLabel: 'Next photo', allLabel: 'All photos' },
+    { id: 'journal', contentCategory: 'Journal', path: '/journal', label: 'Journal', navVisible: true, navOrder: 1, meta: { title: 'Journal gallery', description: 'Journal', ogImage: '/images/a24thumb.png' }, heading: 'Discover Journal', namespace: 'television', nextLabel: 'Next entry', allLabel: 'All entries' },
+  ] as CategoryDefinition[],`;
+  let replacementConfig = originalConfig.slice(0, categoryStart) + replacement + originalConfig.slice(categoryEnd + '  ] as CategoryDefinition[],'.length);
+  replacementConfig = replaceOnce(replacementConfig, "homeCategoryId: 'films',", "homeCategoryId: 'journal',");
+  writeFileSync(configPath, replacementConfig);
+  writeFileSync(dataPath, originalData + `\nconst seed = [...PRODUCTIONS]; PRODUCTIONS.splice(0, PRODUCTIONS.length,
+    { ...seed[0], id: 'photo-one', slug: 'photo-one', title: 'Photo One', category: 'Photo' },
+    { ...seed[1], id: 'photo-two', slug: 'photo-two', title: 'Photo Two', category: 'Photo' },
+    { ...seed[2], id: 'journal-one', slug: 'journal-one', title: 'Journal One', category: 'Journal' });\n`);
+  cpSync(path.join(temp, 'tests/acceptance/category-replacement.spec.ts'), path.join(temp, 'tests/e2e/category-replacement.spec.ts'));
+  run('npm', ['run', 'validate:content']);
+  run('npx', ['playwright', 'test', '--project=chromium-desktop', '--workers=1', 'tests/e2e/category-replacement.spec.ts']);
   writeFileSync(configPath, originalConfig);
   writeFileSync(dataPath, originalData);
+  if (readFileSync(configPath, 'utf8') !== originalConfig || readFileSync(dataPath, 'utf8') !== originalData) throw new Error('fixture restore mismatch');
   cpSync(path.join(temp, 'tests/acceptance/category-removal.spec.ts'), path.join(temp, 'tests/e2e/category-removal.spec.ts'));
   run('npx', ['playwright', 'test', '--project=chromium-desktop', '--workers=1', 'tests/e2e/category-removal.spec.ts']);
   console.log('Category fixture and removal checks passed; working-tree source files were never edited.');

@@ -33,17 +33,11 @@
     <link href="__SITE_FAVICON__" rel="shortcut icon" type="image/x-icon" />
     <link href="__SITE_TOUCH_ICON__" rel="apple-touch-icon" />
     <script>
-      // The two gallery routes are injected here from SITE_CONFIG.routes by
-      // vite.routePlugin.ts when the shell is served and built, so this
-      // synchronous head script keeps its original timing without importing
-      // the configuration module.
+      // Configured routes are injected at build/serve time before modules run.
       (function () {
-        var films = __A24_ROUTE_FILMS__;
-        var television = __A24_ROUTE_TELEVISION__;
-        var additionalGalleries = __SITE_EXTRA_GALLERIES__;
+        var galleries = __SITE_GALLERY_ROUTES__;
         var path = location.pathname;
-        var isAdditional = additionalGalleries.some(function (route) { return path === route || path === route + '/'; });
-        if (path !== films && path !== television && path !== television + '/' && !isAdditional) return;
+        if (!galleries.some(function (route) { return path === route || (route !== '/' && path === route + '/'); })) return;
         if (matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         document.documentElement.setAttribute('data-preload', '');
 

@@ -2,14 +2,11 @@
 
 This is a partial Phase 8 handover, not a claim of complete independence.
 
-- Additional categories use the same gallery component, route table, navigation
-  and 404 source list; their `namespace` must reuse `films` or `television` for
-  the compiled transitions and Index. The two original categories remain built
-  into the compatibility registry and cannot yet be removed. Arbitrary runtime
-  namespaces and full category-specific rendering semantics are not supported.
-- Category navigation labels, visibility and ordering are configurable; the home
-  destination remains the films route, and the production-page Index defaults to
-  films. Arbitrary custom page links are not yet part of the registry.
+- Categories can replace the default entries, but each gallery must select one
+  of the existing `films` or `television` runtime presentation profiles. Arbitrary
+  profiles and custom non-category page links are not supported.
+- The home category and detail Index are configuration-driven. The initial
+  category registry requires at least one record per gallery.
 - The preloader side caption, gallery help and lightbox state/offline text have
   explicit runtime inputs. The counter animation only handles `A` plus digits;
   other brands use a neutral numeric start. Other runtime strings and fallback
@@ -34,8 +31,8 @@ Phase 8 added a typed initialization argument for preloader caption/counter,
 gallery help/accessible label, and lightbox labels and offline notices. The
 preloader gets its page caption from `data-gallery-caption`. See
 `RUNTIME_ARCHITECTURE.md` for the recorded hashes. The nav Index and specialized
-transitions still enumerate `films` and `television`, so additional categories
-reuse one of those namespaces. The 404 shelf still classifies source routes by
-television-related substrings and contains fallback URLs `/` and `/television`.
+transitions still enumerate `films` and `television`, so categories
+reuse one of those namespaces. The 404 shelf maps source routes through the
+configured registry; unknown source categories fail closed.
 This interface does not yet cover every runtime-generated string or all category
 semantics. No source map or original uncompiled implementation was found.

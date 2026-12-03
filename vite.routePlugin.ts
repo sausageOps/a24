@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { ServerResponse } from 'node:http';
 import type { Connect, Plugin, ResolvedConfig } from 'vite';
 import { listResolvedRoutes, resolveRoute } from './src/lib/router';
-import { getCategories, SITE_CONFIG } from './src/data/siteConfig';
+import { getCategories, getHomeCategory, SITE_CONFIG } from './src/data/siteConfig';
 
 /**
  * Route-status plugin.
@@ -124,23 +124,14 @@ function escapeAttribute(value: string): string {
  * from SITE_CONFIG.routes — both when the shell is served in dev/preview and
  * when it is built. The route value lives in exactly one place.
  */
-const ROUTE_TOKENS: ReadonlyArray<readonly [token: string, value: string]> = [
-  ['__A24_ROUTE_FILMS__', SITE_CONFIG.routes.films],
-  ['__A24_ROUTE_TELEVISION__', SITE_CONFIG.routes.television],
-];
-const UNRESOLVED_ROUTE_TOKEN_RE = /__A24_ROUTE_[A-Z_]+__/;
+const UNRESOLVED_ROUTE_TOKEN_RE = /__SITE_GALLERY_ROUTES__/;
 
-/** Replace every route token with a JSON-escaped string literal of its value. */
 function injectRouteTokens(html: string): string {
-  const withRoutes = ROUTE_TOKENS.reduce(
-    (acc, [token, value]) => acc.split(token).join(JSON.stringify(value)),
-    html
-  );
-  const withCategoryRoutes = withRoutes.split('__SITE_EXTRA_GALLERIES__').join(JSON.stringify(getCategories().slice(2).map((category) => category.path)).replace(/</g, '\\u003c'));
+  const withCategoryRoutes = html.split('__SITE_GALLERY_ROUTES__').join(JSON.stringify(getCategories().map((category) => category.path)).replace(/</g, '\\u003c'));
   const identityTokens: ReadonlyArray<readonly [string, string]> = [
-    ['__SITE_DEFAULT_TITLE__', SITE_CONFIG.filmsMeta.title],
-    ['__SITE_DEFAULT_DESCRIPTION__', SITE_CONFIG.filmsMeta.description],
-    ['__SITE_DEFAULT_IMAGE__', SITE_CONFIG.filmsMeta.ogImage],
+    ['__SITE_DEFAULT_TITLE__', getHomeCategory().meta.title],
+    ['__SITE_DEFAULT_DESCRIPTION__', getHomeCategory().meta.description],
+    ['__SITE_DEFAULT_IMAGE__', getHomeCategory().meta.ogImage],
     ['__SITE_FAVICON__', SITE_CONFIG.favicon],
     ['__SITE_TOUCH_ICON__', SITE_CONFIG.appleTouchIcon],
   ];

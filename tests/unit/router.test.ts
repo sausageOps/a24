@@ -54,22 +54,22 @@ describe('normalizePathname', () => {
 describe('resolveRoute', () => {
   it('resolves the films gallery with configured metadata', () => {
     const route = resolveRoute('/');
-    expect(route.kind).toBe('films');
+    expect(route.kind).toBe('category');
     expect(route).toMatchObject({
       pathname: '/',
-      title: SITE_CONFIG.filmsMeta.title,
-      description: SITE_CONFIG.filmsMeta.description,
-      ogImage: SITE_CONFIG.filmsMeta.ogImage,
+      title: SITE_CONFIG.categories[0].meta.title,
+      description: SITE_CONFIG.categories[0].meta.description,
+      ogImage: SITE_CONFIG.categories[0].meta.ogImage,
     });
   });
 
   it('resolves the television gallery with configured metadata', () => {
     for (const input of ['/television', '/television/', '/television?x=1']) {
       const route = resolveRoute(input);
-      expect(route.kind).toBe('television');
+      expect(route.kind).toBe('category');
       expect(route).toMatchObject({
         pathname: '/television',
-        title: SITE_CONFIG.televisionMeta.title,
+        title: SITE_CONFIG.categories[1].meta.title,
       });
     }
   });
@@ -159,7 +159,7 @@ describe('resolveRoute', () => {
     // and Safari produce for the address bar. Encoded *slashes* are not
     // normalized, so an encoded traversal attempt stays an unmatched path.
     expect(normalizePathname('/production/%2e%2e')).toBe('/');
-    expect(resolveRoute('/production/%2e%2e').kind).toBe('films');
+    expect(resolveRoute('/production/%2e%2e').kind).toBe('category');
     expect(normalizePathname('/production/%2E%2E')).toBe('/');
     expect(resolveRoute('/production/%2e%2e%2fpackage.json').kind).toBe('not-found');
     expect(resolveRoute('/%2e%2e/%2e%2e/etc/passwd').kind).toBe('not-found');
@@ -281,9 +281,9 @@ describe('syncDocumentMetadata', () => {
     syncDocumentMetadata(resolveRoute('/production/tony'));
     syncDocumentMetadata(resolveRoute('/'));
 
-    expect(doc.title).toBe(SITE_CONFIG.filmsMeta.title);
+    expect(doc.title).toBe(SITE_CONFIG.categories[0].meta.title);
     expect(doc.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe(
-      SITE_CONFIG.filmsMeta.ogImage
+      SITE_CONFIG.categories[0].meta.ogImage
     );
     expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
       'https://a24.test/'
@@ -291,7 +291,7 @@ describe('syncDocumentMetadata', () => {
     expect(head.children.filter((el) => el.attrs.rel === 'canonical')).toHaveLength(1);
 
     syncDocumentMetadata(resolveRoute('/television'));
-    expect(doc.title).toBe(SITE_CONFIG.televisionMeta.title);
+    expect(doc.title).toBe(SITE_CONFIG.categories[1].meta.title);
     expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
       'https://a24.test/television'
     );

@@ -403,6 +403,9 @@ export function validateContent(modules, { expected = null } = {}) {
   ];
   issues.items.push(...validateRecords(PRODUCTIONS, { expected, categories: categories.map((category) => category.contentCategory) }));
   issues.items.push(...validateSiteRoutes(SITE_CONFIG.routes, extraCategories));
+  if (!categories.some((category) => category.id === SITE_CONFIG.homeCategoryId)) {
+    issues.add(null, 'siteConfig.homeCategoryId', 'must identify an active category');
+  }
   for (const category of extraCategories) {
     if (!isNonEmptyString(category.label) || !isNonEmptyString(category.heading) || !category.meta ||
       !isNonEmptyString(category.meta.title) || !isNonEmptyString(category.meta.description) || !isNonEmptyString(category.meta.ogImage) ||

@@ -26,6 +26,8 @@ export interface CategoryDefinition {
  */
 export const SITE_CONFIG = {
   brandName: 'A24',
+  /** Category reached by the logo and used when no page category is active. */
+  homeCategoryId: 'films',
   /** Extra category definitions. See runtime limitations before adding one. */
   additionalCategories: [] as CategoryDefinition[],
   categoryNavigation: { films: { visible: true, order: 0 }, television: { visible: true, order: 1 } },
@@ -137,4 +139,11 @@ export function getCategories(): CategoryDefinition[] {
     { id: 'television', contentCategory: 'Television', path: SITE_CONFIG.routes.television, label: SITE_CONFIG.nav.televisionLabel, navVisible: SITE_CONFIG.categoryNavigation.television.visible, navOrder: SITE_CONFIG.categoryNavigation.television.order, meta: SITE_CONFIG.televisionMeta, heading: SITE_CONFIG.galleryHeadings.televisionSrTitle, nextLabel: 'Next show', allLabel: 'All shows', namespace: 'television' },
     ...SITE_CONFIG.additionalCategories,
   ];
+}
+
+/** A missing home is a configuration error, never an implicit route fallback. */
+export function getHomeCategory(): CategoryDefinition {
+  const home = getCategories().find((category) => category.id === SITE_CONFIG.homeCategoryId);
+  if (!home) throw new Error(`Unknown home category: ${SITE_CONFIG.homeCategoryId}`);
+  return home;
 }

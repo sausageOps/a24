@@ -178,6 +178,7 @@ async function main() {
   const base = validateRecords(PRODUCTIONS);
   record('validator accepts the real catalog', base.length === 0, base.map((i) => `${i.scope} → ${i.field}: ${i.message}`));
   record('validateContent accepts the real wiring', validateContent(mods).length === 0, validateContent(mods).map((i) => `${i.scope} → ${i.field}: ${i.message}`));
+  record('validator rejects a missing home category', validateContent({ ...mods, SITE_CONFIG: { ...SITE_CONFIG, homeCategoryId: 'missing' } }).some((issue) => issue.field === 'siteConfig.homeCategoryId'));
   const clone = () => JSON.parse(JSON.stringify(PRODUCTIONS));
   const tonyIdx = PRODUCTIONS.findIndex((p) => p.slug === 'tony');
   const expectIssue = (name, mutate, slug, field) => {

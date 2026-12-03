@@ -26,6 +26,7 @@ try {
     return text.replace(before, after);
   };
   let fixtureConfig = replaceOnce(originalConfig, "brandName: 'A24',", "brandName: 'Test Studio',");
+  fixtureConfig = replaceOnce(fixtureConfig, "homeCategoryId: 'films',", "homeCategoryId: 'shorts',");
   fixtureConfig = replaceOnce(fixtureConfig,
     "keyboardHelp: 'Use the left and right arrow keys to browse films. Press Enter to open the film in front, or Space to flip the disc over.'",
     "keyboardHelp: 'Use arrow keys to browse projects.'");

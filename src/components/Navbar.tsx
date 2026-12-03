@@ -1,5 +1,5 @@
-import { getCategories, SITE_CONFIG } from '../data/siteConfig';
-import { FILMS, getProductionsByCategory, productionPath } from '../lib/productions';
+import { getCategories, getHomeCategory, SITE_CONFIG } from '../data/siteConfig';
+import { getProductionsByCategory, productionPath } from '../lib/productions';
 
 export type RouteKind = 'films' | 'television' | 'production' | 'not-found' | 'category';
 
@@ -9,11 +9,12 @@ interface NavbarProps {
 }
 
 export function Navbar({ routeKind, categoryId }: NavbarProps) {
-  const isFilms = routeKind === 'films';
   const activeId = routeKind === 'category' ? categoryId : routeKind;
   const categories = getCategories();
   const activeCategory = categories.find((category) => category.id === (routeKind === 'production' ? categoryId : activeId));
-  const dropdownItems = activeCategory ? getProductionsByCategory(activeCategory.contentCategory) : FILMS;
+  const home = getHomeCategory();
+  const isHome = activeId === home.id;
+  const dropdownItems = getProductionsByCategory((activeCategory ?? home).contentCategory);
 
   return (
     <nav data-theme-target="nav" data-menu-status="closed" className="nav theme-dark">
@@ -24,10 +25,10 @@ export function Navbar({ routeKind, categoryId }: NavbarProps) {
             <ul className="nav-center__list">
               <li id="">
                 <a
-                  href={SITE_CONFIG.routes.films}
+                  href={home.path}
                   aria-label={`${SITE_CONFIG.brandName} home`}
-                  aria-current={isFilms ? 'page' : undefined}
-                  className={`nav-logo w-inline-block${isFilms ? ' w--current' : ''}`}
+                  aria-current={isHome ? 'page' : undefined}
+                  className={`nav-logo w-inline-block${isHome ? ' w--current' : ''}`}
                 >
                   {SITE_CONFIG.logoSrc ? (
                     <img src={SITE_CONFIG.logoSrc} alt="" className="a24-logo" />

@@ -3,7 +3,8 @@ test('third category routing and index in browser', async ({ page }) => {
   await page.goto('/shorts');
   await expect(page).toHaveTitle('Shorts preview');
   await expect(page.locator('main h1')).toHaveText('Discover Shorts');
-  await expect(page.locator('nav a[href="/shorts"]')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('nav a[data-barba-update][href="/shorts"]')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: 'Test Studio home' })).toHaveAttribute('href', '/shorts');
   await expect(page.locator('nav a[data-barba-update]')).toHaveText(['Films', 'Shorts', 'Television']);
   await expect(page.locator('[data-film-item]')).toHaveCount(1);
   await expect(page.locator('[data-film-scroll="Fixture Short"]')).toHaveCount(1);
@@ -16,13 +17,18 @@ test('third category routing and index in browser', async ({ page }) => {
   await expect(page.locator('[data-scroll-next-link]')).toHaveAttribute('href', '/shorts');
   await expect(page.locator('[data-scroll-next-title]')).toHaveAttribute('aria-label', 'All Shorts');
   await expect(page.locator('[data-scroll-next-kicker]')).toHaveText('Back to');
+  await page.getByRole('link', { name: 'Test Studio home' }).click();
+  await expect(page).toHaveURL(/\/shorts$/);
+  await expect(page.locator('[data-barba="container"]')).toHaveCount(1);
+  await expect(page.locator('main h1')).toHaveText('Discover Shorts');
   await page.goto('/not-a-page');
   await expect(page.locator('[data-scroll-next-source]')).toHaveAttribute('data-scroll-next-source', '/,/television,/shorts');
+  await expect(page.getByRole('link', { name: 'Test Studio home' })).toHaveAttribute('href', '/shorts');
 });
 test('navigate from home to third category and use its Index', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('[data-disc-gallery]')).toHaveAttribute('data-disc-ready', 'true', { timeout: 60000 });
-  await page.locator('nav a[href="/shorts"]').click();
+  await page.locator('nav a[data-barba-update][href="/shorts"]').click();
   await expect(page).toHaveURL(/\/shorts$/, { timeout: 60000 });
   await expect(page.locator('[data-barba="container"]')).toHaveCount(1, { timeout: 60000 });
   await expect(page.locator('[data-disc-gallery]')).toHaveAttribute('data-disc-ready', 'true', { timeout: 60000 });

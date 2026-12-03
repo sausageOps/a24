@@ -85,3 +85,9 @@ fallback. Local `npm test` and the 4 fixture plus 1 removal browser checks pass.
 This does **not** satisfy replacement acceptance: built-in categories and other
 hardcoded home/preload assumptions remain, and the full current-head browser,
 visual, fresh-clone and CI verification is still required.
+
+The home category is now explicitly configured by ID and validated. The logo,
+initial 404 link and Index fallback use it; the additive-category browser fixture
+also follows a changed home link. This is partial: the static shell metadata and
+runtime still have built-in assumptions, and both original categories are still
+mandatory. A complete replacement fixture has not yet been implemented.

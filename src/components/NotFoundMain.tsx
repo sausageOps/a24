@@ -1,4 +1,4 @@
-import { getCategories, SITE_CONFIG } from '../data/siteConfig';
+import { getCategories, getHomeCategory, SITE_CONFIG } from '../data/siteConfig';
 
 export function NotFoundMain() {
   return (
@@ -41,7 +41,7 @@ export function NotFoundMain() {
           <a
             aria-label={SITE_CONFIG.notFound.spinAriaLabel}
             data-scroll-next-link=""
-            href={SITE_CONFIG.routes.films}
+            href={getHomeCategory().path}
             className="scroll-to__link w-inline-block"
           ></a>
         </div>

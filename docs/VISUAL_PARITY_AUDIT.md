@@ -8,6 +8,16 @@ Reproduce everything with `npm run parity:capture`, `npm run parity:diff`,
 `npm run parity:content` and `npm run parity:coverage`
 (see [`docs/VISUAL_REGRESSION.md`](VISUAL_REGRESSION.md) § Phase 5).
 
+> **Phase 6 update (2026-12-03).** The single non-zero baseline comparison
+> reported below (267 px on `films-index-open-desktop`) was investigated and
+> found to be a **capture-state mismatch in the parity harness, not
+> antialiasing and not an application defect**. The harness now captures the
+> Index-open state with the visual test's focus-before-freeze recipe; the same
+> comparison has 0 differing pixels, and all nine approved baselines remain
+> unchanged. Full register and before/after evidence:
+> [`docs/VISUAL_CORRECTIONS.md`](VISUAL_CORRECTIONS.md). Original-versus-local
+> pixel parity remains **unverified**.
+
 ---
 
 ## 1. Classification summary
@@ -16,7 +26,7 @@ Reproduce everything with `npm run parity:capture`, `npm run parity:diff`,
 |---|---|---|---|
 | 1 | **Pixel-level: original site ↔ local build** | **Unverified — external dependency.** The original host and its CDN reject all egress from the capture environment (`SSL_ERROR_SYSCALL` on both hosts, TCP connect fails). No original pixel capture exists, so no original↔local pixel diff is possible. | [`original-access/access-log.md`](parity-evidence/original-access/access-log.md) |
 | 2 | **Content-level: original site ↔ local build** | **Verified — 788 / 788 checks pass (100%).** All 26 routes (2 galleries + 24 production pages) were fetched from the original site on 2026-12-02 and compared field-by-field against `src/data/productions.ts` and against the local rendered DOM. | [`content-parity/content-diff.json`](parity-evidence/content-parity/content-diff.json) · [`content-diff.md`](parity-evidence/content-parity/content-diff.md) · source records: [`original-records.json`](parity-evidence/content-parity/original-records.json) |
-| 3 | **Pixel-level: approved baselines ↔ fresh deterministic capture** | **Verified — 9 / 9 within tolerance; 4 / 9 byte-identical; 8 / 9 have zero differing pixels at the comparator threshold.** Max MAE 0.049; only `films-index-open-desktop` has any differing pixels (267 px = 0.021 %, dropdown-edge AA), far inside the suite's 1 % budget. Comparison uses the genuine pixelmatch/Playwright YIQ distance (§4). | [`baseline-verification/results.json`](parity-evidence/baseline-verification/results.json) + per-baseline `sbs/overlay/diff` in [`baseline-verification/`](parity-evidence/baseline-verification/) |
+| 3 | **Pixel-level: approved baselines ↔ fresh deterministic capture** | **Verified — 9 / 9 within tolerance; 4 / 9 byte-identical; 9 / 9 have zero differing pixels at the comparator threshold.** Max MAE 0.018. Phase 6 re-captured the one previously non-zero state (`films-index-open-desktop`, formerly 267 px) with the visual test's equivalent interaction recipe; it now also has 0 differing pixels (MAE 0.007). Comparison uses the genuine pixelmatch/Playwright YIQ distance (§4). | [`baseline-verification/results.json`](parity-evidence/baseline-verification/results.json) + per-baseline `sbs/overlay/diff` in [`baseline-verification/`](parity-evidence/baseline-verification/) |
 | 4 | **Geometry / layout metrics (sampled grid)** | **Verified — 0 real problems in all 110 measured cells.** Coverage is a designed sample, **not** 26 × 11: full 26-route sweeps at 3 viewports + 4-route samples at 8 more = **110 of 286 grid cells**; the 176 unmeasured cells are reported as missing, not claimed. No horizontal overflow, no escaping elements, no broken images, all HTTP 200. 118 text-clipping flags reviewed — all benign-by-design (sr-only headings, a11y hints, button text-roll masks). | [`coverage-matrix.md`](parity-evidence/coverage-matrix.md) (full route × viewport matrix) · [`metrics/summary.json`](parity-evidence/metrics/summary.json) |
 | 5 | **Interaction states (14 states)** | **13 verified via capture with DOM assertions; 1 not applicable by design** — the mobile-menu state: reference-verified that the original markup contains no menu trigger (see §5). | [`MANIFEST.json`](parity-evidence/MANIFEST.json) · [`interactions/`](parity-evidence/interactions/) |
 
@@ -111,7 +121,7 @@ in `results.json` → `method`):
 | Baseline | MAE | differing px @ YIQ threshold | Verdict |
 |---|---|---|---|
 | `films-desktop` | 0.010 | 0 (ratio 0) | identical under threshold (raw AA only) |
-| `films-index-open-desktop` | 0.049 | 267 (ratio 0.021 %) | within tolerance (dropdown-edge AA) |
+| `films-index-open-desktop` | 0.007 | 0 (ratio 0) | identical under threshold (Phase 6 capture-state correction — see [VISUAL_CORRECTIONS.md](VISUAL_CORRECTIONS.md)) |
 | `television-desktop` | 0.018 | 0 (ratio 0) | identical under threshold (raw AA only) |
 | `production-desktop` | 0.000 | 0 | **byte-identical** |
 | `production-trailer-desktop` | 0.000 | 0 | **byte-identical** |
@@ -122,7 +132,10 @@ in `results.json` → `method`):
 
 Each baseline's folder in [`baseline-verification/`](parity-evidence/baseline-verification/)
 contains `sbs.png`, `overlay.png`, `diff.png` for reviewer inspection. Screenshot inputs
-are the preserved Phase 5 captures; only comparator outputs were regenerated.
+are the preserved Phase 5 captures, except `nav-index-open`, which Phase 6
+re-captured with the baseline-equivalent interaction recipe; comparator outputs
+were regenerated. The nine approved files in `tests/visual-baselines/` are
+unchanged.
 
 ### 4b. Geometry metrics & coverage — VERIFIED (measured cells)
 
@@ -207,7 +220,15 @@ baseline (pixel-identical, §4).
 
 ## 6. Harness findings (for reviewers)
 
-1. **SwiftShader screenshot pathology (worked around, documented).** After long
+1. **Capture-state equivalence matters (Phase 6).** The generic interaction loop
+   freezes the clock before running the state recipe. That is correct for most
+   states, but the Index-open baseline is produced by focusing the toggle
+   *before* the freeze. Phase 6 added an optional `beforeFreeze` hook and used
+   it for `nav-index-open`; the former 267 px "antialiasing" delta was a
+   mid-transition scrollbar measurement plus a frozen-capture label-raster
+   variation, not an application defect. See
+   [VISUAL_CORRECTIONS.md](VISUAL_CORRECTIONS.md).
+2. **SwiftShader screenshot pathology (worked around, documented).** After long
    gallery virtual-time advances, `page.screenshot` (and raw CDP `fromSurface: true`) can
    block indefinitely at rasterization in this bundled-Chromium/SwiftShader environment
    even though page state is correct. The harness therefore settles gallery states with a
@@ -215,9 +236,9 @@ baseline (pixel-identical, §4).
    rescues) and falls back to a CDP **view-window** raster (`fromSurface: false`) when the
    normal pipeline still times out — used once, for `gallery-disc-flip-settled`, whose
    capture is verified correct.
-2. **Per-capture browser contexts.** Sequential gallery captures in one context stall the
+3. **Per-capture browser contexts.** Sequential gallery captures in one context stall the
    second ready-wait (WebGL retention); every capture now opens a fresh context.
-3. **Fetch-layer flattening** (multi-line quotes, hero wrap-words) is handled by the
+4. **Fetch-layer flattening** (multi-line quotes, hero wrap-words) is handled by the
    normalization rules in §3 — raw fetch text is preserved in
    [`original-records.json`](parity-evidence/content-parity/original-records.json) for
    reviewer spot-checks.
@@ -226,7 +247,8 @@ baseline (pixel-identical, §4).
 
 1. `docs/parity-evidence/MANIFEST.json` — inventory: 124 screenshots, 110 metric sets,
    26 content records, per-interaction notes.
-2. `docs/parity-evidence/baseline-verification/results.json` — MAE table (§4).
+2. `docs/parity-evidence/baseline-verification/results.json` — MAE table (§4);
+   after Phase 6 all nine comparisons have 0 differing pixels at the threshold.
 3. `docs/parity-evidence/metrics/summary.json` — per-route/viewport problems rollup (§4b).
 4. `docs/parity-evidence/content-parity/content-diff.md` — readable content diff (§3).
 5. Spot-check images in `desktop/`, `responsive/`, `interactions/` against

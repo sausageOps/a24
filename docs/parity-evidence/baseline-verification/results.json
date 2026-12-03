@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-02T20:30:27.848Z",
+ "generatedAt": "2026-12-03T04:34:52.212Z",
  "method": {
   "distance": "pixelmatch YIQ colour-distance formula: Δ = 0.5053·ΔY² + 0.299·ΔI² + 0.1957·ΔQ², YIQ from RGB",
   "pixelThreshold": "Δ > 35215·0.2² (1408.6000000000001) counts as differing (pixelmatch maxDelta rule, threshold=0.2 = the suite's toHaveScreenshot threshold)",
@@ -25,16 +25,11 @@
    "left": "tests/visual-baselines/films-index-open-desktop.png",
    "right": "docs/parity-evidence/interactions/nav-index-open.png",
    "dimensions": "1440x900",
-   "meanAbsoluteError": 0.049,
-   "differingPixels": 267,
-   "differingRatio": 0.000206,
-   "differingPercent": 0.021,
-   "diffBoundingBox": {
-    "x": 799,
-    "y": 13,
-    "width": 78,
-    "height": 145
-   },
+   "meanAbsoluteError": 0.007,
+   "differingPixels": 0,
+   "differingRatio": 0,
+   "differingPercent": 0,
+   "diffBoundingBox": null,
    "withinTolerance": true
   },
   {

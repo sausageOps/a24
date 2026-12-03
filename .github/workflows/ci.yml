@@ -91,6 +91,9 @@ jobs:
       - name: Disposable category and runtime configuration acceptance
         run: npm run test:category-acceptance
 
+      - name: Disposable brand and asset acceptance
+        run: npm run test:brand-acceptance
+
       - name: Upload production build
         uses: actions/upload-artifact@v4
         with:

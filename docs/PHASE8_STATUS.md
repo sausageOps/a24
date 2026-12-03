@@ -100,3 +100,12 @@ presentation profiles. A disposable browser fixture replaces both defaults with
 Photography and Journal and restores the original configuration and catalog.
 This does not complete the broader brand-editability work; typography and colours
 remain limitations. Current-head CI results must be checked separately.
+
+## Brand and asset continuation
+
+`SITE_CONFIG.theme` now supplies core swatches, font families, WOFF2 files,
+weights, preload selection and the grain/grid textures. The shell injects these
+settings and production builds generate route-specific metadata documents.
+Disposable browser checks exercise identity, fonts, colors and metadata at three
+viewports. This does not centralize every compiled-runtime string, CSS value or
+dynamic asset; see `KNOWN_LIMITATIONS.md`.

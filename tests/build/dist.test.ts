@@ -140,12 +140,15 @@ describe('dist/_redirects', () => {
     .map((line) => line.split(/\s+/));
 
   it('rewrites every valid route (with and without trailing slash) to the shell with 200', () => {
-    const shellRules = new Map(
-      rules.filter((rule) => rule[1] === '/index.html').map((rule) => [rule[0], rule[2]])
-    );
+    const shellRules = new Map(rules.map((rule) => [rule[0], { target: rule[1], status: rule[2] }]));
     for (const route of ROUTE_PATHS) {
-      expect(shellRules.get(route), `rule for ${route}`).toBe('200');
-      if (route !== '/') expect(shellRules.get(`${route}/`), `rule for ${route}/`).toBe('200');
+      const target = route === '/' ? '/index.html' : `${route}/index.html`;
+      expect(shellRules.get(route), `rule for ${route}`).toEqual({ target, status: '200' });
+      if (route !== '/') expect(shellRules.get(`${route}/`), `rule for ${route}/`).toEqual({ target, status: '200' });
+      const resolved = resolveRoute(route);
+      const document = read(target.slice(1));
+      expect(document).toContain(`<title>${resolved.title.replace(/&/g, '&amp;')}</title>`);
+      expect(document).toContain(`content="${resolved.ogImage}" property="og:image"`);
     }
   });
 
@@ -188,7 +191,7 @@ describe('dist assets', () => {
 
   it('does not ship project sources, configuration or test files', () => {
     const entries = fs.readdirSync(DIST).sort();
-    expect(entries).toEqual(['404.html', '_redirects', 'fonts', 'images', 'index.html', 'media', 'routes.json']);
+    expect(entries).toEqual(['404.html', '_redirects', 'fonts', 'images', 'index.html', 'media', 'production', 'routes.json', 'television']);
   });
 
   it('every production has a route a visitor can open', () => {

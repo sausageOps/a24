@@ -13,6 +13,7 @@
       property="og:description"
     />
     <meta content="__SITE_DEFAULT_IMAGE__" property="og:image" />
+    <meta content="__SITE_DEFAULT_IMAGE__" name="twitter:image" />
     <meta content="__SITE_DEFAULT_TITLE__" name="twitter:title" />
     <meta
       content="__SITE_DEFAULT_DESCRIPTION__"
@@ -58,8 +59,8 @@
         visibility: hidden;
       }
     </style>
-    <link rel="preload" href="/fonts/PPNeueMontreal-Medium.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/PPEiko-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <style>__SITE_THEME_CSS__</style>
+    __SITE_FONT_PRELOADS__
   </head>
   <body color-mode data-barba="wrapper">
     <div id="root"></div>

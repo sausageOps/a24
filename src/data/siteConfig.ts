@@ -45,6 +45,16 @@ export const SITE_CONFIG = {
   logoSrc: '' as string,
   favicon: '/images/favicon.png',
   appleTouchIcon: '/images/webclip.png',
+  /** Shared visual identity; local font and texture paths are served from public/. */
+  theme: {
+    colors: { black: 'black', grey: '#d6d3d1', white: '#f2f2f2', brand: '#891a20' },
+    fonts: {
+      paragraph: { family: 'Ppneuemontreal', src: '/fonts/PPNeueMontreal-Medium.woff2', weight: 500, preload: true },
+      eyebrow: { family: 'Ppmuseum', src: '/fonts/PPMuseum-Regular.woff2', weight: 400, preload: false },
+      heading: { family: 'Ppeiko', src: '/fonts/PPEiko-Regular.woff2', weight: 400, preload: true },
+    },
+    textures: { grain: '/images/noise_1noise.avif', grid: '/images/grid-tile.svg' },
+  },
   routes: {
     /** Detail routes are `${production}/<slug>`. */
     production: '/production',

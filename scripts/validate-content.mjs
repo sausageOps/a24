@@ -442,6 +442,19 @@ export function validateContent(modules, { expected = null } = {}) {
   for (const [key, src] of Object.entries({ favicon: SITE_CONFIG.favicon, appleTouchIcon: SITE_CONFIG.appleTouchIcon, ...(SITE_CONFIG.logoSrc ? { logoSrc: SITE_CONFIG.logoSrc } : {}) })) {
     checkLocalAsset(issues, null, `siteConfig.${key}`, { src, alt: '' }, { requireAlt: false });
   }
+  for (const key of ['paragraph', 'heading', 'eyebrow']) if (!SITE_CONFIG.theme?.fonts?.[key]) issues.add(null, `siteConfig.theme.fonts.${key}`, 'is required');
+  for (const key of ['black', 'white', 'grey', 'brand']) if (!SITE_CONFIG.theme?.colors?.[key]) issues.add(null, `siteConfig.theme.colors.${key}`, 'is required');
+  for (const key of ['grain', 'grid']) if (!SITE_CONFIG.theme?.textures?.[key]) issues.add(null, `siteConfig.theme.textures.${key}`, 'is required');
+  for (const [key, font] of Object.entries(SITE_CONFIG.theme?.fonts ?? {})) {
+    checkLocalAsset(issues, null, `siteConfig.theme.fonts.${key}`, { src: font.src, alt: '' }, { requireAlt: false });
+    if (!/^\/fonts\/[A-Za-z0-9._/-]+$/.test(font.src ?? '') || font.src.split('/').includes('..')) issues.add(null, `siteConfig.theme.fonts.${key}.src`, 'must be a local font path');
+    if (!/^[A-Za-z0-9 _-]+$/.test(font.family ?? '') || !Number.isInteger(font.weight) || font.weight < 1 || font.weight > 1000 || !font.src?.endsWith('.woff2') || typeof font.preload !== 'boolean') issues.add(null, `siteConfig.theme.fonts.${key}`, 'needs a family, WOFF2 path, weight and preload flag');
+  }
+  for (const [key, src] of Object.entries(SITE_CONFIG.theme?.textures ?? {})) {
+    checkLocalAsset(issues, null, `siteConfig.theme.textures.${key}`, { src, alt: '' }, { requireAlt: false });
+    if (!/^\/images\/[A-Za-z0-9._/-]+$/.test(String(src)) || String(src).split('/').includes('..')) issues.add(null, `siteConfig.theme.textures.${key}`, 'must be a local image path');
+  }
+  for (const [key, value] of Object.entries(SITE_CONFIG.theme?.colors ?? {})) if (!/^(?:#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})|black|white)$/i.test(String(value))) issues.add(null, `siteConfig.theme.colors.${key}`, 'must be a safe CSS color');
   if (!HTTPS_URL_RE.test(String(SITE_CONFIG.credit?.href))) issues.add(null, 'siteConfig.credit.href', 'must be an absolute https:// URL');
   for (const [key, label] of Object.entries({ routes: 'routes', labels: 'labels' })) {
     if (!SITE_CONFIG[key] || typeof SITE_CONFIG[key] !== 'object') issues.add(null, `siteConfig.${label}`, 'is missing');

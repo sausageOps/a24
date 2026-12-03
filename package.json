@@ -47,7 +47,8 @@
     "parity:diff": "node scripts/parity-diff.mjs",
     "parity:content": "node scripts/parity-content-diff.mjs",
     "parity:coverage": "node scripts/parity-coverage.mjs",
-    "test:category-acceptance": "node scripts/test-category-acceptance.mjs"
+    "test:category-acceptance": "node scripts/test-category-acceptance.mjs",
+    "test:brand-acceptance": "node scripts/test-brand-acceptance.mjs"
   },
   "dependencies": {
     "@barba/core": "^2.10.3",

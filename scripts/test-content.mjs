@@ -179,6 +179,12 @@ async function main() {
   record('validator accepts the real catalog', base.length === 0, base.map((i) => `${i.scope} → ${i.field}: ${i.message}`));
   record('validateContent accepts the real wiring', validateContent(mods).length === 0, validateContent(mods).map((i) => `${i.scope} → ${i.field}: ${i.message}`));
   record('validator rejects a missing home category', validateContent({ ...mods, SITE_CONFIG: { ...SITE_CONFIG, homeCategoryId: 'missing' } }).some((issue) => issue.field === 'siteConfig.homeCategoryId'));
+  const badTheme = structuredClone(SITE_CONFIG);
+  badTheme.theme.fonts.heading.src = '/fonts/not-present.woff2';
+  badTheme.theme.textures.grain = '/images/not-present.png';
+  badTheme.theme.colors.brand = 'not a color';
+  const themeIssues = validateContent({ ...mods, SITE_CONFIG: badTheme });
+  for (const field of ['siteConfig.theme.fonts.heading.src', 'siteConfig.theme.textures.grain.src', 'siteConfig.theme.colors.brand']) record(`validator rejects invalid ${field}`, themeIssues.some((issue) => issue.field === field));
   const clone = () => JSON.parse(JSON.stringify(PRODUCTIONS));
   const tonyIdx = PRODUCTIONS.findIndex((p) => p.slug === 'tony');
   const expectIssue = (name, mutate, slug, field) => {

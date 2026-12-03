@@ -82,7 +82,8 @@ function handleNavigation(
   req: Connect.IncomingMessage,
   res: ServerResponse,
   next: Connect.NextFunction,
-  renderNotFoundShell: () => Promise<string>
+  renderNotFoundShell: () => Promise<string>,
+  useRouteDocuments = false
 ): void {
   const pathname = requestPathname(req.url);
   if (!pathname || !isHtmlNavigationRequest(req, pathname)) {
@@ -93,7 +94,7 @@ function handleNavigation(
   const route = resolveRoute(pathname);
   if (route.kind !== 'not-found') {
     // Reuse the real shell; keep the query string off the filesystem lookup.
-    req.url = '/index.html';
+    req.url = useRouteDocuments && route.pathname !== '/' ? `${route.pathname}/index.html` : '/index.html';
     next();
     return;
   }
@@ -135,7 +136,23 @@ function injectRouteTokens(html: string): string {
     ['__SITE_FAVICON__', SITE_CONFIG.favicon],
     ['__SITE_TOUCH_ICON__', SITE_CONFIG.appleTouchIcon],
   ];
-  return identityTokens.reduce((acc, [token, value]) => acc.split(token).join(escapeAttribute(value)), withCategoryRoutes);
+  const { colors, fonts, textures } = SITE_CONFIG.theme;
+  const localPath = (value: string) => {
+    if (!/^\/(?:fonts|images)\/[A-Za-z0-9._/-]+$/.test(value) || value.split('/').includes('..')) throw new Error(`Invalid theme asset path: ${value}`);
+    return value;
+  };
+  const cssColor = (value: string) => {
+    if (!/^(?:#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})|black|white)$/i.test(value)) throw new Error(`Invalid theme color: ${value}`);
+    return value;
+  };
+  const faces = Object.values(fonts).map((font) => {
+    if (!/^[A-Za-z0-9 _-]+$/.test(font.family) || !Number.isInteger(font.weight) || font.weight < 1 || font.weight > 1000 || !font.src.endsWith('.woff2')) throw new Error('Invalid theme font');
+    return `@font-face{font-family:${JSON.stringify(font.family)};src:url(${JSON.stringify(localPath(font.src))}) format("woff2");font-weight:${font.weight};font-style:normal;font-display:swap}`;
+  }).join('');
+  const css = `${faces}:root{--brand-black:${cssColor(colors.black)};--brand-grey:${cssColor(colors.grey)};--brand-white:${cssColor(colors.white)};--brand-accent:${cssColor(colors.brand)};--brand-font-heading:${JSON.stringify(fonts.heading.family)},Arial,sans-serif;--brand-font-paragraph:${JSON.stringify(fonts.paragraph.family)},Arial,sans-serif;--brand-font-eyebrow:${JSON.stringify(fonts.eyebrow.family)},Arial,sans-serif;--brand-font-weight-medium:${fonts.paragraph.weight};--brand-texture-grain:url(${JSON.stringify(localPath(textures.grain))});--brand-texture-grid:url(${JSON.stringify(localPath(textures.grid))})}`;
+  const preloads = Object.values(fonts).filter((font) => font.preload).map((font) => `<link rel="preload" href="${escapeAttribute(localPath(font.src))}" as="font" type="font/woff2" crossorigin />`).join('\n    ');
+  const withTheme = withCategoryRoutes.split('__SITE_THEME_CSS__').join(css).split('__SITE_FONT_PRELOADS__').join(preloads);
+  return identityTokens.reduce((acc, [token, value]) => acc.split(token).join(escapeAttribute(value)), withTheme);
 }
 
 /**
@@ -174,9 +191,10 @@ function buildRedirects(routes: Array<{ path: string }>): string {
     '',
   ];
   for (const route of routes) {
-    lines.push(`${route.path.padEnd(34)} /index.html  200`);
+    const document = route.path === '/' ? '/index.html' : `${route.path}/index.html`;
+    lines.push(`${route.path.padEnd(34)} ${document}  200`);
     if (route.path !== '/') {
-      lines.push(`${`${route.path}/`.padEnd(34)} /index.html  200`);
+      lines.push(`${`${route.path}/`.padEnd(34)} ${document}  200`);
     }
   }
   lines.push('', `/*                                 /404.html    404`, '');
@@ -213,6 +231,15 @@ async function writeBuildArtifacts(config: ResolvedConfig): Promise<void> {
     SITE_CONFIG.notFoundMeta.description,
     SITE_CONFIG.notFoundMeta.ogImage
   ).replace('<head>', '<head>\n    <meta name="a24-route-status" content="404" />');
+
+  // Route documents carry correct metadata even before client JavaScript runs.
+  // They are build artifacts only; assets and the experience stay single-file.
+  await Promise.all(routes.filter((route) => route.path !== '/').map(async (route) => {
+    const directory = path.resolve(outDir, `.${route.path}`);
+    if (!directory.startsWith(outDir + path.sep)) throw new Error(`Unsafe route output path: ${route.path}`);
+    await fs.promises.mkdir(directory, { recursive: true });
+    await fs.promises.writeFile(path.join(directory, 'index.html'), applyDocumentMetadata(indexHtml, route.title, route.description, route.ogImage));
+  }));
 
   await Promise.all([
     fs.promises.writeFile(path.join(outDir, '404.html'), notFoundHtml),
@@ -278,7 +305,7 @@ export function routeStatusPlugin(): Plugin {
         return fs.promises.readFile(target, 'utf8');
       };
       server.middlewares.use((req, res, next) => {
-        handleNavigation(req, res, next, renderShell);
+        handleNavigation(req, res, next, renderShell, true);
       });
     },
 

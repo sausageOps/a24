@@ -15,9 +15,10 @@ This is a partial Phase 8 handover, not a claim of complete independence.
   one item in each gallery, two reviews, required credit fields, and a trailer.
   The reference regression suites still pin the original dataset; intentional
   replacement requires adapting those fixture-specific tests.
-- Font declarations and preload links are duplicated; colors and typography
-  are not yet completely centralized. Assets and runtime-generated resources
-  are not all covered by the text-based asset scanner.
+- Core color swatches, font families/files/weights, preloads and grain/grid textures
+  are configured in `SITE_CONFIG.theme`. Not every CSS or runtime color, SVG,
+  or asset is centralized; the text-based asset scanner cannot prove coverage of
+  dynamically generated runtime resources.
 - A YouTube trailer requires the external player; local videos avoid that
   dependency. External destination links and the author's credit remain editable
   reference content. Historical docs and third-party notices are preserved.
@@ -36,3 +37,8 @@ reuse one of those namespaces. The 404 shelf maps source routes through the
 configured registry; unknown source categories fail closed.
 This interface does not yet cover every runtime-generated string or all category
 semantics. No source map or original uncompiled implementation was found.
+
+- Production route metadata documents are generated at build time. This preserves
+  single-file route delivery but increases build output size with catalog size.
+  The development server still sends the default shell first and relies on client
+  metadata synchronization for non-home routes.

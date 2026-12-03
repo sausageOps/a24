@@ -123,6 +123,46 @@ bring the page into a state identified by an assertion (not by a delay), then
 the comparison at least twice, and add the row to the table above. Prefer few,
 stable, meaningful states: each one costs review time on every visual change.
 
+## Phase 5 parity evidence (docs/parity-evidence/)
+
+Phase 5 added a separate, non-regression evidence pipeline alongside the nine
+baselines. It never writes to `tests/visual-baselines/`:
+
+```bash
+# 1. serve the production build (dedicated port so :3000/:4174 stay free)
+npm run build && PORT=4175 HOST=127.0.0.1 node server.mjs &
+
+# 2. capture local evidence (26-route sweeps at 3 viewports, 4-route samples at 8 more, + interaction states)
+npm run parity:capture            # or: node scripts/parity-capture.mjs --sets=A --routes=/
+npm run parity:diff               # baseline-verification: sbs/overlay/diff + pixelmatch-YIQ metrics per baseline
+npm run parity:content            # content parity vs the reference-site records
+npm run parity:coverage           # route x viewport coverage matrix of the corpus
+```
+
+`parity-capture.mjs` reuses the exact determinism of `visual.spec.ts` (same
+seeded `Math.random`, same frozen clock, reduced motion, bundled Chromium +
+SwiftShader, hermetic network, fonts/images awaited) and writes:
+
+- `docs/parity-evidence/desktop/` — per-route screenshots at 1280/1440/1600/1920 widths
+- `docs/parity-evidence/responsive/` — the ten-viewport matrix + per-route mobile/tablet sweeps
+- `docs/parity-evidence/interactions/` — gallery, navigation, transition, trailer and 404 states
+- `docs/parity-evidence/metrics/` — per-route geometry/overflow/typography facts (JSON)
+- `docs/parity-evidence/content-parity/` — reference-site records + diff report
+- `docs/parity-evidence/coverage-matrix.{json,md}` — route × viewport coverage matrix (what is actually captured, asserted and missing)
+- `docs/parity-evidence/baseline-verification/` — baseline ↔ capture comparisons (pixelmatch-YIQ)
+
+How to review these: they are **evidence for the parity audit**
+([VISUAL_PARITY_AUDIT.md](VISUAL_PARITY_AUDIT.md)), not pass/fail snapshots.
+`metrics/summary.json` lists every route/viewport with horizontal overflow,
+escaped elements, clipped text or broken images — those rows are the actionable
+findings. `baseline-verification/results.json` quantifies how close the fresh
+captures are to the nine approved baselines (MAE — a separate RGB metric — plus
+% differing pixels at the pixelmatch-YIQ colour-distance threshold; the
+comparator uses the distance + maxDelta rule only, not pixelmatch's full
+anti-alias pipeline — see the `parity-diff.mjs` header). A change to the accepted
+appearance still goes through the baseline process above; the parity corpus is
+regenerated deliberately with `npm run parity:capture` and reviewed in the PR.
+
 ## Verified in this repository
 
 The baselines were generated in the development sandbox (bundled Chromium 158,

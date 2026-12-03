@@ -77,3 +77,11 @@ browser. Other rebranding, namespace and fallback limitations remain; see
 `KNOWN_LIMITATIONS.md`. `npm test` passed, server suites passed 5/5 and visual
 baselines passed 9/9 on the continuation. Full current-head CI must be checked
 separately; no current-head full local E2E result is asserted here.
+
+The subsequent shelf work maps configured category content keys to shelf labels
+and fallback destinations, and the detail-page Index uses its own category. A
+browser fixture verifies a single-record additional category's Index and shelf
+fallback. Local `npm test` and the 4 fixture plus 1 removal browser checks pass.
+This does **not** satisfy replacement acceptance: built-in categories and other
+hardcoded home/preload assumptions remain, and the full current-head browser,
+visual, fresh-clone and CI verification is still required.

@@ -10,6 +10,12 @@ test('third category routing and index in browser', async ({ page }) => {
   await page.goto('/production/fixture-short');
   await expect(page).toHaveTitle('Test Studio — Fixture Short');
   await expect(page.locator('main h1')).toHaveText('Fixture Short');
+  await expect(page.locator('.nav-dropdown__link')).toHaveCount(1);
+  await expect(page.locator('.nav-dropdown__link')).toHaveAttribute('data-film-scroll', 'Fixture Short');
+  await expect(page.locator('[data-scroll-next]')).toHaveAttribute('data-scroll-next-ready', 'true', { timeout: 60000 });
+  await expect(page.locator('[data-scroll-next-link]')).toHaveAttribute('href', '/shorts');
+  await expect(page.locator('[data-scroll-next-title]')).toHaveAttribute('aria-label', 'All Shorts');
+  await expect(page.locator('[data-scroll-next-kicker]')).toHaveText('Back to');
   await page.goto('/not-a-page');
   await expect(page.locator('[data-scroll-next-source]')).toHaveAttribute('data-scroll-next-source', '/,/television,/shorts');
 });

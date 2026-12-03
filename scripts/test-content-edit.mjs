@@ -207,7 +207,7 @@ async function testA(baseline) {
     const dropdownLink = `<a data-film-scroll="${esc(EDIT.title)}" href="/production/tony" class="nav-dropdown__link w-inline-block" data-barba-prevent=""><div class="nav-dropdown__link-inner"><h2 class="nav-dropdown__link-label">${esc(EDIT.title)}</h2><span class="nav-dropdown__link-label">${EDIT.year}</span></div></a>`;
     record('A2 Index dropdown on / shows the new title + year', render('/').includes(dropdownLink));
     record('A2 Index dropdown on a film page shows the new title + year', render('/production/uncut-gems').includes(dropdownLink));
-    record('A2 Index dropdown on a television page (lists films) shows the new title + year', render('/production/mo').includes(dropdownLink));
+    record('A2 Index dropdown on a television detail page uses television records rather than the edited film', !render('/production/mo').includes(dropdownLink) && render('/production/mo').includes('data-film-scroll="Mo"'));
     record('A2 Index dropdown on /television lists television records, so no tony entry', !render('/television').includes('data-film-scroll=') || !render('/television').includes('data-film-scroll="Tony'));
     record('A2 Index dropdown has no stale "Tony" entry', !render('/').includes('data-film-scroll="Tony"'));
 

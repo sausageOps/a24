@@ -23,7 +23,7 @@ export function PageShell({ route }: PageShellProps) {
         <div data-transition-dark="" className="transition__dark"></div>
       </div>
       <div data-grain-animate="true" className="grain"></div>
-      <Navbar routeKind={route.kind} categoryId={route.kind === 'category' ? route.category.id : undefined} />
+      <Navbar routeKind={route.kind} categoryId={route.kind === 'category' ? route.category.id : route.kind === 'production' ? getCategories().find((item) => item.contentCategory === route.production.category)?.id : undefined} />
       <TrailerLightbox />
       {category && <DiscGalleryMain namespace={category.namespace} heading={category.heading} caption={category.label} items={getProductionsByCategory(category.contentCategory)} />}
       {route.kind === 'production' && <ProductionMain production={route.production} />}

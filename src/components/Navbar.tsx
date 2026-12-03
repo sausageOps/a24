@@ -12,7 +12,7 @@ export function Navbar({ routeKind, categoryId }: NavbarProps) {
   const isFilms = routeKind === 'films';
   const activeId = routeKind === 'category' ? categoryId : routeKind;
   const categories = getCategories();
-  const activeCategory = categories.find((category) => category.id === activeId);
+  const activeCategory = categories.find((category) => category.id === (routeKind === 'production' ? categoryId : activeId));
   const dropdownItems = activeCategory ? getProductionsByCategory(activeCategory.contentCategory) : FILMS;
 
   return (

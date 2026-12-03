@@ -9,6 +9,9 @@ export interface CategoryDefinition {
   navOrder: number;
   meta: PageMetaConfig;
   heading: string;
+  /** Shelf labels; optional for additional categories. */
+  nextLabel?: string;
+  allLabel?: string;
   /** Compatible gallery transition style in the protected runtime. */
   namespace: 'films' | 'television';
 }
@@ -130,8 +133,8 @@ export const SITE_CONFIG = {
 /** The current default galleries plus any explicitly configured additional galleries. */
 export function getCategories(): CategoryDefinition[] {
   return [
-    { id: 'films', contentCategory: 'Film', path: SITE_CONFIG.routes.films, label: SITE_CONFIG.nav.filmsLabel, navVisible: SITE_CONFIG.categoryNavigation.films.visible, navOrder: SITE_CONFIG.categoryNavigation.films.order, meta: SITE_CONFIG.filmsMeta, heading: SITE_CONFIG.galleryHeadings.filmsSrTitle, namespace: 'films' },
-    { id: 'television', contentCategory: 'Television', path: SITE_CONFIG.routes.television, label: SITE_CONFIG.nav.televisionLabel, navVisible: SITE_CONFIG.categoryNavigation.television.visible, navOrder: SITE_CONFIG.categoryNavigation.television.order, meta: SITE_CONFIG.televisionMeta, heading: SITE_CONFIG.galleryHeadings.televisionSrTitle, namespace: 'television' },
+    { id: 'films', contentCategory: 'Film', path: SITE_CONFIG.routes.films, label: SITE_CONFIG.nav.filmsLabel, navVisible: SITE_CONFIG.categoryNavigation.films.visible, navOrder: SITE_CONFIG.categoryNavigation.films.order, meta: SITE_CONFIG.filmsMeta, heading: SITE_CONFIG.galleryHeadings.filmsSrTitle, nextLabel: 'Next film', allLabel: 'All films', namespace: 'films' },
+    { id: 'television', contentCategory: 'Television', path: SITE_CONFIG.routes.television, label: SITE_CONFIG.nav.televisionLabel, navVisible: SITE_CONFIG.categoryNavigation.television.visible, navOrder: SITE_CONFIG.categoryNavigation.television.order, meta: SITE_CONFIG.televisionMeta, heading: SITE_CONFIG.galleryHeadings.televisionSrTitle, nextLabel: 'Next show', allLabel: 'All shows', namespace: 'television' },
     ...SITE_CONFIG.additionalCategories,
   ];
 }

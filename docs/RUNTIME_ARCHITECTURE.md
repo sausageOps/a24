@@ -19,7 +19,8 @@ removal.
 Phase 8 adds a narrow explicit configuration argument, reads a gallery caption
 attribute, and routes the preloader, gallery help and lightbox labels through it.
 The previous SHA-256 was `d541e2d6f3d2b8107c49b8111ee703c95f15c0c71042fc594c4610cedc74b3b0`;
-the current SHA-256 is `a9a09e28c6b9fdd81af92a8963d70c85e9ac12c71a2d2fddb1067ae0b8a6ce8d`.
+the next SHA-256 was `a9a09e28c6b9fdd81af92a8963d70c85e9ac12c71a2d2fddb1067ae0b8a6ce8d`.
+The shelf category mapping change has SHA-256 `e84197b094f9eb692161871ace5b08e8d7baca148f5ee933728d432d347519b1`.
 The maintained bridge is `runtimeConfiguration.ts`. No animation algorithms were
 intentionally changed. See `KNOWN_LIMITATIONS.md` for remaining fixed runtime
 namespace, fallback and numeric ticker constraints.

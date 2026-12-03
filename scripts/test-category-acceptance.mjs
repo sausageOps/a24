@@ -31,7 +31,9 @@ try {
     "keyboardHelp: 'Use the left and right arrow keys to browse films. Press Enter to open the film in front, or Space to flip the disc over.'",
     "keyboardHelp: 'Use arrow keys to browse projects.'");
   fixtureConfig = replaceOnce(fixtureConfig, "positionAnnouncement: '{title}, {index} of {count}'", "positionAnnouncement: '{title} — {index} / {count}'");
-  fixtureConfig = replaceOnce(fixtureConfig, "indexLabel: 'Index'", "indexLabel: 'Browse'");
+  fixtureConfig = replaceOnce(fixtureConfig, "indexLabel: 'Index', ariaLabel: 'Main'", "indexLabel: 'Browse', ariaLabel: 'Site navigation'");
+  fixtureConfig = replaceOnce(fixtureConfig, "starsLabel: '{rating} out of 5 stars'", "starsLabel: 'rating: {rating} of 5'");
+  fixtureConfig = replaceOnce(fixtureConfig, "roleDescription: 'carousel'", "roleDescription: 'project carousel'");
   fixtureConfig = replaceOnce(fixtureConfig, "counterStart: '', captionTemplate: '{brand} {page}'", "counterStart: '37', captionTemplate: 'Welcome {brand} — {page}'");
   fixtureConfig = replaceOnce(fixtureConfig, "shelfBackLabel: 'Back to'", "shelfBackLabel: 'Return to'");
   fixtureConfig = replaceOnce(fixtureConfig, "dialogLabel: 'Trailer'", "dialogLabel: 'Preview player'");
@@ -45,6 +47,14 @@ try {
   run('npm', ['run', 'validate:content']);
   run('node', ['tests/acceptance/dev-metadata.mjs']);
   run('npx', ['playwright', 'test', '--project=chromium-desktop', '--workers=1', 'tests/e2e/category-fixture.spec.ts']);
+  writeFileSync(dataPath, originalData + `
+const seed = PRODUCTIONS[0];
+PRODUCTIONS.unshift({ id: 'bare-project', slug: 'bare-project', title: 'Bare Project', category: 'Short', releaseYear: '2026', synopsis: 'Bare fixture synopsis.', artwork: { disc: seed.artwork.disc } });
+PRODUCTIONS.push({ ...seed, id: 'posterless', slug: 'posterless', title: 'Posterless', category: 'Short', artwork: { disc: seed.artwork.disc } });
+`);
+  cpSync(path.join(temp, 'tests/acceptance/optional-content.spec.ts'), path.join(temp, 'tests/e2e/optional-content.spec.ts'));
+  run('npm', ['run', 'validate:content']);
+  run('npx', ['playwright', 'test', '--project=chromium-desktop', '--workers=1', 'tests/e2e/optional-content.spec.ts']);
   // Replace, rather than extend, both defaults in an isolated copy.
   const categoryStart = originalConfig.indexOf('  categories: [');
   const categoryEnd = originalConfig.indexOf('  ] as CategoryDefinition[],', categoryStart);

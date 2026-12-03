@@ -169,15 +169,15 @@ function validateRecord(record, index, issues, categories = CATEGORIES) {
     issues.add(where, 'releaseYear', `must be "YYYY", "YYYY–" or "YYYY–YYYY", got ${JSON.stringify(record.releaseYear)}`);
   }
   if (!isNonEmptyString(record.synopsis)) issues.add(where, 'synopsis', 'is required');
-  if (!isNonEmptyString(record.metaDescription)) issues.add(where, 'metaDescription', 'is required');
+  if (record.metaDescription !== undefined && !isNonEmptyString(record.metaDescription)) issues.add(where, 'metaDescription', 'when present must be non-empty');
 
   // Credits
-  if (!record.credits || typeof record.credits !== 'object') {
+  if (record.credits !== undefined && (!record.credits || typeof record.credits !== 'object')) {
     issues.add(where, 'credits', 'must be an object { directors, writers, cast }');
-  } else {
-    checkNameArray(issues, where, 'credits.directors', record.credits.directors);
-    checkNameArray(issues, where, 'credits.writers', record.credits.writers);
-    checkNameArray(issues, where, 'credits.cast', record.credits.cast);
+  } else if (record.credits) {
+    if (record.credits.directors !== undefined) checkNameArray(issues, where, 'credits.directors', record.credits.directors);
+    if (record.credits.writers !== undefined) checkNameArray(issues, where, 'credits.writers', record.credits.writers);
+    if (record.credits.cast !== undefined) checkNameArray(issues, where, 'credits.cast', record.credits.cast);
     if (record.credits.additional !== undefined) {
       if (!Array.isArray(record.credits.additional)) issues.add(where, 'credits.additional', 'must be an array of { label, names }');
       else record.credits.additional.forEach((group, i) => {
@@ -189,24 +189,16 @@ function validateRecord(record, index, issues, categories = CATEGORIES) {
   }
 
   // Metadata
-  if (!record.metadata || typeof record.metadata !== 'object') {
+  if (record.metadata !== undefined && (!record.metadata || typeof record.metadata !== 'object')) {
     issues.add(where, 'metadata', 'must be an object { genres, languages, runtime?, episodes? }');
-  } else {
+  } else if (record.metadata) {
     const meta = record.metadata;
-    checkNameArray(issues, where, 'metadata.genres', meta.genres);
-    checkNameArray(issues, where, 'metadata.languages', meta.languages, { allowEmpty: true });
-    const isFilm = record.category === 'Film';
-    if (isFilm) {
-      if (!isNonEmptyString(meta.runtime) || !RUNTIME_RE.test(meta.runtime)) {
-        issues.add(where, 'metadata.runtime', `films need a runtime as H:MM:SS, got ${JSON.stringify(meta.runtime)}`);
-      }
-      if (meta.episodes !== undefined) issues.add(where, 'metadata.episodes', 'is only used by television productions');
-    } else if (record.category === 'Television') {
-      if (!isNonEmptyString(meta.episodes) || !EPISODES_RE.test(meta.episodes)) {
-        issues.add(where, 'metadata.episodes', `television needs an episode count (digits), got ${JSON.stringify(meta.episodes)}`);
-      }
-      if (meta.runtime !== undefined) issues.add(where, 'metadata.runtime', 'is only used by films');
-    }
+    if (meta.genres !== undefined) checkNameArray(issues, where, 'metadata.genres', meta.genres, { allowEmpty: true });
+    if (meta.languages !== undefined) checkNameArray(issues, where, 'metadata.languages', meta.languages, { allowEmpty: true });
+    if (meta.runtime !== undefined && (!isNonEmptyString(meta.runtime) || !RUNTIME_RE.test(meta.runtime))) issues.add(where, 'metadata.runtime', 'must be H:MM:SS when present');
+    if (meta.episodes !== undefined && (!isNonEmptyString(meta.episodes) || !EPISODES_RE.test(meta.episodes))) issues.add(where, 'metadata.episodes', 'must be a digit count when present');
+    if (record.category === 'Film' && meta.episodes !== undefined) issues.add(where, 'metadata.episodes', 'is only used by television productions');
+    if (record.category === 'Television' && meta.runtime !== undefined) issues.add(where, 'metadata.runtime', 'is only used by films');
     if (meta.additional !== undefined) {
       if (!Array.isArray(meta.additional)) issues.add(where, 'metadata.additional', 'must be an array of { label, value }');
       else meta.additional.forEach((item, i) => {
@@ -218,10 +210,9 @@ function validateRecord(record, index, issues, categories = CATEGORIES) {
   }
 
   // Reviews
-  if (!Array.isArray(record.reviews)) {
+  if (record.reviews !== undefined && !Array.isArray(record.reviews)) {
     issues.add(where, 'reviews', 'must be an array of { publication, testimonial, stars }');
-  } else {
-    if (record.reviews.length < 2) issues.add(where, 'reviews', 'the gallery shows two testimonials per production — add at least two reviews');
+  } else if (record.reviews) {
     record.reviews.forEach((review, i) => {
       const f = `reviews[${i}]`;
       if (!review || typeof review !== 'object') return issues.add(where, f, 'must be an object');
@@ -237,9 +228,9 @@ function validateRecord(record, index, issues, categories = CATEGORIES) {
   }
 
   // Awards
-  if (!Array.isArray(record.awards)) {
+  if (record.awards !== undefined && !Array.isArray(record.awards)) {
     issues.add(where, 'awards', 'must be an array of { category, winner }');
-  } else {
+  } else if (record.awards) {
     record.awards.forEach((award, i) => {
       const f = `awards[${i}]`;
       if (!award || typeof award !== 'object') return issues.add(where, f, 'must be an object');
@@ -259,14 +250,14 @@ function validateRecord(record, index, issues, categories = CATEGORIES) {
     issues.add(where, 'artwork', 'must be an object { disc, trailerPoster, vector }');
   } else {
     checkLocalAsset(issues, where, 'artwork.disc', record.artwork.disc, { requireAlt: true });
-    checkLocalAsset(issues, where, 'artwork.trailerPoster', record.artwork.trailerPoster, { requireAlt: true });
-    checkLocalAsset(issues, where, 'artwork.vector', record.artwork.vector, { requireAlt: false });
+    if (record.artwork.trailerPoster !== undefined) checkLocalAsset(issues, where, 'artwork.trailerPoster', record.artwork.trailerPoster, { requireAlt: true });
+    if (record.artwork.vector !== undefined) checkLocalAsset(issues, where, 'artwork.vector', record.artwork.vector, { requireAlt: false });
   }
 
   // Trailer
-  if (!record.trailer || typeof record.trailer !== 'object') {
+  if (record.trailer !== undefined && (!record.trailer || typeof record.trailer !== 'object')) {
     issues.add(where, 'trailer', 'must be an object { youtubeId?, localVideo?, quote }');
-  } else {
+  } else if (record.trailer) {
     const { youtubeId, localVideo, quote } = record.trailer;
     if (youtubeId !== undefined && !YOUTUBE_ID_RE.test(String(youtubeId))) {
       issues.add(where, 'trailer.youtubeId', `must be an 11-character YouTube id (not a full URL), got ${JSON.stringify(youtubeId)}`);
@@ -274,20 +265,22 @@ function validateRecord(record, index, issues, categories = CATEGORIES) {
     if (localVideo !== undefined) {
       if (!LOCAL_VIDEO_RE.test(String(localVideo))) {
         issues.add(where, 'trailer.localVideo', `must be a local "/media/…" mp4/webm/ogg/mov path, got ${JSON.stringify(localVideo)}`);
-      } else if (!fs.existsSync(path.join(PUBLIC_DIR, localVideo.slice(1)))) {
+      } else if (localVideo.includes('..') || localVideo.includes('\\') || localVideo.includes('//')) {
+        issues.add(where, 'trailer.localVideo', 'must stay inside public/');
+      } else if (!fs.existsSync(path.join(PUBLIC_DIR, localVideo.slice(1))) || !fs.statSync(path.join(PUBLIC_DIR, localVideo.slice(1))).isFile()) {
         issues.add(where, 'trailer.localVideo', `file does not exist: public${localVideo}`);
       }
     }
     if (youtubeId === undefined && localVideo === undefined) {
       issues.add(where, 'trailer', 'no trailer source — set trailer.youtubeId or trailer.localVideo (the page then hides the trailer control)');
     }
-    if (!isNonEmptyString(quote)) issues.add(where, 'trailer.quote', 'is required (the pull-quote beside the trailer control)');
+    if (quote !== undefined && !isNonEmptyString(quote)) issues.add(where, 'trailer.quote', 'when present must be non-empty');
   }
 
   // Links
-  if (!record.links || typeof record.links !== 'object') {
+  if (record.links !== undefined && (!record.links || typeof record.links !== 'object')) {
     issues.add(where, 'links', 'must be an object { streaming?, purchase?, additional? }');
-  } else {
+  } else if (record.links) {
     for (const key of ['streaming', 'purchase']) {
       const url = record.links[key];
       if (url !== undefined && !HTTPS_URL_RE.test(String(url))) {
@@ -415,8 +408,8 @@ export function validateContent(modules, { expected = null } = {}) {
     }
     const title = selectors.buildProductionTitle(record);
     if (resolved.title !== title) issues.add(record, 'title', `document title mismatch: router "${resolved.title}" vs helper "${title}"`);
-    if (resolved.description !== record.metaDescription) issues.add(record, 'metaDescription', 'router description differs from the record');
-    if (resolved.ogImage !== record.artwork?.trailerPoster?.src) issues.add(record, 'artwork.trailerPoster.src', 'router og:image differs from the record');
+    if (resolved.description !== (record.metaDescription ?? record.synopsis)) issues.add(record, 'metaDescription', 'router description differs from the record');
+    if (resolved.ogImage !== (record.artwork?.trailerPoster?.src ?? record.artwork?.disc?.src)) issues.add(record, 'artwork.trailerPoster.src', 'router og:image differs from the record');
     // Trailing-slash and encoded forms must resolve to the same record.
     if (router.resolveRoute(`${routePath}/`).production !== record) issues.add(record, 'slug', `route ${routePath}/ (trailing slash) does not resolve to this record`);
   }
@@ -465,7 +458,7 @@ export function validateContent(modules, { expected = null } = {}) {
     ['labels.links.streaming'], ['labels.links.purchase'],
     ['labels.production.watchTrailer'], ['labels.production.shelfKicker'], ['labels.production.shelfTitle'], ['labels.production.shelfLinkAriaLabel'], ['labels.production.shelfBackLabel'],
     ['labels.lightbox.dialogLabel'], ['labels.lightbox.tapForSound'], ['labels.lightbox.close'], ['labels.lightbox.pause'], ['labels.lightbox.play'], ['labels.lightbox.offline'], ['labels.lightbox.sound'], ['labels.lightbox.maximize'], ['labels.lightbox.minimize'], ['labels.lightbox.offlineHeading'], ['labels.lightbox.offlineMessage'], ['labels.lightbox.timePlaceholder'],
-    ['nav.indexLabel'], ['brandName'], ['preloader.captionTemplate'], ['gallery.positionAnnouncement'],
+    ['nav.indexLabel'], ['brandName'], ['preloader.captionTemplate'], ['gallery.positionAnnouncement'], ['gallery.starsLabel'], ['gallery.roleDescription'], ['nav.ariaLabel'],
   ];
   for (const [labelPath] of requiredLabels) {
     const value = labelPath.split('.').reduce((acc, part) => acc?.[part], SITE_CONFIG);
@@ -514,7 +507,7 @@ function printReport(issues, modules, expected) {
   const { PRODUCTIONS, selectors } = modules;
   console.log('CONTENT VALIDATION');
   console.log(`  records: ${PRODUCTIONS.length} (films ${selectors.FILMS.length}, television ${selectors.TELEVISION.length})${expected ? ` — reference expected ${expected.total} / ${expected.films} / ${expected.television}` : ''}`);
-  const assetRefs = PRODUCTIONS.reduce((n, p) => n + (p.artwork ? 3 : 0) + (p.trailer?.localVideo ? 1 : 0), 0);
+  const assetRefs = PRODUCTIONS.reduce((n, p) => n + Number(!!p.artwork?.disc) + Number(!!p.artwork?.trailerPoster) + Number(!!p.artwork?.vector) + Number(!!p.trailer?.localVideo), 0);
   console.log(`  local asset references checked: ${assetRefs} + ${modules.router.ROUTE_PATHS.length} routes`);
   if (issues.length === 0) {
     console.log('  ✓ every record, asset, route and shared label is valid');

@@ -217,6 +217,9 @@ async function main() {
   expectIssue('external link not https', (f, p) => { p.links.streaming = 'http://example.com/x'; }, 'tony', 'links.streaming');
   expectIssue('malformed additional link', (f, p) => { p.links.additional = [{ label: 'X', url: 'not a url' }]; }, 'tony', 'links.additional[0]');
   expectIssue('disc alt empty', (f, p) => { p.artwork.disc.alt = ''; }, 'tony', 'artwork.disc.alt');
+  expectIssue('optional poster file missing', (f, p) => { p.artwork.trailerPoster.src = '/media/films/tony/missing.webp'; }, 'tony', 'artwork.trailerPoster.src');
+  expectIssue('optional video file missing', (f, p) => { p.trailer.localVideo = '/media/films/tony/missing.mp4'; }, 'tony', 'trailer.localVideo');
+  expectIssue('video path traversal', (f, p) => { p.trailer.localVideo = '/media/../package.mp4'; }, 'tony', 'trailer.localVideo');
   expectIssue('disc file missing', (f, p) => { p.artwork.disc.src = '/media/films/tony/missing.webp'; }, 'tony', 'artwork.disc.src');
   expectIssue('asset path outside public/', (f, p) => { p.artwork.vector.src = '/media/../package.json'; }, 'tony', 'artwork.vector.src');
   expectIssue('asset path pointing at a CDN', (f, p) => { p.artwork.disc.src = 'https://cdn.example.com/disc.webp'; }, 'tony', 'artwork.disc.src');

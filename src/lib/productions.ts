@@ -85,17 +85,17 @@ export function productionPaths(): string[] {
 export function getCreditGroups(production: ProductionRecord): CreditGroup[] {
   const { labels } = SITE_CONFIG;
   const groups: CreditGroup[] = [
-    { label: labels.credits.directedBy, names: production.credits.directors },
-    { label: labels.credits.writtenBy, names: production.credits.writers },
-    { label: labels.credits.starring, names: production.credits.cast },
+    { label: labels.credits.directedBy, names: production.credits?.directors ?? [] },
+    { label: labels.credits.writtenBy, names: production.credits?.writers ?? [] },
+    { label: labels.credits.starring, names: production.credits?.cast ?? [] },
   ];
-  if (production.credits.additional) groups.push(...production.credits.additional);
-  return groups;
+  if (production.credits?.additional) groups.push(...production.credits.additional);
+  return groups.filter((group) => group.names.length > 0);
 }
 
 /** The cast list shown in the gallery panel: the first N names, in billing order. */
 export function getGalleryCast(production: ProductionRecord): string[] {
-  return production.credits.cast.slice(0, SITE_CONFIG.gallery.castLimit);
+  return (production.credits?.cast ?? []).slice(0, SITE_CONFIG.gallery.castLimit);
 }
 
 /* ------------------------------------------------------------------ */
@@ -104,7 +104,7 @@ export function getGalleryCast(production: ProductionRecord): string[] {
 
 /** The shelf's length label: runtime for films, episode count for series. */
 export function getRuntimeOrEpisodes(production: ProductionRecord): string {
-  return production.metadata.runtime ?? production.metadata.episodes ?? '';
+  return production.metadata?.runtime ?? production.metadata?.episodes ?? '';
 }
 
 /**
@@ -114,7 +114,7 @@ export function getRuntimeOrEpisodes(production: ProductionRecord): string {
  */
 export function getMetadataItems(production: ProductionRecord): MetadataItem[] {
   const { labels } = SITE_CONFIG;
-  const meta: ProductionMetadata = production.metadata;
+  const meta: ProductionMetadata = production.metadata ?? {};
   const items: MetadataItem[] = [{ label: labels.metadata.year, value: production.releaseYear }];
 
   const push = (label: string, value: string | string[] | undefined) => {
@@ -132,7 +132,7 @@ export function getMetadataItems(production: ProductionRecord): MetadataItem[] {
 
 /** Genre list as displayed text ("Comedy, Drama"). */
 export function getGenreLabel(production: ProductionRecord): string {
-  return production.metadata.genres.join(', ');
+  return production.metadata?.genres?.join(', ') ?? '';
 }
 
 /* ------------------------------------------------------------------ */
@@ -150,21 +150,21 @@ export function formatReviewStars(stars: number): string {
  * `null` marks an empty slot.
  */
 export function getAwardSlots(production: ProductionRecord): Array<AwardItem | null> {
-  const slotCount = Math.max(7, production.awards.length);
-  return Array.from({ length: slotCount }, (_, idx) => production.awards[idx] ?? null);
+  const slotCount = Math.max(7, (production.awards?.length ?? 0));
+  return Array.from({ length: slotCount }, (_, idx) => production.awards?.[idx] ?? null);
 }
 
 /** External calls to action in display order (streaming, purchase, then any additional). */
 export function getProductionLinks(production: ProductionRecord): ExternalLink[] {
   const { labels } = SITE_CONFIG;
   const links: ExternalLink[] = [];
-  if (production.links.streaming) {
-    links.push({ label: labels.links.streaming, url: production.links.streaming });
+  if (production.links?.streaming) {
+    links.push({ label: labels.links.streaming, url: production.links?.streaming });
   }
-  if (production.links.purchase) {
-    links.push({ label: labels.links.purchase, url: production.links.purchase });
+  if (production.links?.purchase) {
+    links.push({ label: labels.links.purchase, url: production.links?.purchase });
   }
-  if (production.links.additional) links.push(...production.links.additional);
+  if (production.links?.additional) links.push(...production.links?.additional);
   return links;
 }
 
@@ -174,7 +174,7 @@ export function getProductionLinks(production: ProductionRecord): ExternalLink[]
  * must then not offer a trailer control.
  */
 export function getTrailerSource(production: ProductionRecord): string | null {
-  return production.trailer.localVideo || production.trailer.youtubeId || null;
+  return production.trailer?.localVideo || production.trailer?.youtubeId || null;
 }
 
 export function hasTrailer(production: ProductionRecord): boolean {
@@ -198,7 +198,7 @@ export function buildProductionTitle(production: ProductionRecord): string {
 export function buildProductionPageMeta(production: ProductionRecord): PageMetaConfig {
   return {
     title: buildProductionTitle(production),
-    description: production.metaDescription,
-    ogImage: production.artwork.trailerPoster.src,
+    description: production.metaDescription ?? production.synopsis,
+    ogImage: production.artwork.trailerPoster?.src ?? production.artwork.disc.src,
   };
 }

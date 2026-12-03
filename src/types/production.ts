@@ -69,19 +69,19 @@ export interface ExternalLink {
 }
 
 export interface ProductionCredits {
-  directors: string[];
-  writers: string[];
+  directors?: string[];
+  writers?: string[];
   /** Full cast, in billing order. The gallery shows the first `SITE_CONFIG.gallery.castLimit`. */
-  cast: string[];
+  cast?: string[];
   /** Any further credit blocks displayed after the three above, in order. */
   additional?: CreditGroup[];
 }
 
 export interface ProductionMetadata {
   /** Genres in display order, e.g. ["Science Fiction", "Psychological Horror"]. */
-  genres: string[];
+  genres?: string[];
   /** Languages in display order. */
-  languages: string[];
+  languages?: string[];
   /** Film runtime as H:MM:SS, e.g. "1:50:00". Films only. */
   runtime?: string;
   /** Episode count, e.g. "26". Television only. */
@@ -94,9 +94,9 @@ export interface ProductionArtwork {
   /** Disc face used by the Three.js gallery and the random-production shelf. */
   disc: ImageAsset;
   /** Landscape still behind the "WATCH TRAILER" control; also the Open Graph image. */
-  trailerPoster: ImageAsset;
+  trailerPoster?: ImageAsset;
   /** Decorative vector graphic on the production page (alt "" — decorative). */
-  vector: ImageAsset;
+  vector?: ImageAsset;
 }
 
 export interface ProductionTrailer {
@@ -105,7 +105,7 @@ export interface ProductionTrailer {
   /** Optional project-owned video path, e.g. "/media/<films|tv>/<slug>/trailer.mp4". Preferred over YouTube when set. */
   localVideo?: string;
   /** Pull-quote displayed next to the trailer control. */
-  quote: string;
+  quote?: string;
 }
 
 export interface ProductionLinks {
@@ -130,14 +130,14 @@ export interface ProductionRecord {
   /** Synopsis paragraph on the production page. */
   synopsis: string;
   /** Search-engine description for the production route (hand-written, not the synopsis). */
-  metaDescription: string;
-  credits: ProductionCredits;
-  metadata: ProductionMetadata;
-  reviews: ReviewItem[];
-  awards: AwardItem[];
+  metaDescription?: string;
+  credits?: ProductionCredits;
+  metadata?: ProductionMetadata;
+  reviews?: ReviewItem[];
+  awards?: AwardItem[];
   artwork: ProductionArtwork;
-  trailer: ProductionTrailer;
-  links: ProductionLinks;
+  trailer?: ProductionTrailer;
+  links?: ProductionLinks;
 }
 
 export interface PageMetaConfig {

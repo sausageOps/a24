@@ -39,3 +39,6 @@ html{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;font-family:sans-se
   pointer-events: none;
   z-index: -1;
 }
+
+/* Empty optional gallery/detail fields must stay hidden even under component display rules. */
+[data-optional-gallery-field][hidden],.production__credits[hidden],.production__cta[hidden],.description__awards-wrap[hidden],[data-trailer-quote-text][hidden]{display:none!important}

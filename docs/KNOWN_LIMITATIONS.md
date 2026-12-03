@@ -12,7 +12,8 @@ This is a partial Phase 8 handover, not a claim of complete independence.
   followed by one to three digits; other brands use a configurable numeric start
   or the neutral fallback `0`. Some specialized runtime strings remain fixed.
 - Content validation permits a variable number of records but requires at least
-  one item in each gallery, two reviews, required credit fields, and a trailer.
+  one item in each gallery and valid identity, year, synopsis and disc artwork.
+  Reviews, awards, credits, metadata, links, poster, vector and trailer may be omitted.
   The reference regression suites still pin the original dataset; intentional
   replacement requires adapting those fixture-specific tests.
 - Core color swatches, font families/files/weights, preloads and grain/grid textures
@@ -42,3 +43,11 @@ semantics. No source map or original uncompiled implementation was found.
   single-file route delivery but increases build output size with catalog size.
   Development responses also apply route metadata before sending HTML; Vite HMR
   still operates through the transformed shell.
+
+- A production without a share description uses its synopsis; without a trailer
+  poster it uses its required disc artwork for social metadata. A posterless
+  trailer remains playable against a plain background. Optional local assets,
+  when specified, are validated just like required disc artwork.
+- For a record with no awards, the original padded award markup is retained for
+  compatibility but hidden; gallery review slots and optional credit panels are
+  updated as the visitor changes selection.

@@ -165,8 +165,8 @@ describe('dist assets', () => {
   it('ships all 72 artwork files referenced by the catalog, non-empty', () => {
     const references = PRODUCTIONS.flatMap((production) => [
       production.artwork.disc.src,
-      production.artwork.trailerPoster.src,
-      production.artwork.vector.src,
+      production.artwork.trailerPoster!.src,
+      production.artwork.vector!.src,
     ]);
     expect(references).toHaveLength(72);
     expect(new Set(references).size).toBe(72);

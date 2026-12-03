@@ -57,6 +57,7 @@ describe('site configuration consistency', () => {
   it('exposes non-empty shared navigation labels', () => {
     expect(SITE_CONFIG.nav).toEqual({
       indexLabel: 'Index',
+      ariaLabel: 'Main',
     });
     for (const label of Object.values(SITE_CONFIG.nav)) {
       expect(label.trim().length).toBeGreaterThan(0);
@@ -106,9 +107,9 @@ describe('site configuration consistency', () => {
 
   it('keeps gallery cast limits consistent with the data model', () => {
     for (const production of PRODUCTIONS) {
-      expect(production.credits.cast.length).toBeGreaterThan(0);
+      expect(production.credits!.cast!.length).toBeGreaterThan(0);
       expect(
-        Math.min(production.credits.cast.length, SITE_CONFIG.gallery.castLimit)
+        Math.min(production.credits!.cast!.length, SITE_CONFIG.gallery.castLimit)
       ).toBeLessThanOrEqual(SITE_CONFIG.gallery.castLimit);
     }
   });
@@ -122,14 +123,14 @@ describe('site configuration consistency', () => {
   });
 
   it('provides the labels and captions the production page requires', () => {
-    expect(SITE_CONFIG.labels.credits).toEqual({
+    expect(SITE_CONFIG.labels.credits!).toEqual({
       directedBy: 'DIRECTED BY',
       writtenBy: 'WRITTEN BY',
       starring: 'STARRING',
     });
     expect(SITE_CONFIG.labels.production.watchTrailer).toBe('WATCH TRAILER');
     expect(SITE_CONFIG.labels.production.shelfKicker).toBe('UP NEXT');
-    expect(SITE_CONFIG.labels.links.streaming).toBe('WATCH ONLINE');
+    expect(SITE_CONFIG.labels.links!.streaming).toBe('WATCH ONLINE');
     expect(SITE_CONFIG.notFound.shelfTitle).toBe('404 | Empty | Shelf');
     expect(SITE_CONFIG.notFound.spinAriaLabel.length).toBeGreaterThan(0);
   });

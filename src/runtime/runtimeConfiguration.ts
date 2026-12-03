@@ -6,6 +6,9 @@ export interface RuntimeConfiguration {
   preloaderCaption: string;
   homeAriaLabel: string;
   indexLabel: string;
+  navigationAriaLabel: string;
+  galleryStarsLabel: string;
+  galleryRoleDescription: string;
   shelfBackLabel: string;
   galleryHelp: string;
   galleryAriaLabel: string;
@@ -22,6 +25,9 @@ export function getRuntimeConfiguration(): RuntimeConfiguration {
     preloaderCaption: SITE_CONFIG.preloader.captionTemplate.replace(/\{brand\}/gi, () => SITE_CONFIG.brandName),
     homeAriaLabel: `${SITE_CONFIG.brandName} home`,
     indexLabel: SITE_CONFIG.nav.indexLabel,
+    navigationAriaLabel: SITE_CONFIG.nav.ariaLabel,
+    galleryStarsLabel: SITE_CONFIG.gallery.starsLabel,
+    galleryRoleDescription: SITE_CONFIG.gallery.roleDescription,
     shelfBackLabel: SITE_CONFIG.labels.production.shelfBackLabel,
     galleryHelp: SITE_CONFIG.gallery.keyboardHelp,
     galleryAriaLabel: SITE_CONFIG.gallery.ariaLabel,

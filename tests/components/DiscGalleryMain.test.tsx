@@ -33,7 +33,7 @@ describe('DiscGalleryMain — films', () => {
     const { container } = render(<DiscGalleryMain heading={SITE_CONFIG.categories[0].heading} namespace="films" items={FILMS} />);
     expect(container.querySelector('[data-film-target="title"]')).toHaveTextContent(lead.title);
     expect(container.querySelector('[data-film-target="primary-credit"]')).toHaveTextContent(
-      lead.credits.directors.join(', ')
+      lead.credits!.directors!.join(', ')
     );
     expect(container.querySelector('[data-film-target="year"]')).toHaveTextContent(
       lead.releaseYear
@@ -54,7 +54,7 @@ describe('DiscGalleryMain — films', () => {
     const { container } = render(<DiscGalleryMain heading={SITE_CONFIG.categories[0].heading} namespace="films" items={FILMS} />);
     const slots = container.querySelectorAll('[data-review-target-item]');
     expect(slots).toHaveLength(2);
-    lead.reviews.slice(0, 2).forEach((review, index) => {
+    lead.reviews!.slice(0, 2).forEach((review, index) => {
       const slot = slots[index] as HTMLElement;
       expect(within(slot).getByText(review.publication)).toBeInTheDocument();
       expect(within(slot).getByText(review.testimonial)).toBeInTheDocument();
@@ -84,7 +84,7 @@ describe('DiscGalleryMain — films', () => {
       const directors = Array.from(item.querySelectorAll('[data-film-field="directors"]')).map(
         (el) => el.textContent
       );
-      expect(directors).toEqual(film.credits.directors);
+      expect(directors).toEqual(film.credits!.directors!);
       const cast = Array.from(item.querySelectorAll('[data-film-field="starring"]')).map(
         (el) => el.textContent
       );
@@ -93,7 +93,7 @@ describe('DiscGalleryMain — films', () => {
         (el) => el.textContent
       );
       expect(stars).toEqual(
-        film.reviews.map((review) =>
+        film.reviews!.map((review) =>
           Number.isInteger(review.stars) ? String(review.stars) : review.stars.toFixed(1)
         )
       );

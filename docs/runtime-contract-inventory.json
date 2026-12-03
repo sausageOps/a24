@@ -1,6 +1,6 @@
 {
   "note": "Lexical index, not a list of required inputs. Excerpts include reads, writes and generated state.",
-  "sha256": "6f283f4c53bfd32dc5aa5323e2eaa64ed4132a53db74c8c339d1e26cfec20718",
+  "sha256": "41e2672f02bb37d47341eb2ef05f8cf30625ab5a880509624b7123893b595ddd",
   "tokens": [
     {
       "token": "data-active-film-index",
@@ -795,6 +795,12 @@
       "excerpts": [
         "et r=n[n.length-1],i=document.createElement(`span`);return i.setAttribute(`data-nav-year-mask`,``),r.parentElement.insertBefore(i,r),i.appendChild(r),r}function M(e){let t=p.get(e);return t||(t",
         "ria-hidden`,`true`),e.prepend(t)),t}function he(e){let t=e.querySelector(`[data-nav-year-mask] > .nav-dropdown__link-label`);if(t)return t;let n=Array.from(e.querySelectorAll(`.nav-dropdown__li"
+      ]
+    },
+    {
+      "token": "data-optional-gallery-field",
+      "excerpts": [
+        "ppend(document.createTextNode(t))})}function ge(e,t,n,r){let i=e.closest(`[data-optional-gallery-field]`);i&&(i.hidden=Array.isArray(n)?!n.length:!f(n));if(e instanceof HTMLAnchorElement&&/(url|link)/.t"
       ]
     },
     {
@@ -1829,6 +1835,7 @@
     "[data-menu-button]",
     "[data-menu-status]",
     "[data-nav-year-mask] > .nav-dropdown__link-label",
+    "[data-optional-gallery-field]",
     "[data-prev-tabindex]",
     "[data-production-hero]",
     "[data-reserve-lines]",
@@ -1956,6 +1963,7 @@
     "[data-menu-button]",
     "[data-menu-status]",
     "[data-nav-year-mask] > .nav-dropdown__link-label",
+    "[data-optional-gallery-field]",
     "[data-parallax=\"target\"]",
     "[data-parallax=\"trigger\"]",
     "[data-prev-tabindex]",

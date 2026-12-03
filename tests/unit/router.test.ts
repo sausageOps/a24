@@ -83,7 +83,7 @@ describe('resolveRoute', () => {
       expect(route.pathname).toBe(`/production/${production.slug}`);
       expect(route.title).toBe(`A24 — ${production.title}`);
       expect(route.description).toBe(production.metaDescription);
-      expect(route.ogImage).toBe(production.artwork.trailerPoster.src);
+      expect(route.ogImage).toBe(production.artwork.trailerPoster!.src);
     }
   });
 

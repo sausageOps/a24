@@ -57,7 +57,7 @@ export function ProductionMain({ production }: ProductionMainProps) {
                   </h1>
                 </div>
                 <div data-reveal="rule" className="divider-horizontal"></div>
-                <div data-wrap-balance="2" data-wrap-flow="" className="production__credits">
+                <div data-wrap-balance="2" data-wrap-flow="" className="production__credits" hidden={!creditGroups.length}>
                   {creditGroups.map((group, gIdx) => (
                     <Fragment key={group.label}>
                       <p
@@ -128,7 +128,7 @@ export function ProductionMain({ production }: ProductionMainProps) {
                   ))}
                 </div>
               </div>
-              <div className="production__cta">
+              <div className="production__cta" hidden={!links.length}>
                 {(['tl', 'tr', 'bl', 'br'] as const).map((pos) => (
                   <div key={pos} data-reveal="pop" className={`plus is--${pos}`}>
                     <div className="plus-stroke is--hor"></div>
@@ -159,9 +159,9 @@ export function ProductionMain({ production }: ProductionMainProps) {
           </div>
         </section>
 
-        <section data-theme-change="nav:base" className="trailer theme-dark">
+        {(trailerPoster || trailerSource) && <section data-theme-change="nav:base" className="trailer theme-dark">
           <div data-dissolve-bleed="" data-parallax="trigger" className="trailer__vh">
-            <img
+            {trailerPoster && <img
               src={trailerPoster.src}
               style={{ objectFit: 'cover', position: 'absolute', height: '130%', top: '-15%' }}
               data-parallax="target"
@@ -171,12 +171,12 @@ export function ProductionMain({ production }: ProductionMainProps) {
               className="img"
               alt={trailerPoster.alt}
               decoding="async"
-            />
+            />}
             <div className="container">
               <div data-trailer-quote="" className="trailer__content">
                 <div className="trailer-content__row">
-                  <p space-top="" space-bottom="" data-trailer-quote-text="" className="custom-element heading-l">
-                    {production.trailer.quote}
+                  <p space-top="" space-bottom="" data-trailer-quote-text="" hidden={!production.trailer?.quote} className="custom-element heading-l">
+                    {production.trailer?.quote}
                   </p>
                   <div className="divider-horizontal"></div>
                 </div>
@@ -188,7 +188,7 @@ export function ProductionMain({ production }: ProductionMainProps) {
                   {trailerSource && (
                     <a
                       data-trailer-src={trailerSource}
-                      data-trailer-still={trailerPoster.src}
+                      data-trailer-still={trailerPoster?.src}
                       data-reveal="btn"
                       data-hover=""
                       data-trailer-quote-btn=""
@@ -214,7 +214,7 @@ export function ProductionMain({ production }: ProductionMainProps) {
               </div>
             </div>
           </div>
-        </section>
+        </section>}
 
         <section id="production_desc" data-theme-change="nav:dark" className="production-description theme-base">
           <div className="container">
@@ -239,6 +239,7 @@ export function ProductionMain({ production }: ProductionMainProps) {
               <div
                 id="w-node-c2f429f7-1538-6d02-129e-f52c44ac5816-e764e596"
                 className="description__awards-wrap"
+                hidden={!production.awards?.length}
               >
                 <div data-wrap-balance="2" data-wrap-flow="" data-wrap-group="0.75em" className="description__awards">
                   {awardSlots.map((award, idx) => {
@@ -275,7 +276,7 @@ export function ProductionMain({ production }: ProductionMainProps) {
                   })}
                 </div>
               </div>
-              <div
+              {vector && <div
                 id="w-node-_05dfb8df-ebcd-d7f6-d246-4565807035ae-e764e596"
                 className="description__vector"
               >
@@ -292,7 +293,7 @@ export function ProductionMain({ production }: ProductionMainProps) {
                     decoding="async"
                   />
                 </div>
-              </div>
+              </div>}
             </div>
           </div>
         </section>

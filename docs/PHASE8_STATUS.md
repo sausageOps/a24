@@ -119,3 +119,13 @@ exercise that case, including 404 and the Vite HMR client. The typed runtime
 bridge now also configures the shelf return label, gallery position announcement,
 Index fallback, trailer accessible name and ticker/caption. The ticker remains
 restricted to an optional A and one to three digits.
+
+## Practical editability review
+
+Production identity, category, year, synopsis and disc artwork remain required.
+Credits, metadata rows, search description, reviews, awards, external links,
+trailer, poster and vector are optional; absent description and social image
+fall back to the synopsis and disc. Supplied local assets are validated. The
+typed bridge additionally controls navigation, carousel and star-rating labels.
+The normal brand theme tokens already drive swatches, font faces and textures;
+procedural rendering and incidental CSS colors remain implementation details.

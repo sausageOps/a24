@@ -64,7 +64,7 @@ export const SITE_CONFIG = {
     description: 'Page not found.',
     ogImage: '/images/a24thumb.png',
   } satisfies PageMetaConfig,
-  nav: { indexLabel: 'Index' },
+  nav: { indexLabel: 'Index', ariaLabel: 'Main' },
   /** The ticker supports an optional A and up to three digits; empty selects a safe automatic value. */
   preloader: { counterStart: '', captionTemplate: '{brand} {page}' },
   gallery: {
@@ -73,6 +73,8 @@ export const SITE_CONFIG = {
     keyboardHelp: 'Use the left and right arrow keys to browse films. Press Enter to open the film in front, or Space to flip the disc over.',
     ariaLabel: 'Film disc gallery',
     positionAnnouncement: '{title}, {index} of {count}',
+    starsLabel: '{rating} out of 5 stars',
+    roleDescription: 'carousel',
   },
   labels: {
     credits: {

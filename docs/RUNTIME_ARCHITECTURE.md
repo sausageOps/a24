@@ -193,3 +193,5 @@ See [operations](RUNTIME_OPERATIONS.md) and [DOM contract](RUNTIME_DOM_CONTRACT.
 Category fallback mapping: previous SHA-256 `e84197b094f9eb692161871ace5b08e8d7baca148f5ee933728d432d347519b1`; after SHA-256 `25a96797a90c9ae64cb16913d52bcad0ac963573da7bf5ac50dccd49d1b1aff9`. Unknown categories now fail closed instead of guessing a route from words.
 
 Runtime label hook change: before SHA-256 `25a96797a90c9ae64cb16913d52bcad0ac963573da7bf5ac50dccd49d1b1aff9`; after SHA-256 `6f283f4c53bfd32dc5aa5323e2eaa64ed4132a53db74c8c339d1e26cfec20718`. The changes only pass configured accessible names, Index fallback, shelf fallback, gallery position announcement and the preloader start to existing runtime paths.
+
+Optional gallery fields and accessibility label hooks: before SHA-256 `6f283f4c53bfd32dc5aa5323e2eaa64ed4132a53db74c8c339d1e26cfec20718`; after SHA-256 `41e2672f02bb37d47341eb2ef05f8cf30625ab5a880509624b7123893b595ddd`. Existing runtime field updates toggle empty credit panels, and use configured navigation, carousel and rating names.

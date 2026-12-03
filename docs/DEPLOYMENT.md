@@ -9,7 +9,7 @@ Phase 1. What the project needs in order to run, and how each hosting model can
 
 | Item | Value |
 | --- | --- |
-| Node.js | 18+ (developed and tested on 22.22.3) |
+| Node.js | Vite 7 requires 20.19+ or 22.12+ (developed and tested on 22.22.3) |
 | Package manager | npm, lockfile `package-lock.json` (lockfileVersion 3) |
 | Build tool | Vite 7.3.7 (`npm run build`) |
 | Output | `dist/` — single self-contained `index.html` (~2 MB, ~626 kB gzip) + `fonts/`, `images/`, `media/` (12 MB total) |

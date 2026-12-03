@@ -12,7 +12,7 @@
  *   Test B  replace a record's disc + trailer artwork with another local file
  *           → gallery, detail page, shelf and og:image use the new asset.
  *   Test C  add a clearly-labelled test record → category filtering, route
- *           handling and component consumption pick it up; the validator flags
+ *           handling and component consumption pick it up; the reference-fixture validator flags
  *           the changed catalog size; after removal the 24-record set is back.
  *   Test D  remove a required field → validate:content fails with the exact
  *           record and field (in-memory fixtures AND the real CLI).
@@ -34,7 +34,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
-import { createContentServer, loadContentModules, validateRecords, validateContent } from './validate-content.mjs';
+import { createContentServer, loadContentModules, validateRecords, validateContent, EXPECTED_COUNTS } from './validate-content.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -309,9 +309,10 @@ async function testC(baseline) {
     const shelfTv = render('/production/mo');
     record('C3 UP NEXT shelf on a television page is unaffected (12 entries, no fixture)', count(shelfTv, 'data-scroll-next-item=""') === 12 && !shelfTv.includes('<p data-scroll-next-field="slug" class="">zz-content-test-fixture</p>'));
 
-    const issues = validateRecords(PRODUCTIONS);
+    const issues = validateRecords(PRODUCTIONS, { expected: EXPECTED_COUNTS });
+    record('C4 normal validation accepts a different catalog size', validateContent({ PRODUCTIONS, SITE_CONFIG, selectors, router }).length === 0);
     const countIssues = issues.filter((i) => /expected exactly/.test(i.message));
-    record('C4 validator rejects the changed catalog size by default', issues.length === 2 && countIssues.length === 2 && countIssues.some((i) => /expected exactly 24 production records, found 25/.test(i.message)) && countIssues.some((i) => /expected exactly 12 films, found 13/.test(i.message)), issues.map((i) => i.message));
+    record('C4 reference-fixture validation rejects the changed catalog size', issues.length === 2 && countIssues.length === 2 && countIssues.some((i) => /expected exactly 24 production records, found 25/.test(i.message)) && countIssues.some((i) => /expected exactly 12 films, found 13/.test(i.message)), issues.map((i) => i.message));
     record('C4 the fixture itself has no field-level problems', issues.every((i) => !i.scope.includes('zz-content-test-fixture')));
     record('C4 validator accepts the fixture when the expected size is updated deliberately', validateRecords(PRODUCTIONS, { expected: expectedBumped }).length === 0 && validateContent({ PRODUCTIONS, SITE_CONFIG, selectors, router }, { expected: expectedBumped }).length === 0);
   });
@@ -398,7 +399,7 @@ const server = await createServer({ server: { middlewareMode: true, hmr: false }
 try {
   const html = await server.transformIndexHtml('/index.html', fs.readFileSync('index.html', 'utf8'));
   const pick = (name) => new RegExp('var ' + name + ' = "([^"]*)";').exec(html)?.[1] ?? null;
-  console.log(JSON.stringify({ films: pick('films'), television: pick('television'), unresolved: /__A24_ROUTE_/.test(html) }));
+  console.log(JSON.stringify({ films: pick('films'), television: pick('television'), unresolved: /__A24_ROUTE_/.test(html), title: /<title>([^<]*)<\\/title>/.exec(html)?.[1], favicon: /<link href="([^"]*)" rel="shortcut icon"/.exec(html)?.[1], html }));
 } finally { await server.close(); }
 `;
 
@@ -433,6 +434,24 @@ async function testE() {
   record('E3 the static shell carries only the token (no literal copy of the route)', staticShell.includes('__A24_ROUTE_TELEVISION__') && !staticShell.includes('/television'));
 }
 
+/* Identity fixture uses the actual Vite config pipeline and restores the file. */
+async function testIdentityShell() {
+  let during;
+  try {
+    const changed = ORIGINAL_CONFIG_SOURCE
+      .replace("title: 'A24 — Films'", "title: 'Test & Studio'")
+      .replace("favicon: '/images/favicon.png'", "favicon: '/images/webclip.png'");
+    if (changed === ORIGINAL_CONFIG_SOURCE) throw new Error('identity fixture did not apply');
+    fs.writeFileSync(CONFIG_FILE, changed);
+    during = probeServedShell();
+  } finally {
+    fs.writeFileSync(CONFIG_FILE, ORIGINAL_CONFIG_SOURCE);
+  }
+  record('identity: configured home title is escaped into the shell', during?.title === 'Test &amp; Studio', [JSON.stringify(during?.error)]);
+  record('identity: configured favicon is injected into the shell', during?.favicon === '/images/webclip.png');
+  record('identity: no unresolved identity tokens', !/__SITE_(DEFAULT|FAVICON|TOUCH)/.test(during?.html ?? ''));
+}
+
 /* ------------------------------------------------------------------ */
 
 async function main() {
@@ -443,6 +462,7 @@ async function main() {
   await testC(baseline);
   await testD(baseline);
   await testE();
+  await testIdentityShell();
 
   // Final restore proof: the authoritative file was never changed by the in-memory fixtures.
   const finalHash = sha(fs.readFileSync(DATA_FILE, 'utf8'));

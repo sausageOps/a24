@@ -112,7 +112,7 @@ function escapeRegExp(value: string): string {
 }
 
 function escapeAttribute(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 /**
@@ -132,10 +132,18 @@ const UNRESOLVED_ROUTE_TOKEN_RE = /__A24_ROUTE_[A-Z_]+__/;
 
 /** Replace every route token with a JSON-escaped string literal of its value. */
 function injectRouteTokens(html: string): string {
-  return ROUTE_TOKENS.reduce(
+  const withRoutes = ROUTE_TOKENS.reduce(
     (acc, [token, value]) => acc.split(token).join(JSON.stringify(value)),
     html
   );
+  const identityTokens: ReadonlyArray<readonly [string, string]> = [
+    ['__SITE_DEFAULT_TITLE__', SITE_CONFIG.filmsMeta.title],
+    ['__SITE_DEFAULT_DESCRIPTION__', SITE_CONFIG.filmsMeta.description],
+    ['__SITE_DEFAULT_IMAGE__', SITE_CONFIG.filmsMeta.ogImage],
+    ['__SITE_FAVICON__', SITE_CONFIG.favicon],
+    ['__SITE_TOUCH_ICON__', SITE_CONFIG.appleTouchIcon],
+  ];
+  return identityTokens.reduce((acc, [token, value]) => acc.split(token).join(escapeAttribute(value)), withRoutes);
 }
 
 /**
@@ -210,7 +218,8 @@ async function writeBuildArtifacts(config: ResolvedConfig): Promise<void> {
   const notFoundHtml = applyDocumentMetadata(
     indexHtml,
     SITE_CONFIG.notFoundMeta.title,
-    SITE_CONFIG.notFoundMeta.description
+    SITE_CONFIG.notFoundMeta.description,
+    SITE_CONFIG.notFoundMeta.ogImage
   ).replace('<head>', '<head>\n    <meta name="a24-route-status" content="404" />');
 
   await Promise.all([
@@ -257,7 +266,8 @@ export function routeStatusPlugin(): Plugin {
         const shell = applyDocumentMetadata(
           html,
           SITE_CONFIG.notFoundMeta.title,
-          SITE_CONFIG.notFoundMeta.description
+          SITE_CONFIG.notFoundMeta.description,
+          SITE_CONFIG.notFoundMeta.ogImage
         );
         return server.transformIndexHtml('/index.html', shell);
       };

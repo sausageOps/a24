@@ -216,7 +216,8 @@ async function main() {
   const dupe = clone(); dupe.push({ ...JSON.parse(JSON.stringify(dupe[tonyIdx])) });
   const dupeIssues = validateRecords(dupe);
   record('validator: duplicate slug/id reported for the cloned record', dupeIssues.some((i) => i.scope.includes('"tony"') && i.field === 'slug' && /duplicate slug/.test(i.message)) && dupeIssues.some((i) => i.field === 'id' && /duplicate id/.test(i.message)));
-  record('validator: 25 records / 13 films reported as count problems', dupeIssues.filter((i) => /expected exactly/.test(i.message)).length === 2);
+  record('validator: 25 records / 13 films reported as count problems', validateRecords(dupe, { expected: EXPECTED_COUNTS }).filter((i) => /expected exactly/.test(i.message)).length === 2);
+  record('validator: default validation does not impose fixture counts', dupeIssues.every((i) => !/expected exactly/.test(i.message)));
   record('validator: 25 records accepted when the expected size is updated', validateRecords(dupe, { expected: { total: 25, films: 13, television: 12 } }).filter((i) => /expected exactly/.test(i.message)).length === 0);
   const unknownField = clone(); unknownField[tonyIdx].gallery = {};
   record('validator: unknown/legacy field reported', validateRecords(unknownField).some((i) => i.scope.includes('"tony"') && i.field === 'record' && /gallery/.test(i.message)));

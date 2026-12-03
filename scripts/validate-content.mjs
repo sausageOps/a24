@@ -10,7 +10,7 @@
  * Loads the real modules through Vite's SSR loader (exactly what the React tree
  * imports) and checks three layers:
  *
- *   Record integrity   24 records / 12 films / 12 television, unique ids and
+ *   Record integrity   optional reference counts, unique ids and
  *                      slugs, valid categories, every required field present.
  *   Content integrity  year/runtime/episode formats, typed arrays, star ratings,
  *                      review and award structures, https external links,
@@ -34,10 +34,8 @@ const ROOT = path.resolve(__dirname, '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
 
 /**
- * The accepted catalog size. Phase 2 ships 24 productions (12 + 12). If you
- * deliberately add or remove a production, update these numbers (or pass
- * --expect-total/--expect-films/--expect-television) — the check exists so an
- * accidental extra or missing record is caught, not to block intentional edits.
+ * Historical reference-fixture counts. Enforce explicitly with
+ * --reference-fixture or --expect-total/--expect-films/--expect-television.
  */
 export const EXPECTED_COUNTS = { total: 24, films: 12, television: 12 };
 
@@ -312,7 +310,7 @@ function validateRecord(record, index, issues) {
 }
 
 /** Validate the catalog itself (no filesystem, no router) — reusable by the edit tests. */
-export function validateRecords(productions, { expected = EXPECTED_COUNTS } = {}) {
+export function validateRecords(productions, { expected = null } = {}) {
   const issues = new Issues();
   if (!Array.isArray(productions)) {
     issues.add(null, 'productions', 'PRODUCTIONS must be an array');
@@ -336,17 +334,17 @@ export function validateRecords(productions, { expected = EXPECTED_COUNTS } = {}
 
   const films = productions.filter((p) => p?.category === 'Film').length;
   const television = productions.filter((p) => p?.category === 'Television').length;
-  if (productions.length !== expected.total) {
+  if (expected && productions.length !== expected.total) {
     issues.add(null, 'productions', `expected exactly ${expected.total} production records, found ${productions.length}`);
   }
-  if (films !== expected.films) issues.add(null, 'productions', `expected exactly ${expected.films} films, found ${films}`);
-  if (television !== expected.television) issues.add(null, 'productions', `expected exactly ${expected.television} television records, found ${television}`);
+  if (expected && films !== expected.films) issues.add(null, 'productions', `expected exactly ${expected.films} films, found ${films}`);
+  if (expected && television !== expected.television) issues.add(null, 'productions', `expected exactly ${expected.television} television records, found ${television}`);
 
   return issues.items;
 }
 
 /** Validate the whole wiring: records + helpers + routes + static shell. */
-export function validateContent(modules, { expected = EXPECTED_COUNTS } = {}) {
+export function validateContent(modules, { expected = null } = {}) {
   const { PRODUCTIONS, SITE_CONFIG, selectors, router } = modules;
   const issues = new Issues();
   issues.items.push(...validateRecords(PRODUCTIONS, { expected }));
@@ -381,15 +379,15 @@ export function validateContent(modules, { expected = EXPECTED_COUNTS } = {}) {
     if (router.resolveRoute(`${routePath}/`).production !== record) issues.add(record, 'slug', `route ${routePath}/ (trailing slash) does not resolve to this record`);
   }
   const routePaths = router.ROUTE_PATHS;
-  if (routePaths.length !== expected.total + 2) {
-    issues.add(null, 'siteConfig', `expected ${expected.total + 2} routes (2 galleries + ${expected.total} productions), ROUTE_PATHS has ${routePaths.length}`);
+  if (routePaths.length !== PRODUCTIONS.length + 2) {
+    issues.add(null, 'siteConfig', `expected ${PRODUCTIONS.length + 2} routes (2 galleries + ${PRODUCTIONS.length} productions), ROUTE_PATHS has ${routePaths.length}`);
   }
   if (new Set(routePaths).size !== routePaths.length) issues.add(null, 'siteConfig', 'ROUTE_PATHS contains duplicate routes');
-  for (const galleryPath of ['/', '/television']) {
+  for (const galleryPath of [SITE_CONFIG.routes.films, SITE_CONFIG.routes.television]) {
     const kind = router.resolveRoute(galleryPath).kind;
     if (kind === 'not-found') issues.add(null, 'siteConfig', `gallery route ${galleryPath} does not resolve`);
   }
-  if (router.resolveRoute('/production/definitely-not-a-production').kind !== 'not-found') {
+  if (router.resolveRoute(`${SITE_CONFIG.routes.production}/definitely-not-a-production`).kind !== 'not-found') {
     issues.add(null, 'siteConfig', 'unknown production slug must resolve to not-found');
   }
   // Gallery pages need a lead record (the hero panel renders items[0]).
@@ -406,6 +404,9 @@ export function validateContent(modules, { expected = EXPECTED_COUNTS } = {}) {
     if (meta?.ogImage && !fs.existsSync(path.join(PUBLIC_DIR, meta.ogImage.replace(/^\//, '')))) {
       issues.add(null, `siteConfig.${key}.ogImage`, `file does not exist: public${meta.ogImage}`);
     }
+  }
+  for (const [key, src] of Object.entries({ favicon: SITE_CONFIG.favicon, appleTouchIcon: SITE_CONFIG.appleTouchIcon, ...(SITE_CONFIG.logoSrc ? { logoSrc: SITE_CONFIG.logoSrc } : {}) })) {
+    checkLocalAsset(issues, null, `siteConfig.${key}`, { src, alt: '' }, { requireAlt: false });
   }
   if (!HTTPS_URL_RE.test(String(SITE_CONFIG.credit?.href))) issues.add(null, 'siteConfig.credit.href', 'must be an absolute https:// URL');
   for (const [key, label] of Object.entries({ routes: 'routes', labels: 'labels' })) {
@@ -433,11 +434,9 @@ export function validateContent(modules, { expected = EXPECTED_COUNTS } = {}) {
     issues.add(null, 'index.html', 'is missing');
   } else {
     const html = fs.readFileSync(indexPath, 'utf8');
-    const title = /<title>([^<]*)<\/title>/.exec(html)?.[1];
-    // Attribute order in the shell is content-first; match the tag, then its content attribute.
-    const description = /<meta\b(?=[^>]*\bname="description")[^>]*\bcontent="([^"]*)"[^>]*>/.exec(html)?.[1];
-    if (title !== SITE_CONFIG.filmsMeta.title) issues.add(null, 'index.html <title>', `static shell title "${title}" differs from SITE_CONFIG.filmsMeta.title "${SITE_CONFIG.filmsMeta.title}"`);
-    if (description !== SITE_CONFIG.filmsMeta.description) issues.add(null, 'index.html description', 'static shell meta description differs from SITE_CONFIG.filmsMeta.description');
+    for (const token of ['__SITE_DEFAULT_TITLE__', '__SITE_DEFAULT_DESCRIPTION__', '__SITE_DEFAULT_IMAGE__', '__SITE_FAVICON__', '__SITE_TOUCH_ICON__']) {
+      if (!html.includes(token)) issues.add(null, 'index.html', `missing identity token ${token}`);
+    }
 
     // The inline preload script cannot import SITE_CONFIG, so it carries route tokens that
     // vite.routePlugin.ts replaces with SITE_CONFIG.routes at serve/build time. The literal
@@ -475,7 +474,8 @@ export function validateContent(modules, { expected = EXPECTED_COUNTS } = {}) {
 /* ------------------------------------------------------------------ */
 
 function parseExpected(argv) {
-  const expected = { ...EXPECTED_COUNTS };
+  const expected = argv.includes('--reference-fixture') || argv.some((arg) => arg.startsWith('--expect-')) ? { ...EXPECTED_COUNTS } : null;
+  if (!expected) return null;
   const get = (name) => {
     const idx = argv.indexOf(name);
     return idx === -1 ? null : Number(argv[idx + 1]);
@@ -490,7 +490,7 @@ function parseExpected(argv) {
 function printReport(issues, modules, expected) {
   const { PRODUCTIONS, selectors } = modules;
   console.log('CONTENT VALIDATION');
-  console.log(`  records: ${PRODUCTIONS.length} (films ${selectors.FILMS.length}, television ${selectors.TELEVISION.length}) — expected ${expected.total} / ${expected.films} / ${expected.television}`);
+  console.log(`  records: ${PRODUCTIONS.length} (films ${selectors.FILMS.length}, television ${selectors.TELEVISION.length})${expected ? ` — reference expected ${expected.total} / ${expected.films} / ${expected.television}` : ''}`);
   const assetRefs = PRODUCTIONS.reduce((n, p) => n + (p.artwork ? 3 : 0) + (p.trailer?.localVideo ? 1 : 0), 0);
   console.log(`  local asset references checked: ${assetRefs} + ${modules.router.ROUTE_PATHS.length} routes`);
   if (issues.length === 0) {

@@ -9,6 +9,10 @@ import type { PageMetaConfig } from '../types/production';
  */
 export const SITE_CONFIG = {
   brandName: 'A24',
+  // Set logoSrc to a local image path to replace the inline reference logo.
+  logoSrc: '' as string,
+  favicon: '/images/favicon.png',
+  appleTouchIcon: '/images/webclip.png',
   routes: {
     films: '/',
     television: '/television',

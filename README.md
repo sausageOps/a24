@@ -92,6 +92,10 @@ docs/                      content editing/architecture/audit, routing, deployme
 
 ## Content editing
 
+For identity and asset replacement see [asset management](docs/ASSET_MANAGEMENT.md);
+for the remaining rebranding and category constraints see [known limitations](docs/KNOWN_LIMITATIONS.md).
+
+
 All production content lives in **one** typed file, `src/data/productions.ts`
 (12 films + 12 television). The same record drives its gallery entry, the Index
 dropdown, the production page, the UP NEXT shelf, the document title and the

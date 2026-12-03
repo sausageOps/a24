@@ -47,6 +47,22 @@ describe('Navbar', () => {
     expect(container.querySelector('nav')).toHaveAttribute('data-menu-status', 'closed');
   });
 
+  it('uses configured identity and optional local logo', () => {
+    const oldBrand = SITE_CONFIG.brandName;
+    const oldLogo = SITE_CONFIG.logoSrc;
+    try {
+      SITE_CONFIG.brandName = 'Example Studio';
+      SITE_CONFIG.logoSrc = '/images/webclip.png';
+      const { container } = render(<Navbar routeKind="films" />);
+      const logo = screen.getByRole('link', { name: 'Example Studio home' });
+      expect(logo.querySelector('img')).toHaveAttribute('src', '/images/webclip.png');
+      expect(container.querySelector('.nav-logo svg')).toBeNull();
+    } finally {
+      SITE_CONFIG.brandName = oldBrand;
+      SITE_CONFIG.logoSrc = oldLogo;
+    }
+  });
+
   it.each([
     ['films', 'Films'],
     ['television', 'Television'],

@@ -22,20 +22,24 @@ export function Navbar({ routeKind }: NavbarProps) {
               <li id="">
                 <a
                   href={SITE_CONFIG.routes.films}
-                  aria-label="A24 home"
+                  aria-label={`${SITE_CONFIG.brandName} home`}
                   aria-current={isFilms ? 'page' : undefined}
                   className={`nav-logo w-inline-block${isFilms ? ' w--current' : ''}`}
                 >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="100%"
-                    viewBox="0 0 30 12"
-                    fill="none"
-                    className="a24-logo"
-                  >
-                    <path d={SITE_CONFIG.svg.a24Path1} fill="currentColor" />
-                    <path d={SITE_CONFIG.svg.a24Path2} fill="currentColor" />
-                  </svg>
+                  {SITE_CONFIG.logoSrc ? (
+                    <img src={SITE_CONFIG.logoSrc} alt="" className="a24-logo" />
+                  ) : (
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="100%"
+                      viewBox="0 0 30 12"
+                      fill="none"
+                      className="a24-logo"
+                    >
+                      <path d={SITE_CONFIG.svg.a24Path1} fill="currentColor" />
+                      <path d={SITE_CONFIG.svg.a24Path2} fill="currentColor" />
+                    </svg>
+                  )}
                 </a>
               </li>
               <li>

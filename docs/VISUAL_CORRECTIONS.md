@@ -159,8 +159,9 @@ parity" claim is made.
 | `npm run test:visual` | **9 / 9 passed**; all nine baseline files unchanged |
 | `npm run build` | Pass — `dist/index.html` + `404.html`, `routes.json`, `_redirects` |
 | `node scripts/parity-diff.mjs` | **9 / 9 within tolerance, 9 / 9 with 0 differing pixels** |
+| GitHub Actions (PR #6) | **Pass** — typecheck/validation/unit/component/build/HTTP, visual regression, browser shards 1–6, and the required-checks gate |
 
-GitHub Actions status is recorded in the pull request for this branch.
+The CI run is linked from the pull request for this branch.
 
 ## Files changed
 

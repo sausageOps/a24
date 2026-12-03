@@ -8,9 +8,10 @@
  *   • A listed finding that no longer occurs ALSO fails the test, so the list
  *     can only shrink and can never hide a fixed-then-regressed problem.
  *   • Nothing is disabled or excluded from the scan.
- * KNOWN_FINDINGS documents real defects of the accepted implementation that
- * this testing phase is not allowed to change (protected markup/runtime).
- * They are reported in docs/TESTING_AUDIT.md; each needs a product decision.
+ * KNOWN_FINDINGS is now empty: the defects Phase 4 recorded here (credit name
+ * mismatch, 404 logo name, transient SplitText `aria-label`) were fixed in
+ * Phase 7 and converted into positive regression tests. The ratchet stays in
+ * place so a new or returning violation still fails the suite.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -37,25 +38,16 @@ export interface Finding {
 
 /** rule id → why it is accepted for now. Keyed by scan state. */
 export const KNOWN_FINDINGS: Record<ScanState, Record<string, string>> = {
-  // The galleries are scanned once their text has finished animating in. While
-  // it animates (about 1.5 s after the intro and on every film change) the
-  // runtime's text splitter puts `aria-label` on <p> elements, which axe
-  // reports as `aria-prohibited-attr`. That state is transient, so it cannot
-  // be pinned by a scan whose timing varies between machines; it is pinned by
-  // the "KNOWN GAP (WCAG 4.1.2, transient)" test in accessibility.spec.ts.
+  // The galleries are scanned once their text has finished animating in.
+  // SplitText now uses `aria: "none"`, so no transient `aria-label` appears
+  // on paragraph elements; the dedicated regression test records the whole
+  // animation to prove it.
   films: {},
   television: {},
-  production: {
-    'label-content-name-mismatch':
-      'WCAG 2.5.3. The next-production shelf link (.scroll-to__credit) gets an aria-label from ' +
-      'the protected runtime that does not contain its visible text. Needs a runtime change.',
-  },
-  'not-found': {
-    'link-name':
-      'WCAG 2.4.4 / 4.1.2. The A24 logo link has no accessible name on the 404 page: the runtime ' +
-      'adds aria-label="A24 home" only where the Index dropdown exists, and Navbar.tsx renders ' +
-      'none. Fix: a static aria-label on the logo link in Navbar.tsx.',
-  },
+  // The credit link now takes its accessible name from its visible lines.
+  production: {},
+  // The logo has a static aria-label in Navbar.tsx on every route.
+  'not-found': {},
   'films-dropdown-open': {},
   'production-trailer-open': {},
 };

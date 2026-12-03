@@ -22,6 +22,7 @@ export function Navbar({ routeKind }: NavbarProps) {
               <li id="">
                 <a
                   href={SITE_CONFIG.routes.films}
+                  aria-label="A24 home"
                   aria-current={isFilms ? 'page' : undefined}
                   className={`nav-logo w-inline-block${isFilms ? ' w--current' : ''}`}
                 >

@@ -189,6 +189,12 @@ test.describe('reduced motion', () => {
     await expect(lightbox).toHaveAttribute('aria-modal', 'true');
     await expect(page.locator('[role="dialog"]')).toHaveCount(1);
     await expect(page.locator('[data-trailer-close]')).toBeVisible();
+    // The lightbox must be focusable at the moment the runtime calls focus():
+    // reduced motion used to leave `visibility` in a one-frame transition, so
+    // the call landed on <body> even though the dialog was visibly open.
+    await expect
+      .poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-trailer-lightbox]')))
+      .toBe(true);
 
     await page.keyboard.press('Escape');
     await expect(lightbox).toHaveAttribute('data-trailer-status', 'closed');

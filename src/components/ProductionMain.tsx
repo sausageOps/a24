@@ -297,7 +297,13 @@ export function ProductionMain({ production }: ProductionMainProps) {
           </div>
         </section>
 
-        <section data-scroll-next="" data-theme-change="nav:dark" className="scroll-to theme-base">
+        <section
+          data-scroll-next=""
+          data-scroll-next-kicker-film="Next film"
+          data-scroll-next-kicker-television="Next show"
+          data-theme-change="nav:dark"
+          className="scroll-to theme-base"
+        >
           <div className="scroll-to__vh">
             <div className="container">
               <div className="scroll-to__content">
@@ -354,7 +360,6 @@ export function ProductionMain({ production }: ProductionMainProps) {
             </div>
             <a
               target="_blank"
-              aria-label={SITE_CONFIG.credit.ariaLabel}
               data-scroll-next-credit=""
               rel="noopener noreferrer"
               href={SITE_CONFIG.credit.href}
@@ -363,7 +368,7 @@ export function ProductionMain({ production }: ProductionMainProps) {
               <div className="scroll-to__credit-text">
                 <p data-reveal="credit" className="subheading-xs scroll-to__credit-line">
                   {SITE_CONFIG.credit.line1}
-                </p>
+                </p>{' '}
                 <p data-reveal="credit" className="subheading-xs scroll-to__credit-line">
                   {SITE_CONFIG.credit.line2}
                 </p>

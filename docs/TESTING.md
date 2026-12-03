@@ -3,6 +3,11 @@
 How the test suite is organised, how to run it, and how to add to it.
 The audit that motivated this layout is in [TESTING_AUDIT.md](TESTING_AUDIT.md);
 screenshot baselines are covered in [VISUAL_REGRESSION.md](VISUAL_REGRESSION.md).
+Phase 7 repair and baseline records:
+[ACCESSIBILITY_AUDIT.md](ACCESSIBILITY_AUDIT.md),
+[PERFORMANCE_AUDIT.md](PERFORMANCE_AUDIT.md),
+[RUNTIME_RELIABILITY.md](RUNTIME_RELIABILITY.md), and the consolidated
+[PHASE7_AUDIT.md](PHASE7_AUDIT.md).
 
 ## Quick reference
 
@@ -41,6 +46,25 @@ Commands ending in `:nobuild` (`test:build:nobuild`, `test:security:nobuild`,
 `test:servers:nobuild`) skip the build and test whatever is in `dist/`. Use
 them only straight after a build of the same source.
 
+## Verified Phase 7 baseline
+
+Executed on 2026-12-03 against the production build on `127.0.0.1:4174`:
+
+| Suite | Result |
+| --- | --- |
+| `npm run test:fast` | exit 0 — typechecks, validation, unit **58**, component **157**, assets, SSR **30**, content **112**, content-edit **91**, runtime contracts, build, build output **19**, routes **226**, HTTP security **100** |
+| `npm run test:servers:nobuild` | **5/5** suites |
+| Functional browser (`chromium-desktop`) | **148 passed, 1 skipped, 0 failed** of 149 (the skip is the `@network` real-YouTube test; the sandbox cannot reach YouTube) |
+| Visual (`npm run test:visual`) | **9/9** |
+| Accessibility scans | **0 violations** in all 6 states; all former known-gap tests now assert the corrected behaviour |
+
+The browser suite is split into sequential groups in the sandbox because a
+single invocation exceeds the 30-minute command limit. Every spec was run.
+One repeated-navigation test timed out under two-worker software-WebGL load;
+it passed alone and its complete group then passed **27/27** with
+`--workers=1`, so it is recorded as a resource-sensitive test rather than
+hidden.
+
 ## The layers and what each one is for
 
 ```
@@ -66,7 +90,7 @@ scripts/                pre-existing Node suites (content, routes, SSR, assets, 
 | E2E | Production build in Chromium | Real interaction: gallery input, Barba navigation, history, trailer lightbox, 404 shelf, dropdown | Visual appearance; other browser engines |
 | Responsive | Same, at 10 viewports | Horizontal overflow, clipped or off-screen content and controls, canvas sizing, live resize | Pixel-level appearance |
 | Reduced motion | Same, with the preference emulated | The preference being ignored; content left hidden when animation is skipped | Subjective smoothness |
-| Accessibility | Same, axe-core + scripted keyboard | WCAG A/AA rule violations, focus order, focus visibility, dialog focus management, live region | Screen-reader experience; needs manual review |
+| Accessibility | Same, axe-core + scripted keyboard | WCAG A/AA rule violations, focus order, focus visibility, dialog focus management, live region | Screen-reader experience; needs manual review. Phase 7: 6 states, 0 violations; see [ACCESSIBILITY_AUDIT.md](ACCESSIBILITY_AUDIT.md) |
 | Visual | Same, screenshots | Unintended visual change to the covered states | See [VISUAL_REGRESSION.md](VISUAL_REGRESSION.md) for exact coverage and limits |
 
 ## Running the browser tests
@@ -179,9 +203,9 @@ test('…', async ({ page, catalog, runtimeErrors }) => {
 - **After an in-app navigation call `waitForSingleContainer`.** Two Barba
   containers exist during a transition by design.
 - **Assert state, never sleep.** Use web-first assertions and `expect.poll`.
-  The only fixed waits in the suite (two in `home.spec.ts`, one in
-  `trailer-lightbox.spec.ts`) precede an assertion that something did *not*
-  happen; never add one to wait for something that should happen.
+  The only fixed waits in the suite (two in `home.spec.ts`) precede an
+  assertion that something did *not* happen; never add one to wait for
+  something that should happen.
 - **Select by the runtime's own hooks** (`data-*` attributes, roles, labels) —
   they are the contract documented in `docs/RUNTIME_DOM_CONTRACT.md`.
 - **Do not scan whole HTML documents with regular expressions.** The shell

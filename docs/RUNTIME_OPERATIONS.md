@@ -11,10 +11,14 @@ animation loop, Lenis instance or Barba router in React.
   There is no extra init call needed on navigation.
 * Integration changes belong in `bootstrapEngine.ts`; optional diagnostics in
   `runtimeDiagnostics.ts`. No new adapter is needed for the existing interface.
-* Keep the core file in place and byte-identical. Check with
+* Keep the core file in place and byte-identical except for the reviewed
+  Phase 7 SplitText accessibility and failed-YouTube-script retry changes.
+  Check with
   `sha256sum src/runtime/experienceCore.js` and
   `git diff ea1bbdc -- src/runtime/experienceCore.js`. Expected hash is in
-  RUNTIME_ARCHITECTURE. Do not format, split or run a fixer against the file.
+  RUNTIME_ARCHITECTURE. Do not format, split, run a fixer against the file, or
+  add further runtime changes without a new audited defect and regression
+  test.
 * For analysis only, make a readable copy outside tracked source (e.g. use the
   locally installed esbuild transform with minify false). Never copy it back.
   `node scripts/runtime-contract-inventory.mjs --write` regenerates the lexical
@@ -142,3 +146,12 @@ route-test attempt correctly required a build; it passed after building.
 The existing port-3000 preview responded HTTP 200; no new preview was started.
 No browser/visual acceptance pass was performed; the checklist above remains open.
 Runtime SHA-256 equals `git show ea1bbdc:src/runtime/experienceCore.js` exactly.
+
+## Phase 7 runtime delta
+
+The seven Phase 4 product defects were repaired. The only changes to the
+protected core are the two SplitText `aria: "none"` options and removal of the
+failed YouTube script element, documented in RUNTIME_ARCHITECTURE and
+PHASE7_AUDIT.md; its new SHA-256 is
+`d541e2d6f3d2b8107c49b8111ee703c95f15c0c71042fc594c4610cedc74b3b0`.
+The runtime hash/inventory test and all lifecycle invariants still pass.

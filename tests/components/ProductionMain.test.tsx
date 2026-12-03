@@ -117,6 +117,13 @@ describe.each(PRODUCTIONS.map((p) => [p.slug, p] as const))('ProductionMain — 
       'aria-label',
       labels.production.shelfLinkAriaLabel
     );
+    // The runtime reads the category-specific kicker from the original
+    // markup; without it the generated accessible name starts with ": ".
+    expect(shelf).toHaveAttribute('data-scroll-next-kicker-film', 'Next film');
+    expect(shelf).toHaveAttribute('data-scroll-next-kicker-television', 'Next show');
+    // The visible credit lines provide the accessible name; a synthetic
+    // aria-label here was the WCAG 2.5.3 mismatch.
+    expect(shelf.querySelector('[data-scroll-next-credit]')).not.toHaveAttribute('aria-label');
 
     const roster = getCategoryRoster(p);
     expect(roster).toHaveLength(12);

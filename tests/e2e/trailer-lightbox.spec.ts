@@ -211,31 +211,25 @@ test.describe('trailer lightbox — deterministic (offline path)', () => {
     expect(runtimeErrors.pageErrors).toEqual([]);
   });
 
-  test('KNOWN GAP: the offline notice is shown on the first open only', async ({ page }) => {
-    // Documented in docs/TESTING_AUDIT.md. When YouTube cannot be reached the
-    // first open explains why ("EXTERNAL STREAM UNAVAILABLE OFFLINE"). A second
-    // open in the same page load shows an empty player instead, because the
-    // runtime waits for a YouTube script that already failed to load. This
-    // test pins the behaviour so that a fix (or a change) is noticed; when the
-    // runtime is fixed, replace the last block with `toHaveCount(1)`.
+  test('the offline notice and state are correct on every open', async ({ page, runtimeErrors }) => {
     const notice = page.locator('.trailer-lightbox__offline-notice');
     const lightbox = page.locator('[data-trailer-lightbox]');
     const playPause = page.locator('[data-trailer-control="playpause"]');
 
-    await openLightbox(page);
-    await expect(notice).toHaveCount(1);
-    await expect(notice).toContainText('EXTERNAL STREAM UNAVAILABLE OFFLINE');
-    await expect(playPause).toHaveText('OFFLINE');
-    await page.keyboard.press('Escape');
-    await expect(lightbox).toHaveAttribute('data-trailer-status', 'closed');
-    await expect(notice).toHaveCount(0);
-
-    await openLightbox(page);
-    await expect(page.locator('[data-trailer-frame] iframe')).toHaveCount(1);
-    // Negative assertion: give the notice the time it needed the first time.
-    await page.waitForTimeout(5_000);
-    await expect(notice).toHaveCount(0);
-    await expect(playPause).not.toHaveText('OFFLINE');
+    for (let cycle = 0; cycle < 3; cycle += 1) {
+      await openLightbox(page);
+      await expect(notice, `open #${cycle + 1}`).toHaveCount(1);
+      await expect(notice).toContainText('EXTERNAL STREAM UNAVAILABLE OFFLINE');
+      await expect(notice).toContainText(YOUTUBE_ID);
+      await expect(playPause).toHaveText('OFFLINE');
+      // The failed embed is removed when the offline notice replaces it.
+      await expect(page.locator('[data-trailer-frame] iframe')).toHaveCount(0);
+      await expect(page.locator('[role="dialog"]')).toHaveCount(1);
+      await page.keyboard.press('Escape');
+      await expect(lightbox).toHaveAttribute('data-trailer-status', 'closed');
+      await expect(notice).toHaveCount(0);
+    }
+    expect(runtimeErrors.pageErrors).toEqual([]);
   });
 });
 

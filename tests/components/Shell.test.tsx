@@ -33,6 +33,9 @@ describe('Navbar', () => {
       'href',
       SITE_CONFIG.routes.films
     );
+    // The logo has a static accessible name on every route, including the 404
+    // page where the runtime's Index-dropdown enhancement is not present.
+    expect(container.querySelector('a.nav-logo')).toHaveAttribute('aria-label', 'A24 home');
     expect(screen.getByRole('link', { name: SITE_CONFIG.nav.filmsLabel })).toHaveAttribute(
       'href',
       '/'
@@ -104,6 +107,7 @@ describe('Navbar', () => {
     expect(container.querySelector('[data-dropdown-toggle]')).toBeNull();
     expect(container.querySelector('.nav-dropdown')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByRole('link', { name: 'A24 home' })).toHaveAttribute('href', '/');
     // Primary navigation stays available so the visitor can leave the 404 page.
     expect(screen.getByRole('link', { name: 'Films' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Television' })).toBeInTheDocument();

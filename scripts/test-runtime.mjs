@@ -11,7 +11,7 @@ import { parseHTML } from 'linkedom';
 import { inventory, inventoryPath } from './runtime-contract-inventory.mjs';
 
 const core = readFileSync('src/runtime/experienceCore.js', 'utf8');
-assert.equal(createHash('sha256').update(core).digest('hex'), 'c1b3d7b94b508bb05a0d5793b6e8e04dbec80abcaefb95b4d6340a0907009249');
+assert.equal(createHash('sha256').update(core).digest('hex'), 'd541e2d6f3d2b8107c49b8111ee703c95f15c0c71042fc594c4610cedc74b3b0');
 assert.deepEqual(JSON.parse(readFileSync(inventoryPath, 'utf8')), inventory());
 // Static forensic invariants, not execution of compiled animation lifecycle.
 for (const fragment of ['siteOldPageCleanups', 'barba.hooks.beforeEnter', 'barba.hooks.afterLeave', 'barba.hooks.afterEnter', 'preventRunning:!0', '__experienceStarted']) {
@@ -81,7 +81,7 @@ const result = await build({
       const path = args.path;
       if (path === 'gsap') return { contents: 'export const gsap={registerPlugin(){record("plugins")}};' };
       if (path === '@barba/core') return { contents: 'export default {hooks:{afterEnter(fn){captureHook("afterEnter",fn)}}};' };
-      if (path.includes('localRouteResponder')) return { contents: 'export function installLocalRouteResponder(){record("responder")}' };
+      if (path.includes('localRouteResponder')) return { contents: 'export function installLocalRouteResponder(){record("responder")} export function installUnknownRouteFallback(){record("unknown-route-fallback")}' };
       if (path.includes('/router')) return { contents: 'export function resolveRoute(path){return path} export function syncDocumentMetadata(route){record("metadata:"+route)}' };
       if (path.includes('experienceCore')) return { contents: 'export function startExperienceCore(){record("core"); if(!window.THREE || !window.threeReady)throw Error("globals missing")}' };
       if (path.includes('runtimeDiagnostics')) return { contents: 'export function inspectRuntimeContract(){throw Error("production diagnostics executed")}' };
@@ -93,7 +93,10 @@ const result = await build({
 const attributes = {}, listeners = {};
 const context = { module: { exports: {} }, record: e => events.push(e), captureHook: (name, fn) => (hooks[name] ||= []).push(fn),
   window: { location: { pathname: '/television' }, addEventListener: (name, fn) => { (listeners[name] ||= []).push(fn); } },
-  document: { body: { setAttribute: (key, value) => { attributes[key] = value; } } },
+  document: {
+    body: { setAttribute: (key, value) => { attributes[key] = value; } },
+    documentElement: { toggleAttribute: (key, force) => { attributes[key] = Boolean(force); } },
+  },
 };
 vm.runInNewContext(result.outputFiles[0].text, context);
 const browserWindow = context.window;
@@ -103,7 +106,7 @@ assert.deepEqual(events, [], 'SSR call must not latch initialization');
 context.window = browserWindow;
 context.module.exports.bootstrapExperience();
 context.module.exports.bootstrapExperience();
-assert.deepEqual(events, ['responder', 'plugins', 'core']);
+assert.deepEqual(events, ['responder', 'unknown-route-fallback', 'plugins', 'core']);
 assert.equal(attributes['data-barba'], 'wrapper');
 assert.equal(hooks.afterEnter.length, 1);
 assert.equal(listeners.popstate.length, 1);

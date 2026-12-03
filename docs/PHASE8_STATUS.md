@@ -49,3 +49,10 @@ Continuation verification: `npm test` passed (including 58 unit, 159 component,
 --project=chromium-desktop tests/e2e/not-found.spec.ts` passed 9/9. These do not
 constitute a full browser run or a third-category acceptance test. The earlier
 clean-clone result applies to the previous PR head, not this continuation.
+
+A fresh GitHub clone of continuation commit `bd9267d` passed `npm ci`,
+`npm run typecheck`, `npm run validate:content` and `npm test` (including the
+production build). On that clone, dev on port 3001 and Vite preview on 4173
+returned 200 for `/`, `/production/tony` and `/images/favicon.png`, and 404 for
+an unknown page and missing image. The sandbox's override dev port required an
+explicit allowed host. Full E2E and visual tests were not run in the clone.

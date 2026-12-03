@@ -40,8 +40,10 @@
       (function () {
         var films = __A24_ROUTE_FILMS__;
         var television = __A24_ROUTE_TELEVISION__;
+        var additionalGalleries = __SITE_EXTRA_GALLERIES__;
         var path = location.pathname;
-        if (path !== films && path !== television && path !== television + '/') return;
+        var isAdditional = additionalGalleries.some(function (route) { return path === route || path === route + '/'; });
+        if (path !== films && path !== television && path !== television + '/' && !isAdditional) return;
         if (matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         document.documentElement.setAttribute('data-preload', '');
 

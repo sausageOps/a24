@@ -56,3 +56,24 @@ production build). On that clone, dev on port 3001 and Vite preview on 4173
 returned 200 for `/`, `/production/tony` and `/images/favicon.png`, and 404 for
 an unknown page and missing image. The sandbox's override dev port required an
 explicit allowed host. Full E2E and visual tests were not run in the clone.
+
+## Category/runtime continuation (still incomplete)
+
+`getCategories()` now drives gallery resolution, category navigation, gallery
+rendering and 404 sources. `additionalCategories` supports records with a new
+content-category string and one of the two existing runtime namespaces. The
+built-in categories remain required. Route validation checks identifiers,
+content mappings, reserved paths, duplicates and nested-route collisions.
+`npm run test:category-acceptance` creates a disposable copy, adds a temporary
+third category/record and changed brand labels, validates and builds it, then
+runs browser tests. It restores the copy, rebuilds and checks stale routes return
+404; the working catalog is never edited. Four fixture browser checks and one
+removal check passed locally.
+
+The runtime was changed only at explicit configuration reads, documented with
+before/after hashes in `RUNTIME_ARCHITECTURE.md`. The preloader side caption,
+gallery keyboard help and offline lightbox labels were verified in the fixture
+browser. Other rebranding, namespace and fallback limitations remain; see
+`KNOWN_LIMITATIONS.md`. `npm test` passed, server suites passed 5/5 and visual
+baselines passed 9/9 on the continuation. Full current-head CI must be checked
+separately; no current-head full local E2E result is asserted here.

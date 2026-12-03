@@ -1,16 +1,19 @@
-import { SITE_CONFIG } from '../data/siteConfig';
-import { FILMS, TELEVISION, productionPath } from '../lib/productions';
+import { getCategories, SITE_CONFIG } from '../data/siteConfig';
+import { FILMS, getProductionsByCategory, productionPath } from '../lib/productions';
 
-export type RouteKind = 'films' | 'television' | 'production' | 'not-found';
+export type RouteKind = 'films' | 'television' | 'production' | 'not-found' | 'category';
 
 interface NavbarProps {
   routeKind: RouteKind;
+  categoryId?: string;
 }
 
-export function Navbar({ routeKind }: NavbarProps) {
+export function Navbar({ routeKind, categoryId }: NavbarProps) {
   const isFilms = routeKind === 'films';
-  const isTelevision = routeKind === 'television';
-  const dropdownItems = isTelevision ? TELEVISION : FILMS;
+  const activeId = routeKind === 'category' ? categoryId : routeKind;
+  const categories = getCategories();
+  const activeCategory = categories.find((category) => category.id === activeId);
+  const dropdownItems = activeCategory ? getProductionsByCategory(activeCategory.contentCategory) : FILMS;
 
   return (
     <nav data-theme-target="nav" data-menu-status="closed" className="nav theme-dark">
@@ -42,32 +45,19 @@ export function Navbar({ routeKind }: NavbarProps) {
                   )}
                 </a>
               </li>
-              <li>
-                <a
-                  data-hover=""
-                  data-barba-update=""
-                  href={SITE_CONFIG.routes.films}
-                  aria-current={isFilms ? 'page' : undefined}
-                  className={`nav-link w-inline-block${isFilms ? ' w--current' : ''}`}
-                >
-                  <span data-hover-target="" className="nav-link__label">
-                    {SITE_CONFIG.nav.filmsLabel}
-                  </span>
-                </a>
-              </li>
-              <li>
-                <a
-                  data-hover=""
-                  data-barba-update=""
-                  href={SITE_CONFIG.routes.television}
-                  aria-current={isTelevision ? 'page' : undefined}
-                  className={`nav-link w-inline-block${isTelevision ? ' w--current' : ''}`}
-                >
-                  <span data-hover-target="" className="nav-link__label">
-                    {SITE_CONFIG.nav.televisionLabel}
-                  </span>
-                </a>
-              </li>
+              {categories.filter((category) => category.navVisible).sort((a, b) => a.navOrder - b.navOrder).map((category) => (
+                <li key={category.id}>
+                  <a
+                    data-hover=""
+                    data-barba-update=""
+                    href={category.path}
+                    aria-current={activeId === category.id ? 'page' : undefined}
+                    className={`nav-link w-inline-block${activeId === category.id ? ' w--current' : ''}`}
+                  >
+                    <span data-hover-target="" className="nav-link__label">{category.label}</span>
+                  </a>
+                </li>
+              ))}
               {routeKind !== 'not-found' && (
                 <li>
                   <button data-dropdown-toggle="" className="nav-link" type="button">

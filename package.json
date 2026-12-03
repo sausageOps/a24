@@ -46,7 +46,8 @@
     "parity:capture": "node scripts/parity-capture.mjs",
     "parity:diff": "node scripts/parity-diff.mjs",
     "parity:content": "node scripts/parity-content-diff.mjs",
-    "parity:coverage": "node scripts/parity-coverage.mjs"
+    "parity:coverage": "node scripts/parity-coverage.mjs",
+    "test:category-acceptance": "node scripts/test-category-acceptance.mjs"
   },
   "dependencies": {
     "@barba/core": "^2.10.3",
@@ -81,5 +82,5 @@
     "vite-plugin-singlefile": "2.3.0",
     "vitest": "3.2.7"
   },
-  "description": "A24 master copy \u2014 React + TypeScript + Three.js experience"
+  "description": "A24 master copy — React + TypeScript + Three.js experience"
 }

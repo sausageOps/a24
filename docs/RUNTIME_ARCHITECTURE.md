@@ -14,8 +14,16 @@ removed so a later open can retry. The Phase 7 file is 267,562 bytes,
 SHA-256
 `d541e2d6f3d2b8107c49b8111ee703c95f15c0c71042fc594c4610cedc74b3b0`;
 `docs/runtime-contract-inventory.json` and `scripts/test-runtime.mjs` record
-the new digest. The exact delta is two SplitText options and the failed-script
-removal; no other runtime bytes or animation/lifecycle logic change.
+the Phase 7 digest. The Phase 7 delta was two SplitText options and failed-script
+removal.
+Phase 8 adds a narrow explicit configuration argument, reads a gallery caption
+attribute, and routes the preloader, gallery help and lightbox labels through it.
+The previous SHA-256 was `d541e2d6f3d2b8107c49b8111ee703c95f15c0c71042fc594c4610cedc74b3b0`;
+the current SHA-256 is `a9a09e28c6b9fdd81af92a8963d70c85e9ac12c71a2d2fddb1067ae0b8a6ce8d`.
+The maintained bridge is `runtimeConfiguration.ts`. No animation algorithms were
+intentionally changed. See `KNOWN_LIMITATIONS.md` for remaining fixed runtime
+namespace, fallback and numeric ticker constraints.
+
 This is **derived compiled code**, not independently authored maintainable source.
 The bundle credits design/development to Ravi Klaassens, © 2026, and describes
 an unofficial non-commercial A24 passion project. Reference:

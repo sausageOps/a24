@@ -279,15 +279,18 @@ field, year/runtime/episode/star formats, review and award structures, https
 links, YouTube ids, asset existence + containment, alt text, every route
 resolving back to its record, the data-derived route table, shared labels, that
 `index.html` carries metadata tokens injected from `SITE_CONFIG.filmsMeta`, that its preload
-script carries the route tokens (and no literal copy of a route), and that the
-lightbox `pause`/`maximize` labels equal the literals the protected runtime
-writes. Use
+script carries the route tokens (and no literal copy of a route), and that required lightbox labels are nonempty. Use
 `--reference-fixture` to enforce the historical 24/12/12 counts, or
 `--expect-total 25 --expect-films 13` to enforce explicit counts; use `--json` for machine-readable output.
 
-Categories are currently limited to Film and Television throughout the router,
-React shell, validator, and runtime contract; a third category requires engineering
-work and has not been acceptance-tested.
+Additional category definitions can be added to `SITE_CONFIG.additionalCategories`
+using `CategoryDefinition`: `id`, `contentCategory`, `path`, `label`,
+`navVisible`, `navOrder`, `meta`, `heading`, and runtime `namespace` (`films` or
+`television`). Add at least one record whose `category` matches `contentCategory`.
+The default Film and Television categories are still required; arbitrary namespace
+and removal of the defaults are not yet supported. Run `npm run validate:content`
+and `npm run test:category-acceptance`. See `KNOWN_LIMITATIONS.md` before relying
+on additional categories in production.
 
 ## 16. How to run tests and rebuild the site
 
@@ -327,7 +330,7 @@ work and has not been acceptance-tested.
 | Button labels, nav labels, brand, route paths | `src/data/siteConfig.ts` |
 | Number of cast names in the gallery | `SITE_CONFIG.gallery.castLimit` |
 | Films / Television / production route paths | `SITE_CONFIG.routes.*` — also drives the `index.html` preload script via tokens; never edit the route inside `index.html` |
-| Lightbox `PAUSE` / `MAXIMIZE` initial labels | `SITE_CONFIG.labels.lightbox.*` — **must keep** the runtime's literals (`validate:content` rejects changes; `PLAY`/`OFFLINE`/`MINIMIZE` exist only inside the runtime). Phase 3 limitation |
+| Lightbox `PAUSE` / `MAXIMIZE` initial labels | `SITE_CONFIG.labels.lightbox.*` — passed into the runtime along with `play`, `offline`, `minimize` and offline notice strings |
 
 ## Brand identity assets
 

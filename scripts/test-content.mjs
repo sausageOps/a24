@@ -226,6 +226,13 @@ async function main() {
     record(`route validator rejects unsafe television route ${bad}`, validateSiteRoutes({ ...SITE_CONFIG.routes, television: bad }).length > 0);
   }
   record('route validator rejects non-home films path', validateSiteRoutes({ ...SITE_CONFIG.routes, films: '/films' }).length > 0);
+  const categoryFixture = { id: 'shorts', contentCategory: 'Short', path: '/shorts' };
+  record('route validator accepts an additional distinct category', validateSiteRoutes(SITE_CONFIG.routes, [categoryFixture]).length === 0);
+  for (const invalid of [
+    { ...categoryFixture, id: 'films' }, { ...categoryFixture, contentCategory: 'Film' },
+    { ...categoryFixture, path: '/television/shorts' }, { ...categoryFixture, path: '/production/shorts' },
+    { ...categoryFixture, path: '/images/shorts' }, { ...categoryFixture, id: 'Bad ID' },
+  ]) record(`route validator rejects category collision ${JSON.stringify(invalid)}`, validateSiteRoutes(SITE_CONFIG.routes, [invalid]).length > 0);
   const notArray = validateRecords('nope');
   record('validator: non-array catalog rejected', notArray.length === 1 && /must be an array/.test(notArray[0].message));
 

@@ -12,7 +12,7 @@
  *     provide them — never leave a *required* field empty to "pass".
  */
 
-export type ProductionCategory = 'Film' | 'Television';
+export type ProductionCategory = string;
 
 /** A press review shown in the gallery testimonial slots (order = array order). */
 export interface ReviewItem {

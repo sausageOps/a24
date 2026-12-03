@@ -11,7 +11,7 @@ import { parseHTML } from 'linkedom';
 import { inventory, inventoryPath } from './runtime-contract-inventory.mjs';
 
 const core = readFileSync('src/runtime/experienceCore.js', 'utf8');
-assert.equal(createHash('sha256').update(core).digest('hex'), 'd541e2d6f3d2b8107c49b8111ee703c95f15c0c71042fc594c4610cedc74b3b0');
+assert.equal(createHash('sha256').update(core).digest('hex'), 'a9a09e28c6b9fdd81af92a8963d70c85e9ac12c71a2d2fddb1067ae0b8a6ce8d');
 assert.deepEqual(JSON.parse(readFileSync(inventoryPath, 'utf8')), inventory());
 // Static forensic invariants, not execution of compiled animation lifecycle.
 for (const fragment of ['siteOldPageCleanups', 'barba.hooks.beforeEnter', 'barba.hooks.afterLeave', 'barba.hooks.afterEnter', 'preventRunning:!0', '__experienceStarted']) {
@@ -83,6 +83,7 @@ const result = await build({
       if (path === '@barba/core') return { contents: 'export default {hooks:{afterEnter(fn){captureHook("afterEnter",fn)}}};' };
       if (path.includes('localRouteResponder')) return { contents: 'export function installLocalRouteResponder(){record("responder")} export function installUnknownRouteFallback(){record("unknown-route-fallback")}' };
       if (path.includes('/router')) return { contents: 'export function resolveRoute(path){return path} export function syncDocumentMetadata(route){record("metadata:"+route)}' };
+      if (path.includes('runtimeConfiguration')) return { contents: 'export function getRuntimeConfiguration(){return {brandName:"Test"}}' };
       if (path.includes('experienceCore')) return { contents: 'export function startExperienceCore(){record("core"); if(!window.THREE || !window.threeReady)throw Error("globals missing")}' };
       if (path.includes('runtimeDiagnostics')) return { contents: 'export function inspectRuntimeContract(){throw Error("production diagnostics executed")}' };
       const named = path.includes('RectArea') ? 'RectAreaLightUniformsLib' : path.split('/').pop();

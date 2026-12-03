@@ -1,7 +1,6 @@
 # Application architecture
 
-This describes the current implementation, not the intended final category
-registry. The application is a React/TypeScript/Vite site backed by local files;
+This describes the current implementation and its partial category registry. The application is a React/TypeScript/Vite site backed by local files;
 there is no CMS or database.
 
 - `src/data/productions.ts` is the reference catalog; `src/types/production.ts`
@@ -10,7 +9,7 @@ there is no CMS or database.
 - `src/data/siteConfig.ts` owns the currently supported brand, labels, route
   roots and metadata. React renders the shell and page templates. `App.tsx`
   resolves the first route and starts the experience after React commits.
-- `src/lib/router.ts` resolves the two fixed gallery kinds, record detail routes
+- `src/lib/router.ts` resolves registry gallery routes, record detail routes
   and the 404; `vite.routePlugin.ts` applies the same route model to Vite and
   emits the production manifest. `server.mjs` serves that manifest with real
   404s. See `ROUTING.md` for host-specific tradeoffs.

@@ -1,5 +1,19 @@
 import type { PageMetaConfig } from '../types/production';
 
+export interface CategoryDefinition {
+  id: string;
+  contentCategory: string;
+  path: string;
+  label: string;
+  navVisible: boolean;
+  navOrder: number;
+  meta: PageMetaConfig;
+  heading: string;
+  /** Compatible gallery transition style in the protected runtime. */
+  namespace: 'films' | 'television';
+}
+
+
 /**
  * Site-wide configuration: everything that is *not* production-specific.
  *
@@ -9,6 +23,9 @@ import type { PageMetaConfig } from '../types/production';
  */
 export const SITE_CONFIG = {
   brandName: 'A24',
+  /** Extra category definitions. See runtime limitations before adding one. */
+  additionalCategories: [] as CategoryDefinition[],
+  categoryNavigation: { films: { visible: true, order: 0 }, television: { visible: true, order: 1 } },
   // Set logoSrc to a local image path to replace the inline reference logo.
   logoSrc: '' as string,
   favicon: '/images/favicon.png',
@@ -48,6 +65,8 @@ export const SITE_CONFIG = {
   gallery: {
     /** How many cast members the gallery panel lists (the production page lists all). */
     castLimit: 5,
+    keyboardHelp: 'Use the left and right arrow keys to browse films. Press Enter to open the film in front, or Space to flip the disc over.',
+    ariaLabel: 'Film disc gallery',
   },
   labels: {
     credits: {
@@ -73,19 +92,17 @@ export const SITE_CONFIG = {
       shelfLinkAriaLabel: 'Go to the next production',
     },
     lightbox: {
-      // Initial labels rendered by TrailerLightbox. The protected runtime
-      // (src/runtime/experienceCore.js) rewrites the play/pause and fullscreen
-      // controls itself with its own literals — PAUSE / PLAY / OFFLINE and
-      // MAXIMIZE / MINIMIZE — on every playback, connectivity or fullscreen
-      // change, and reads nothing from the DOM or this config. `pause` and
-      // `maximize` must therefore keep exactly these values (validate:content
-      // enforces it) or the control text would flip after the first toggle.
-      // Phase 3 limitation: externalise the runtime's labels.
+      // Shared initial and runtime-updated lightbox text.
       tapForSound: 'TAP FOR SOUND',
       close: 'CLOSE',
-      pause: 'PAUSE', // runtime-owned literal
+      pause: 'PAUSE',
+      play: 'PLAY',
+      offline: 'OFFLINE',
       sound: 'SOUND',
-      maximize: 'MAXIMIZE', // runtime-owned literal
+      maximize: 'MAXIMIZE',
+      minimize: 'MINIMIZE',
+      offlineHeading: 'EXTERNAL STREAM UNAVAILABLE OFFLINE',
+      offlineMessage: 'This trailer streams from YouTube (youtu.be/{id}). Connect to the internet to stream, or set trailerLocalVideoUrl in src/data/productions.ts for offline MP4 playback.',
       timePlaceholder: '00:00 / 00:00',
     },
   },
@@ -109,3 +126,12 @@ export const SITE_CONFIG = {
       'M5.24862 0L6.68508 3.53591L10.4972 3.81215L7.62431 6.29834L8.50829 10L5.24862 8.01105L1.98895 10L2.87293 6.29834L0 3.81215L3.81215 3.53591L5.24862 0Z',
   },
 };
+
+/** The current default galleries plus any explicitly configured additional galleries. */
+export function getCategories(): CategoryDefinition[] {
+  return [
+    { id: 'films', contentCategory: 'Film', path: SITE_CONFIG.routes.films, label: SITE_CONFIG.nav.filmsLabel, navVisible: SITE_CONFIG.categoryNavigation.films.visible, navOrder: SITE_CONFIG.categoryNavigation.films.order, meta: SITE_CONFIG.filmsMeta, heading: SITE_CONFIG.galleryHeadings.filmsSrTitle, namespace: 'films' },
+    { id: 'television', contentCategory: 'Television', path: SITE_CONFIG.routes.television, label: SITE_CONFIG.nav.televisionLabel, navVisible: SITE_CONFIG.categoryNavigation.television.visible, navOrder: SITE_CONFIG.categoryNavigation.television.order, meta: SITE_CONFIG.televisionMeta, heading: SITE_CONFIG.galleryHeadings.televisionSrTitle, namespace: 'television' },
+    ...SITE_CONFIG.additionalCategories,
+  ];
+}

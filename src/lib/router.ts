@@ -1,5 +1,5 @@
 import type { ProductionRecord } from '../types/production';
-import { SITE_CONFIG } from '../data/siteConfig';
+import { getCategories, SITE_CONFIG, type CategoryDefinition } from '../data/siteConfig';
 import {
   buildProductionPageMeta,
   getProductionBySlug,
@@ -10,6 +10,7 @@ import {
 export type ResolvedRoute =
   | { kind: 'films'; pathname: string; title: string; description: string; ogImage: string }
   | { kind: 'television'; pathname: string; title: string; description: string; ogImage: string }
+  | { kind: 'category'; category: CategoryDefinition; pathname: string; title: string; description: string; ogImage: string }
   | {
       kind: 'production';
       pathname: string;
@@ -41,24 +42,13 @@ export function normalizePathname(input: string): string {
 export function resolveRoute(input: string): ResolvedRoute {
   const pathname = normalizePathname(input);
 
-  if (pathname === SITE_CONFIG.routes.films) {
-    return {
-      kind: 'films',
-      pathname: '/',
-      title: SITE_CONFIG.filmsMeta.title,
-      description: SITE_CONFIG.filmsMeta.description,
-      ogImage: SITE_CONFIG.filmsMeta.ogImage,
-    };
-  }
-
-  if (pathname === SITE_CONFIG.routes.television) {
-    return {
-      kind: 'television',
-      pathname: SITE_CONFIG.routes.television,
-      title: SITE_CONFIG.televisionMeta.title,
-      description: SITE_CONFIG.televisionMeta.description,
-      ogImage: SITE_CONFIG.televisionMeta.ogImage,
-    };
+  const category = getCategories().find((item) => item.path === pathname);
+  if (category) {
+    const meta = { pathname: category.path, title: category.meta.title,
+      description: category.meta.description, ogImage: category.meta.ogImage };
+    if (category.id === 'films') return { kind: 'films', ...meta };
+    if (category.id === 'television') return { kind: 'television', ...meta };
+    return { kind: 'category', category, ...meta };
   }
 
   const prefix = `${SITE_CONFIG.routes.production}/`;
@@ -99,8 +89,7 @@ export function resolveRoute(input: string): ResolvedRoute {
  * build-time route manifest all share one source of truth.
  */
 export const ROUTE_PATHS: readonly string[] = [
-  SITE_CONFIG.routes.films,
-  SITE_CONFIG.routes.television,
+  ...getCategories().map((category) => category.path),
   ...productionPaths(),
 ];
 

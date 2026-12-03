@@ -1,4 +1,5 @@
-import { FILMS, TELEVISION } from '../lib/productions';
+import { getProductionsByCategory } from '../lib/productions';
+import { getCategories } from '../data/siteConfig';
 import type { ResolvedRoute } from '../lib/router';
 import { Navbar } from './Navbar';
 import { TrailerLightbox } from './TrailerLightbox';
@@ -11,6 +12,8 @@ interface PageShellProps {
 }
 
 export function PageShell({ route }: PageShellProps) {
+  const category = route.kind === 'category' ? route.category :
+    getCategories().find((item) => item.id === route.kind);
   return (
     <div className="page-wrapper">
       <div className="global-styles">
@@ -20,10 +23,9 @@ export function PageShell({ route }: PageShellProps) {
         <div data-transition-dark="" className="transition__dark"></div>
       </div>
       <div data-grain-animate="true" className="grain"></div>
-      <Navbar routeKind={route.kind} />
+      <Navbar routeKind={route.kind} categoryId={route.kind === 'category' ? route.category.id : undefined} />
       <TrailerLightbox />
-      {route.kind === 'films' && <DiscGalleryMain namespace="films" items={FILMS} />}
-      {route.kind === 'television' && <DiscGalleryMain namespace="television" items={TELEVISION} />}
+      {category && <DiscGalleryMain namespace={category.namespace} heading={category.heading} caption={category.label} items={getProductionsByCategory(category.contentCategory)} />}
       {route.kind === 'production' && <ProductionMain production={route.production} />}
       {route.kind === 'not-found' && <NotFoundMain />}
     </div>

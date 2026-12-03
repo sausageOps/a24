@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { ServerResponse } from 'node:http';
 import type { Connect, Plugin, ResolvedConfig } from 'vite';
 import { listResolvedRoutes, resolveRoute } from './src/lib/router';
-import { SITE_CONFIG } from './src/data/siteConfig';
+import { getCategories, SITE_CONFIG } from './src/data/siteConfig';
 
 /**
  * Route-status plugin.
@@ -136,6 +136,7 @@ function injectRouteTokens(html: string): string {
     (acc, [token, value]) => acc.split(token).join(JSON.stringify(value)),
     html
   );
+  const withCategoryRoutes = withRoutes.split('__SITE_EXTRA_GALLERIES__').join(JSON.stringify(getCategories().slice(2).map((category) => category.path)).replace(/</g, '\\u003c'));
   const identityTokens: ReadonlyArray<readonly [string, string]> = [
     ['__SITE_DEFAULT_TITLE__', SITE_CONFIG.filmsMeta.title],
     ['__SITE_DEFAULT_DESCRIPTION__', SITE_CONFIG.filmsMeta.description],
@@ -143,7 +144,7 @@ function injectRouteTokens(html: string): string {
     ['__SITE_FAVICON__', SITE_CONFIG.favicon],
     ['__SITE_TOUCH_ICON__', SITE_CONFIG.appleTouchIcon],
   ];
-  return identityTokens.reduce((acc, [token, value]) => acc.split(token).join(escapeAttribute(value)), withRoutes);
+  return identityTokens.reduce((acc, [token, value]) => acc.split(token).join(escapeAttribute(value)), withCategoryRoutes);
 }
 
 /**

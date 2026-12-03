@@ -13,6 +13,7 @@ import { NotFoundMain } from '../../src/components/NotFoundMain';
 import { PageShell } from '../../src/components/PageShell';
 import { TrailerLightbox } from '../../src/components/TrailerLightbox';
 import { SITE_CONFIG } from '../../src/data/siteConfig';
+import { PRODUCTIONS } from '../../src/data/productions';
 import { FILMS, TELEVISION, productionPath } from '../../src/lib/productions';
 import { ROUTE_PATHS, resolveRoute } from '../../src/lib/router';
 
@@ -61,6 +62,36 @@ describe('Navbar', () => {
       SITE_CONFIG.brandName = oldBrand;
       SITE_CONFIG.logoSrc = oldLogo;
     }
+  });
+
+  it('renders a configured additional gallery, index and ordered navigation and removes it cleanly', () => {
+    const fixture = { id: 'shorts', contentCategory: 'Short', path: '/shorts', label: 'Shorts',
+      navVisible: true, navOrder: 0.5, meta: { title: 'Shorts', description: 'Short works', ogImage: '/images/a24thumb.png' },
+      heading: 'Discover Shorts', namespace: 'films' as const };
+    const record = PRODUCTIONS[0];
+    const originalCategory = record.category;
+    try {
+      SITE_CONFIG.additionalCategories.push(fixture);
+      record.category = 'Short';
+      const route = resolveRoute('/shorts');
+      expect(route.kind).toBe('category');
+      const { container, unmount } = render(<PageShell route={route} />);
+      expect(container.querySelector('main h1')).toHaveTextContent('Discover Shorts');
+      expect(container.querySelectorAll('[data-film-item]')).toHaveLength(1);
+      expect(container.querySelector('.nav-dropdown__link')).toHaveAttribute('data-film-scroll', record.title);
+      const links = Array.from(container.querySelectorAll('nav a[data-barba-update]'));
+      expect(links.map((link) => link.textContent)).toEqual(['Films', 'Shorts', 'Television']);
+      expect(links[1]).toHaveAttribute('aria-current', 'page');
+      unmount();
+      fixture.navVisible = false;
+      const hidden = render(<Navbar routeKind="films" />);
+      expect(hidden.container.querySelector('a[href="/shorts"]')).toBeNull();
+      hidden.unmount();
+    } finally {
+      record.category = originalCategory;
+      SITE_CONFIG.additionalCategories.pop();
+    }
+    expect(resolveRoute('/shorts').kind).toBe('not-found');
   });
 
   it.each([

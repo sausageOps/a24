@@ -6,6 +6,8 @@ import { formatReviewStars, getGalleryCast, productionPath } from '../lib/produc
 interface DiscGalleryMainProps {
   namespace: 'films' | 'television';
   items: ProductionRecord[];
+  heading?: string;
+  caption?: string;
 }
 
 function StarIcons() {
@@ -27,19 +29,19 @@ function StarIcons() {
   );
 }
 
-export function DiscGalleryMain({ namespace, items }: DiscGalleryMainProps) {
+export function DiscGalleryMain({ namespace, items, heading, caption }: DiscGalleryMainProps) {
   const lead = items[0];
-  const srTitle =
+  const srTitle = heading ?? (
     namespace === 'television'
       ? SITE_CONFIG.galleryHeadings.televisionSrTitle
-      : SITE_CONFIG.galleryHeadings.filmsSrTitle;
+      : SITE_CONFIG.galleryHeadings.filmsSrTitle);
   const rev0 = lead?.reviews[0];
   const rev1 = lead?.reviews[1];
   const leadCast = lead ? getGalleryCast(lead) : [];
   const { credits: creditLabels, metadata: metadataLabels } = SITE_CONFIG.labels;
 
   return (
-    <main data-barba-namespace={namespace} data-barba="container" className="main-wrapper">
+    <main data-gallery-caption={caption} data-barba-namespace={namespace} data-barba="container" className="main-wrapper">
       <section id="section_hero" data-theme-change="nav:dark" data-disc-gallery="" className="hero theme-base">
         <div className="container">
           <div className="experience_wrap">

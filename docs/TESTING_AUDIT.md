@@ -1,4 +1,4 @@
-# Testing audit (Phase 4)
+# Testing audit (Phase 4, with Phase 7 repair record)
 
 What the automated tests cover, what they do not, what was actually executed,
 and what the tests found. How to run and write tests is in
@@ -145,21 +145,23 @@ requests are asserted). Fixed in `vite.config.ts`
 the only application-side change in Phase 4; the runtime, CSS, data and assets
 are untouched.
 
-### 4.2 Defects found and **not** fixed (protected runtime / original markup)
+### 4.2 Defects found in Phase 4 and repaired in Phase 7
 
-Each is pinned by a test or an explicit allow-list so that a change in either
-direction is noticed. None was hidden by disabling a rule or weakening an
-assertion.
+Each defect was originally pinned by a negative test or an explicit allow-list.
+Phase 7 replaced those pins with positive regression assertions; none was
+hidden by disabling a rule or weakening an assertion. The table below keeps
+the Phase 4 findings and names the current coverage. Finding 8 is external and
+remains open.
 
 | # | Finding | Severity | Where it is pinned |
 | --- | --- | --- | --- |
-| 1 | **Gallery has no visible focus indicator** (WCAG 2.4.7). The focusable gallery region has `outline: none` on `:focus-visible` and nothing replaces it. Links and the Index button do have outlines. | Accessibility, serious | `accessibility.spec.ts` — "KNOWN GAP (WCAG 2.4.7)" |
-| 2 | **`aria-label` on `<p>` elements while gallery text animates** (axe `aria-prohibited-attr`, 3 nodes: starring line and review quotes). The runtime's text splitter adds the label for the duration of each text animation (about 1.5 s after the intro) and restores the paragraph afterwards; absent under reduced motion. The settled galleries scan clean. | Accessibility, minor (transient; axe rates the rule serious) | `accessibility.spec.ts` — "KNOWN GAP (WCAG 4.1.2, transient)" |
-| 3 | **Next-production credit: accessible name does not contain its visible text** (axe `label-content-name-mismatch`, `.scroll-to__credit`), once the lazy shelf is built. | Accessibility, serious (axe) | `KNOWN_FINDINGS` in `tests/e2e/support/a11y.ts` |
-| 4 | **404 page: logo link has no accessible name** (axe `link-name`, `.nav-logo`). The runtime adds `aria-label="A24 home"` only on pages that have the Index dropdown. | Accessibility, serious (axe) | `KNOWN_FINDINGS` |
-| 5 | **Trailer dialog and focus under reduced motion.** With animations, opening the trailer moves focus into the dialog. With `prefers-reduced-motion`, focus is left on no element (the next Tab does enter the dialog, and focus is trapped correctly afterwards). | Accessibility, moderate | `accessibility.spec.ts` — "KNOWN GAP (dialog pattern)" |
-| 6 | **Offline notice only on the first open.** Without YouTube the first open shows "EXTERNAL STREAM UNAVAILABLE OFFLINE". A second open in the same page load shows an empty player with a PAUSE label instead, because the runtime waits for a YouTube script that already failed. | Functional, minor (offline only) | `trailer-lightbox.spec.ts` — "KNOWN GAP: the offline notice…" |
-| 7 | **Unhandled promise rejections on history-back to an unknown URL.** The router requests the URL, gets HTTP 404 and correctly falls back to a full page load, but its rejected page promises (plain objects) are not handled. Seen intermittently as two "Object" page errors; the cause is inferred from the sequence, not captured in detail. No user-visible effect. | Hygiene, minor | `not-found.spec.ts` — history test tolerates exactly this, nothing else |
+| 1 | **Gallery has no visible focus indicator** (WCAG 2.4.7). The focusable gallery region has `outline: none` on `:focus-visible` and nothing replaces it. Links and the Index button do have outlines. | Accessibility, serious | `accessibility.spec.ts` — "the focusable gallery shows a visible keyboard focus indicator" |
+| 2 | **`aria-label` on `<p>` elements while gallery text animates** (axe `aria-prohibited-attr`, 3 nodes: starring line and review quotes). The runtime's text splitter adds the label for the duration of each text animation (about 1.5 s after the intro) and restores the paragraph afterwards; absent under reduced motion. The settled galleries scan clean. | Accessibility, minor (transient; axe rates the rule serious) | `accessibility.spec.ts` — "split gallery text stays readable without putting aria-label on paragraphs" |
+| 3 | **Next-production credit: accessible name does not contain its visible text** (axe `label-content-name-mismatch`, `.scroll-to__credit`), once the lazy shelf is built. | Accessibility, serious (axe) | `KNOWN_FINDINGS` entry removed; production axe scan plus the shelf/credit accessible-name test |
+| 4 | **404 page: logo link has no accessible name** (axe `link-name`, `.nav-logo`). The runtime adds `aria-label="A24 home"` only on pages that have the Index dropdown. | Accessibility, serious (axe) | 404 axe scan plus `Shell.test.tsx` and the 404 logo-name assertion |
+| 5 | **Trailer dialog and focus under reduced motion.** With animations, opening the trailer moves focus into the dialog. With `prefers-reduced-motion`, focus is left on no element (the next Tab does enter the dialog, and focus is trapped correctly afterwards). | Accessibility, moderate | `accessibility.spec.ts` — "with reduced motion, opening the trailer moves focus into the dialog"; reduced-motion pointer-open check |
+| 6 | **Offline notice only on the first open.** Without YouTube the first open shows "EXTERNAL STREAM UNAVAILABLE OFFLINE". A second open in the same page load shows an empty player with a PAUSE label instead, because the runtime waits for a YouTube script that already failed. | Functional, minor (offline only) | `trailer-lightbox.spec.ts` — "the offline notice and state are correct on every open" |
+| 7 | **Unhandled promise rejections on history-back to an unknown URL.** The router requests the URL, gets HTTP 404 and correctly falls back to a full page load, but its rejected page promises (plain objects) are not handled. Seen intermittently as two "Object" page errors; the cause is inferred from the sequence, not captured in detail. No user-visible effect. | Hygiene, minor | `not-found.spec.ts` — history test requires a real 404 document response and zero page errors |
 | 8 | **Real YouTube refused to play the trailer in CI.** From a GitHub runner the real player loaded, reported ready and then raised **error 150** (documented by YouTube as "the owner of the requested video does not allow it to be played in embedded players") for the `tony` trailer; the runtime reacted as designed and closed the lightbox. Whether this is specific to data-centre addresses and a headless browser, or also affects visitors of the deployed site, **cannot be decided from CI** and needs a check in a normal browser on the real domain. Only this one trailer was requested. | Unknown — potentially functional, major | `trailer-lightbox.spec.ts` (`@network`) records the outcome as a notice on every CI run; it does not fail on it |
 
 The axe allow-list is exact: a scan fails on any violation that is not listed
@@ -178,10 +180,10 @@ Observed behaviour that looks unintended but is not classed as a defect:
 
 ### 4.3 Clean results worth recording
 
-- axe (WCAG 2.0–2.2 A/AA + best practice) reports **no violations** on: the
-  films gallery with the Index open, the production page with the trailer
-  open, both galleries once their text has settled, and — apart from the
-  findings above — the production page and 404 page.
+- After Phase 7, axe (WCAG 2.0–2.2 A/AA + best practice) reports **no
+  violations** on any of the six scanned states: both settled galleries, the
+  films gallery with the Index open, the production page with its shelf built,
+  the production page with the trailer open, and the 404 page.
 - Every page has `lang`, exactly one `main`, one `nav`, one `h1`, a unique
   title, and no image without `alt`.
 - Tab order on the gallery is logical (logo → Films → Television → Index and
@@ -208,7 +210,7 @@ Observed behaviour that looks unintended but is not classed as a defect:
 | **Real YouTube playback** | Third party; unreachable in the sandbox, and it refused playback on the CI runner (error 150) | Scripted player proves the app's side of the contract; the `@network` test proves the real API loads and the right video is requested, and reports what YouTube answered. Actual playback is a manual check |
 | **Touch input, pinch, real mobile browsers** | Emulated viewports are desktop Chromium at a small size | Manual |
 | **Screen-reader output** | Not automatable with these tools | axe + structural + focus tests; manual VoiceOver/NVDA pass still required |
-| **Performance, memory over long sessions** | Out of scope for Phase 4; software rendering makes timings meaningless | Repeated open/close and repeated navigation tests check for duplicated nodes and players only |
+| **Performance, memory over long sessions** | Software rendering makes absolute timings unrepresentative; Phase 7 records a lab baseline rather than a budget | `PHASE7_AUDIT.md` §4 has per-route FCP/LCP/long-task/transfer/heap measurements; repeated open/close and navigation tests still check for duplicated nodes and players |
 | **Hosting-platform behaviour** (Netlify/Vercel redirects, CDN headers) | Only `server.mjs`, `vite` and `vite preview` are exercised | `_redirects` and `routes.json` content is asserted in the build tests |
 | **Timing sensitivity** | The suite is slow under software rendering; timeouts are generous upper bounds | CI allows one retry for functional tests (reported as *flaky*), none for visual |
 
@@ -218,3 +220,13 @@ All pre-existing suites are preserved without modification and are part of
 `npm test`: asset audit, SSR render of 26 routes + 404, content (112),
 content-edit (91), production routes (226), runtime contracts. `npm run
 test:legacy` runs exactly the former `npm test`.
+
+## 7. Phase 7 repair and baseline record
+
+The seven Phase 4 product findings were fixed and their tests inverted to
+assert the corrected behaviour. Production accessibility scans now report
+zero violations in all six states. The full fast suite, all five server
+suites, all 149 functional browser tests (148 passed, 1 network-only skipped)
+and all nine visual comparisons were executed. A per-route production
+performance baseline and the exact repair/verification details are in
+[PHASE7_AUDIT.md](PHASE7_AUDIT.md).

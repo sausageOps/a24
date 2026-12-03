@@ -343,3 +343,83 @@ describe('response hardening headers', () => {
     expect(valid.body.includes('<title>A24 — 404</title>')).toBe(false);
   });
 });
+
+describe('negotiated compression and conditional delivery', () => {
+  it('serves the single-file shell compressed only when the client accepts it', async () => {
+    const identity = await server.request('/production/tony', { method: 'HEAD' });
+    const brotli = await server.request('/production/tony', {
+      method: 'HEAD',
+      headers: { 'accept-encoding': 'gzip, deflate, br' },
+    });
+    const gzip = await server.request('/production/tony', {
+      method: 'HEAD',
+      headers: { 'accept-encoding': 'gzip' },
+    });
+
+    expect(identity.headers['content-encoding']).toBeUndefined();
+    expect(String(identity.headers.vary)).toContain('Accept-Encoding');
+    const identityBytes = Number(identity.headers['content-length']);
+    expect(identityBytes).toBeGreaterThan(2_000_000);
+
+    expect(brotli.headers['content-encoding']).toBe('br');
+    expect(String(brotli.headers.vary)).toContain('Accept-Encoding');
+    expect(Number(brotli.headers['content-length'])).toBeLessThan(identityBytes / 2);
+    expect(brotli.headers.etag).toBe(identity.headers.etag);
+
+    expect(gzip.headers['content-encoding']).toBe('gzip');
+    expect(Number(gzip.headers['content-length'])).toBeLessThan(identityBytes / 2);
+  });
+
+  it('does not compress a coding the client refused with q=0', async () => {
+    const refused = await server.request('/', {
+      method: 'HEAD',
+      headers: { 'accept-encoding': 'gzip;q=0, br;q=0' },
+    });
+    expect(refused.headers['content-encoding']).toBeUndefined();
+    expect(Number(refused.headers['content-length'])).toBeGreaterThan(2_000_000);
+    expect(String(refused.headers.vary)).toContain('Accept-Encoding');
+  });
+
+  it('leaves already-compressed media bytes untouched', async () => {
+    const image = await server.request('/media/films/backrooms/disc.webp', {
+      method: 'HEAD',
+      headers: { 'accept-encoding': 'gzip, br' },
+    });
+    expect(image.status).toBe(200);
+    expect(image.headers['content-encoding']).toBeUndefined();
+    expect(image.headers['content-type']).toContain('image/webp');
+  });
+
+  it('revalidates the shell with a 304 and keeps the 404 status on compressed errors', async () => {
+    const shell = await server.request('/', {
+      method: 'HEAD',
+      headers: { 'accept-encoding': 'br' },
+    });
+    const etag = String(shell.headers.etag);
+    expect(etag).toMatch(/^W\/"/);
+
+    const notModified = await server.request('/', {
+      method: 'HEAD',
+      headers: { 'accept-encoding': 'br', 'if-none-match': etag },
+    });
+    expect(notModified.status).toBe(304);
+    expect(notModified.headers.etag).toBe(etag);
+    expect(notModified.headers['cache-control']).toBe('no-cache');
+    expect(notModified.body).toBe('');
+
+    const wildcard = await server.request('/', {
+      method: 'HEAD',
+      headers: { 'if-none-match': '*' },
+    });
+    expect(wildcard.status).toBe(304);
+
+    const missing = await server.request('/definitely-not-a-route', {
+      method: 'HEAD',
+      headers: { 'accept-encoding': 'br' },
+    });
+    expect(missing.status).toBe(404);
+    expect(missing.headers['x-a24-route-status']).toBe('404');
+    expect(missing.headers['content-encoding']).toBe('br');
+    expect(Number(missing.headers['content-length'])).toBeLessThan(1_000_000);
+  });
+});

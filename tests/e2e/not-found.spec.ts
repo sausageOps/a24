@@ -7,7 +7,7 @@
  * spin can land on more than one valid record), never by mocking Math.random.
  */
 import type { Page } from '@playwright/test';
-import { test, expect, productionPath, waitForSingleContainer } from './support/fixtures';
+import { test, expect, gotoRoute, productionPath, waitForSingleContainer } from './support/fixtures';
 
 const MISSING_PATHS = [
   '/this-route-does-not-exist',
@@ -77,6 +77,35 @@ test.describe('404 experience', () => {
       expect(response?.status(), path).toBe(404);
       await expect(page).toHaveTitle('A24 — 404');
     }
+  });
+
+  test('an in-app link to an unknown route is a real 404 document, not a Barba request', async ({
+    page,
+    runtimeErrors,
+  }) => {
+    await gotoRoute(page, '/');
+    // Add a same-origin unknown destination to the live page. The app has no
+    // route for it, so the browser must perform the navigation and receive
+    // the real 404 document rather than Barba issuing a page request.
+    await page.evaluate(() => {
+      const anchor = document.createElement('a');
+      anchor.id = 'unknown-route-probe';
+      anchor.href = '/missing-from-click';
+      anchor.textContent = 'Missing route';
+      document.body.appendChild(anchor);
+    });
+    const documentResponse = page.waitForResponse(
+      (response) =>
+        response.request().resourceType() === 'document' &&
+        new URL(response.url()).pathname === '/missing-from-click',
+      { timeout: 60_000 }
+    );
+    await page.click('#unknown-route-probe');
+    expect((await documentResponse).status()).toBe(404);
+    await expect(page).toHaveURL(/\/missing-from-click$/, { timeout: 60_000 });
+    await expect(page).toHaveTitle('A24 — 404');
+    await expect(page.locator('[data-barba-namespace="not-found"]')).toHaveCount(1);
+    expect(runtimeErrors.pageErrors).toEqual([]);
   });
 
   test('404 shell never serves a missing asset with HTML 200', async ({ page }) => {
@@ -241,13 +270,18 @@ test.describe('404 experience', () => {
     await waitForSingleContainer(page);
     await waitForShelfPick(page);
 
-    // KNOWN (docs/TESTING_AUDIT.md): while it falls back, the router rejects
-    // its page promises with a plain object that nobody handles. Whether the
-    // browser reports those before the document is replaced is a race, so 0–2
-    // "Object" page errors are tolerated here — and only here. A real
-    // exception (an Error with a message) still fails the test.
-    expect(runtimeErrors.pageErrors.filter((message) => message !== 'Object')).toEqual([]);
-    expect(runtimeErrors.pageErrors.length).toBeLessThanOrEqual(2);
+    // Forward is a known production URL again, so Barba may handle it. The
+    // capture-phase fallback must let that navigation through untouched.
+    await page.goForward();
+    await expect(page).toHaveURL(/\/production\/[^/]+$/, { timeout: 60_000 });
+    await waitForSingleContainer(page);
+    await expect(page.locator('section[data-production-hero] h1')).toBeVisible();
+
+    // Unknown history entries are handed to the browser before Barba can
+    // issue a failing page request, so the fallback must be clean: no
+    // unhandled rejections (previously 0–2 "Object" errors depending on the
+    // navigation/unload race).
+    expect(runtimeErrors.pageErrors).toEqual([]);
     runtimeErrors.reset();
   });
 });

@@ -6,7 +6,7 @@ import Lenis from 'lenis';
 import barba from '@barba/core';
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
-import { installLocalRouteResponder } from '../lib/localRouteResponder';
+import { installLocalRouteResponder, installUnknownRouteFallback } from '../lib/localRouteResponder';
 import { resolveRoute, syncDocumentMetadata } from '../lib/router';
 import { startExperienceCore } from './experienceCore.js';
 import { inspectRuntimeContract } from './runtimeDiagnostics';
@@ -30,6 +30,26 @@ declare global {
 
 let initialized = false;
 
+/**
+ * `:focus-visible` alone also matches programmatic focus on touch browsers,
+ * which made the gallery's keyboard indicator appear on page load. Track the
+ * last input modality so the indicator is shown for keyboard operation only.
+ */
+function installKeyboardFocusModality(): void {
+  const root = document.documentElement;
+  const setKeyboard = (keyboard: boolean) => root.toggleAttribute('data-keyboard-focus', keyboard);
+  setKeyboard(false);
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      setKeyboard(true);
+    },
+    true
+  );
+  window.addEventListener('pointerdown', () => setKeyboard(false), true);
+}
+
 export function bootstrapExperience(): void {
   if (initialized || typeof window === 'undefined') return;
   initialized = true;
@@ -38,6 +58,8 @@ export function bootstrapExperience(): void {
   document.body.setAttribute('data-barba', 'wrapper');
 
   installLocalRouteResponder();
+  installUnknownRouteFallback();
+  installKeyboardFocusModality();
 
   gsap.registerPlugin(CustomEase, ScrollTrigger, SplitText);
 

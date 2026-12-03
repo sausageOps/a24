@@ -7,6 +7,15 @@ implementation (the requested `50200f7` is not in the available history).
 `src/runtime/experienceCore.js`: 267,527 bytes, SHA-256
 `c1b3d7b94b508bb05a0d5793b6e8e04dbec80abcaefb95b4d6340a0907009249`.
 Phase 3 preserves these bytes, including the existing module-entry adaptation.
+Phase 7 makes two deliberate, reviewed exception groups: the two SplitText
+call sites pass `aria: "none"` so the runtime stops writing prohibited
+`aria-label` attributes to paragraphs, and a failed YouTube script element is
+removed so a later open can retry. The Phase 7 file is 267,562 bytes,
+SHA-256
+`d541e2d6f3d2b8107c49b8111ee703c95f15c0c71042fc594c4610cedc74b3b0`;
+`docs/runtime-contract-inventory.json` and `scripts/test-runtime.mjs` record
+the new digest. The exact delta is two SplitText options and the failed-script
+removal; no other runtime bytes or animation/lifecycle logic change.
 This is **derived compiled code**, not independently authored maintainable source.
 The bundle credits design/development to Ravi Klaassens, © 2026, and describes
 an unofficial non-commercial A24 passion project. Reference:

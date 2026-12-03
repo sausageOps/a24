@@ -139,3 +139,56 @@ export function installLocalRouteResponder(): void {
     });
   };
 }
+
+/**
+ * Unknown in-app URLs are real HTTP 404 documents, not Barba pages. Letting
+ * Barba request one creates rejected page promises (and, on history
+ * navigation, a race with the fallback document load). Hand those navigations
+ * back to the browser before Barba sees them so the server can answer with
+ * the real 404 document.
+ */
+function isUnknownPageRoute(rawUrl: string): boolean {
+  const check = isInternalPageRouteRequest(rawUrl);
+  return check.matched && resolveRoute(check.pathname).kind === 'not-found';
+}
+
+function isPlainPrimaryClick(event: MouseEvent): boolean {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
+
+let fallbackInstalled = false;
+
+export function installUnknownRouteFallback(): void {
+  if (fallbackInstalled || typeof window === 'undefined') return;
+  fallbackInstalled = true;
+
+  // Capture phase: run before Barba's document-level click handler. The
+  // default action is intentionally left alone so the browser navigates.
+  document.addEventListener(
+    'click',
+    (event) => {
+      if (event.defaultPrevented || !isPlainPrimaryClick(event)) return;
+      const anchor = event
+        .composedPath()
+        .find((node): node is HTMLAnchorElement => node instanceof HTMLAnchorElement);
+      if (!anchor || anchor.hasAttribute('download')) return;
+      if (anchor.target && anchor.target !== '_self') return;
+      if (anchor.origin !== window.location.origin) return;
+      if (!isUnknownPageRoute(anchor.href)) return;
+      event.stopImmediatePropagation();
+    },
+    true
+  );
+
+  // Barba also owns popstate. For an unknown destination, reload the real
+  // document instead of issuing an XHR that must fail with HTTP 404.
+  window.addEventListener(
+    'popstate',
+    (event) => {
+      if (!isUnknownPageRoute(window.location.href)) return;
+      event.stopImmediatePropagation();
+      window.location.reload();
+    },
+    true
+  );
+}

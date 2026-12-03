@@ -50,12 +50,10 @@ async function focusIndicator(page: Page) {
 
 /**
  * The gallery's text (starring line, review quotes) animates in after the
- * intro. For that the runtime splits each paragraph into fragments and, while
- * it is split, carries the original text in `aria-label` on the <p>; when the
- * animation has finished it restores the plain paragraph. A scan is only
- * reproducible in the restored state, so wait for it: the intro overlay is
- * gone and no paragraph is split any more. (If the runtime ever left the
- * paragraphs split, this would time out and fail — it cannot hide that.)
+ * intro. The runtime splits each paragraph into line elements for that
+ * animation and restores the plain paragraph afterwards. Wait for the intro
+ * overlay to release the gallery and for any SplitText-created `aria-label` to
+ * be gone, so a scan always sees the settled state.
  */
 async function waitForGalleryTextSettled(page: Page): Promise<void> {
   await expect(page.locator('[data-disc-preloading]')).toHaveCount(0, { timeout: 60_000 });
@@ -78,35 +76,39 @@ test.describe('accessibility — automated scans (axe-core)', () => {
     await expectScanMatchesKnown(page, 'television');
   });
 
-  test('KNOWN GAP (WCAG 4.1.2, transient): while gallery text animates in, aria-label sits on <p> elements', async ({
+  test('split gallery text stays readable without putting aria-label on paragraphs', async ({
     page,
   }) => {
-    // Documented in docs/TESTING_AUDIT.md. `aria-label` is not allowed on an
-    // element with no role such as <p> (axe: aria-prohibited-attr). The
-    // runtime's text splitter does exactly that for the duration of each text
-    // animation. This test pins the behaviour deterministically by recording
-    // every paragraph that receives an aria-label during the intro; when the
-    // runtime is fixed it fails, and the expectation becomes `toEqual([])`.
+    // `aria-label` is not allowed on an element with no role such as <p>
+    // (axe: aria-prohibited-attr), and the old auto-generated labels also
+    // joined separate lines without a space. The runtime now splits with
+    // SplitText's `aria: "none"`: the real line text remains exposed, with
+    // no prohibited attribute and no synthetic name.
     await page.addInitScript(() => {
-      const seen = new Set<string>();
-      (window as unknown as { __a24LabelledParagraphs: Set<string> }).__a24LabelledParagraphs = seen;
-      new MutationObserver((records) => {
-        for (const record of records) {
-          const element = record.target as Element;
-          if (element.tagName === 'P' && element.hasAttribute('aria-label')) {
-            seen.add(element.getAttribute('data-film-target') ?? element.className);
+      const state = { labelled: new Set<string>(), lines: new Set<string>() };
+      (window as unknown as { __a24SplitText: typeof state }).__a24SplitText = state;
+      new MutationObserver(() => {
+        for (const element of Array.from(document.querySelectorAll('p[aria-label]'))) {
+          state.labelled.add(element.getAttribute('data-film-target') ?? element.className);
+        }
+        for (const line of Array.from(document.querySelectorAll('.disc-line'))) {
+          if (line.getAttribute('aria-hidden') !== 'true') {
+            state.lines.add((line.textContent ?? '').replace(/\s+/g, ' ').trim());
           }
         }
-      }).observe(document, { subtree: true, attributes: true, attributeFilter: ['aria-label'] });
+      }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-label'] });
     });
     await gotoRoute(page, '/');
     await waitForGalleryTextSettled(page);
 
-    const labelled = await page.evaluate(() => [
-      ...(window as unknown as { __a24LabelledParagraphs: Set<string> }).__a24LabelledParagraphs,
-    ]);
-    expect(labelled.sort()).toEqual(['review-testimonial', 'starring']);
-    // …and none of it remains once the text has settled.
+    const split = await page.evaluate(() => {
+      const state = (window as unknown as {
+        __a24SplitText: { labelled: Set<string>; lines: Set<string> };
+      }).__a24SplitText;
+      return { labelled: [...state.labelled], lines: [...state.lines] };
+    });
+    expect(split.labelled).toEqual([]);
+    expect(split.lines.length, 'the split lines were exposed to assistive technology').toBeGreaterThan(0);
     await expect(page.locator('p[aria-label]')).toHaveCount(0);
   });
 
@@ -124,7 +126,39 @@ test.describe('accessibility — automated scans (axe-core)', () => {
   test('404 page', async ({ page }) => {
     await page.goto('/definitely-not-a-route', { waitUntil: 'load' });
     await expect(page.locator('[data-scroll-next]')).toHaveAttribute('data-scroll-next-ready', 'true');
+    await expect(page.locator('a.nav-logo')).toHaveAccessibleName('A24 home');
     await expectScanMatchesKnown(page, 'not-found');
+  });
+
+  test('the production shelf link and credit expose their visible text as the accessible name', async ({
+    page,
+    catalog,
+  }) => {
+    for (const slug of ['tony', 'beef']) {
+      const production = catalog.bySlug(slug);
+      await gotoRoute(page, `/production/${slug}`, { gallery: false });
+      const shelf = page.locator('section[data-scroll-next]');
+      await shelf.scrollIntoViewIfNeeded();
+      await expect(shelf).toHaveAttribute('data-scroll-next-ready', 'true');
+
+      const link = shelf.locator('[data-scroll-next-link]');
+      await expect(link).toHaveAttribute('aria-label', /^Next (film|show): \S/);
+      const href = await link.getAttribute('href');
+      const nextSlug = href?.split('/').filter(Boolean).pop() ?? '';
+      const next = catalog.bySlug(nextSlug);
+      const expectedKicker = production.category === 'Film' ? 'Next film' : 'Next show';
+      // The production shelf link is a runtime hit target and is display:none
+      // in this non-random layout; the attribute still has to be well formed
+      // (it used to be ": Marty Supreme"). The visible, focusable credit link
+      // below is the one whose accessible name a visitor actually encounters.
+      await expect(link).toHaveAttribute('aria-label', `${expectedKicker}: ${next.title}`);
+
+      const credit = shelf.locator('[data-scroll-next-credit]');
+      await expect(credit).not.toHaveAttribute('aria-label', /.*/);
+      const visible = (await credit.innerText()).replace(/\s+/g, ' ').trim();
+      await expect(credit).toHaveAccessibleName(visible, { ignoreCase: true });
+      expect(visible.toLowerCase()).toContain('by ravi');
+    }
   });
 
   test('films gallery with the Index dropdown open', async ({ page }) => {
@@ -247,17 +281,15 @@ test.describe('accessibility — keyboard', () => {
     }
   });
 
-  test('KNOWN GAP (WCAG 2.4.7): the focusable gallery has no CSS focus indicator', async ({ page }) => {
-    // Correct behaviour: a focused gallery shows a visible indicator.
-    // Actual: site.css sets `[data-disc-gallery]:focus-visible { outline: none; box-shadow: none }`.
-    // This test pins the current state so the gap is tracked; when the
-    // stylesheet is fixed it fails and must be replaced by the positive check.
+  test('the focusable gallery shows a visible keyboard focus indicator', async ({ page }) => {
     await gotoRoute(page, '/');
     const stops = await tabStops(page, 20);
     const gallery = stops.find((stop) => stop.tag === 'section');
     expect(gallery, 'the gallery is reachable with Tab').toBeDefined();
     expect(gallery!.focusVisible).toBe(true);
-    expect(gallery!.hasIndicator, 'documented gap — see docs/TESTING_AUDIT.md').toBe(false);
+    expect(gallery!.hasIndicator).toBe(true);
+    expect(gallery!.outlineStyle).not.toBe('none');
+    expect(gallery!.outlineWidth).toBeGreaterThanOrEqual(1);
   });
 
   test('the gallery is a focusable, named carousel that announces the active film', async ({
@@ -414,45 +446,35 @@ test.describe('accessibility — keyboard', () => {
 test.describe('accessibility — keyboard with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  test('KNOWN GAP (dialog pattern): with reduced motion, opening the trailer leaves focus on no element', async ({
+  test('with reduced motion, opening the trailer moves focus into the dialog', async ({
     page,
   }) => {
-    // Correct behaviour (WAI-ARIA dialog pattern, and what the site does with
-    // animations enabled): focus moves into the dialog when it opens.
-    // Actual with `prefers-reduced-motion: reduce`: the page behind becomes
-    // inert and focus is left on no element; the next Tab enters the dialog.
-    // Pinned so the gap is tracked — replace with the positive check once fixed.
     await gotoRoute(page, PRODUCTION_ROUTE, { gallery: false });
     const trigger = page.locator('[data-trailer-src]');
     await trigger.scrollIntoViewIfNeeded();
     await trigger.focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('[data-trailer-lightbox]')).toHaveAttribute('data-trailer-status', 'open');
+    const dialog = page.locator('[data-trailer-lightbox]');
+    await expect(dialog).toHaveAttribute('data-trailer-status', 'open');
 
-    // Give a late focus move every chance to happen before concluding.
-    let movedInside = false;
-    try {
-      await expect
-        .poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-trailer-lightbox]')), {
-          timeout: 5_000,
-        })
-        .toBe(true);
-      movedInside = true;
-    } catch {
-      movedInside = false;
-    }
-    expect(movedInside, 'documented gap — see docs/TESTING_AUDIT.md').toBe(false);
-    // Focus is not stranded on the page behind the modal either…
+    await expect
+      .poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-trailer-lightbox]')))
+      .toBe(true);
     await expect(trigger).not.toBeFocused();
-    // …and the dialog is still reachable and closable from the keyboard.
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
-    expect(
-      await page.evaluate(() => !!document.activeElement?.closest('[data-trailer-lightbox]')),
-      'Tab enters the dialog'
-    ).toBe(true);
+
+    for (let i = 0; i < 12; i += 1) {
+      await page.keyboard.press('Tab');
+      expect(
+        await page.evaluate(() => {
+          const el = document.activeElement;
+          if (!el || el === document.body || el === document.documentElement) return 'none';
+          return el.closest('[data-trailer-lightbox]') ? 'dialog' : `page:${el.tagName}`;
+        }),
+        `Tab #${i + 1} stays inside the dialog`
+      ).not.toMatch(/^page:/);
+    }
     await page.keyboard.press('Escape');
-    await expect(page.locator('[data-trailer-lightbox]')).toHaveAttribute('data-trailer-status', 'closed');
+    await expect(dialog).toHaveAttribute('data-trailer-status', 'closed');
     await expect(trigger).toBeFocused();
   });
 });

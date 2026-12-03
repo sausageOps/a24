@@ -43,6 +43,8 @@ No environment variables are required.
 | `npm run test:unit` / `test:components` | Vitest: pure logic / React components in jsdom |
 | `npm run test:e2e` | Playwright browser tests against the production build (gallery, Barba navigation and history, production pages, trailer lightbox, 404, responsive, reduced motion, accessibility) |
 | `npm run test:visual` | Screenshot comparison against committed baselines (`test:visual:update` regenerates them — see [docs/VISUAL_REGRESSION.md](docs/VISUAL_REGRESSION.md)) |
+| `npm run perf:baseline` | Production build + five cold-cache and five warm-cache Chromium measurements per audited route; writes raw samples and median/range summaries under `test-results/` |
+| `npm run perf:measure` | Same production measurement against the existing `dist/`; set `PERFORMANCE_OUTPUT=test-results/<name>.json` to keep before/after runs (see [docs/PERFORMANCE_AUDIT.md](docs/PERFORMANCE_AUDIT.md)) |
 | `npm run test:a11y` / `test:responsive` | Accessibility / responsive + reduced-motion browser tests only |
 | `npm run test:servers` | Builds, then runs the route, asset and host suites against the production, dev and preview servers |
 | `npm run test:legacy` | The exact command `npm test` ran before Phase 4 (assets → render → content → content-edit → routes → runtime) |
@@ -199,8 +201,10 @@ Platform requirements and limitations are documented in
   rejects any other value. Phase 3 confirmed there is no safe configuration hook; future externalisation
   requires legitimate source-level changes, not a second DOM writer (see
   docs/RUNTIME_ARCHITECTURE.md).
-- The build is a single self-contained `index.html` (~2 MB / ~626 kB gzip), so
-  the 404 document is the same size, and `build:static` duplicates it per route.
+- The build is a single self-contained `index.html` (~2 MB / ~577 kB Brotli /
+  ~626 kB gzip), so the 404 document is the same size, and `build:static`
+  duplicates it per route. `server.mjs` negotiates Brotli/gzip and revalidates
+  the shell with `ETag`/`304`; static hosts must provide their own compression.
 - Third-party trailer playback requires network access to YouTube; the rest of
   the site is fully local.
 

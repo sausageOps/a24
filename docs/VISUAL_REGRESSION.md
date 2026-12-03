@@ -151,6 +151,20 @@ SwiftShader, hermetic network, fonts/images awaited) and writes:
 - `docs/parity-evidence/coverage-matrix.{json,md}` — route × viewport coverage matrix (what is actually captured, asserted and missing)
 - `docs/parity-evidence/baseline-verification/` — baseline ↔ capture comparisons (pixelmatch-YIQ)
 
+### Phase 6 capture-state correction
+
+The `nav-index-open` interaction state now uses an optional `beforeFreeze`
+recipe so it is captured under the same conditions as the
+`films-index-open-desktop` baseline (the visual test focuses the Index toggle
+before `freeze()`; the generic interaction loop freezes first). The Phase 5
+267-pixel "dropdown-edge antialiasing" delta was a mid-transition scrollbar
+measurement plus a frozen-capture label-raster variation, not an application
+defect. After the correction, `baseline-verification/results.json` reports
+**9 / 9 within tolerance and 9 / 9 with 0 differing pixels** (4 byte-identical);
+the nine files in `tests/visual-baselines/` are unchanged. Full investigation,
+classification and before/after measurements:
+[VISUAL_CORRECTIONS.md](VISUAL_CORRECTIONS.md).
+
 How to review these: they are **evidence for the parity audit**
 ([VISUAL_PARITY_AUDIT.md](VISUAL_PARITY_AUDIT.md)), not pass/fail snapshots.
 `metrics/summary.json` lists every route/viewport with horizontal overflow,
@@ -159,9 +173,11 @@ findings. `baseline-verification/results.json` quantifies how close the fresh
 captures are to the nine approved baselines (MAE — a separate RGB metric — plus
 % differing pixels at the pixelmatch-YIQ colour-distance threshold; the
 comparator uses the distance + maxDelta rule only, not pixelmatch's full
-anti-alias pipeline — see the `parity-diff.mjs` header). A change to the accepted
-appearance still goes through the baseline process above; the parity corpus is
-regenerated deliberately with `npm run parity:capture` and reviewed in the PR.
+anti-alias pipeline — see the `parity-diff.mjs` header). After Phase 6 all nine
+comparisons have 0 differing pixels at the threshold; the maximum MAE is
+0.018. A change to the accepted appearance still goes through the baseline
+process above; the parity corpus is regenerated deliberately with
+`npm run parity:capture` and reviewed in the PR.
 
 ## Verified in this repository
 

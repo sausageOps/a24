@@ -55,7 +55,7 @@ No environment variables are required.
 | `npm run test:assets` | Verifies every referenced local asset + lists external hosts |
 | `npm run build:static` | Build + real `dist/<route>/index.html` files for hosts without rewrite rules |
 | `npm run parity:capture` | Phase 5 parity evidence: deterministic screenshots/metrics for all 26 routes + interaction states into `docs/parity-evidence/` (needs the production server on `:4175`, see `scripts/parity-capture.mjs`) |
-| `npm run parity:diff` | Pixel comparison evidence (side-by-side, overlay, diff, pixelmatch-YIQ distance) — verifies the nine approved baselines against fresh captures |
+| `npm run parity:diff` | Pixel comparison evidence (side-by-side, overlay, diff, pixelmatch-YIQ distance) — verifies the nine approved baselines against fresh captures; after Phase 6 all nine have 0 differing pixels at the configured threshold |
 | `npm run parity:content` | Content parity diff: reference-site records vs local data + local render (see `docs/VISUAL_PARITY_AUDIT.md`) |
 | `npm run parity:coverage` | Route × viewport coverage matrix of the parity corpus (`docs/parity-evidence/coverage-matrix.{json,md}`) |
 
@@ -173,6 +173,8 @@ Platform requirements and limitations are documented in
 | [docs/TESTING.md](docs/TESTING.md) | How to run every test layer, what each one proves, debugging failures, writing tests, CI |
 | [docs/TESTING_AUDIT.md](docs/TESTING_AUDIT.md) | What is and is not covered, executed results, defects and known gaps found by the tests |
 | [docs/VISUAL_REGRESSION.md](docs/VISUAL_REGRESSION.md) | Screenshot baselines: coverage, determinism, reviewing and updating |
+| [docs/VISUAL_PARITY_AUDIT.md](docs/VISUAL_PARITY_AUDIT.md) | Phase 5 content/visual parity evidence and the unverified original-pixel status |
+| [docs/VISUAL_CORRECTIONS.md](docs/VISUAL_CORRECTIONS.md) | Phase 6 discrepancy register and the Index-open capture-state correction (no app/baseline changes) |
 | [docs/MANUAL_QA.md](docs/MANUAL_QA.md) | Browser checks that are still manual (see TESTING_AUDIT for what is now automated) |
 | `*.md` in the repo root | Phase-0 migration/parity audits, kept for history |
 

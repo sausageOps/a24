@@ -521,9 +521,21 @@ async function main() {
       viewport: VP_1440,
       route: '/',
       gallery: true,
+      // Capture-state equivalence: visual.spec.ts focuses the Index toggle
+      // BEFORE freeze(), while the generic interaction loop below freezes
+      // first. Opening after the freeze advanced only 300 ms of a 620 ms
+      // transition, leaving the scrollbar thumb at its 20% minimum clamp and
+      // producing the 267 px baseline delta investigated in Phase 6. Run the
+      // focus/open step before the freeze so this state is captured under the
+      // same conditions as the approved baseline.
+      async beforeFreeze(page) {
+        await page.locator('[data-dropdown-toggle]').focus();
+        await page.waitForFunction(
+          () => document.querySelector('[data-nav-dropdown]')?.getAttribute('data-nav-dropdown') === 'open'
+        );
+        await page.locator('.nav-dropdown__link').first().waitFor({ state: 'visible' });
+      },
       async run(page) {
-        await page.evaluate(() => (document.querySelector('[data-dropdown-toggle]'))?.focus());
-        await advance(page, 300);
         const state = await page
           .locator('[data-nav-dropdown]')
           .getAttribute('data-nav-dropdown');
@@ -712,6 +724,7 @@ async function main() {
         await page.goto(spec.route, { waitUntil: 'load', timeout: 60_000 });
         await waitReady(page, { gallery: spec.gallery });
         process.stdout.write(`[ready] ${spec.name}\n`);
+        if (spec.beforeFreeze) await spec.beforeFreeze(page);
         await freeze(page); // settled + clock paused
         const note = await spec.run(page);
         process.stdout.write(`[ran] ${spec.name} ${JSON.stringify(note)}\n`);

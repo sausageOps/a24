@@ -4,6 +4,8 @@ import { getCategories, SITE_CONFIG } from '../data/siteConfig';
 export interface RuntimeConfiguration {
   counterStart: string;
   preloaderCaption: string;
+  preloaderStartYear: number;
+  consoleBanner: string;
   homeAriaLabel: string;
   indexLabel: string;
   navigationAriaLabel: string;
@@ -18,11 +20,19 @@ export interface RuntimeConfiguration {
 }
 
 export function getRuntimeConfiguration(): RuntimeConfiguration {
+  const configuredStartYear = SITE_CONFIG.preloader.startYear;
+  const preloaderStartYear =
+    Number.isInteger(configuredStartYear) && configuredStartYear >= 1000 && configuredStartYear <= 9999
+      ? configuredStartYear
+      : new Date().getFullYear();
+
   return {
     // The original ticker supports an optional A followed by up to three digits.
     // Use a neutral numeric start for other brand names rather than showing A24.
     counterStart: /^(?:A?\d{1,3})$/.test(SITE_CONFIG.preloader.counterStart) ? SITE_CONFIG.preloader.counterStart : /^A\d{1,3}$/.test(SITE_CONFIG.brandName) ? SITE_CONFIG.brandName : '0',
     preloaderCaption: SITE_CONFIG.preloader.captionTemplate.replace(/\{brand\}/gi, () => SITE_CONFIG.brandName),
+    preloaderStartYear,
+    consoleBanner: typeof SITE_CONFIG.consoleBanner === 'string' ? SITE_CONFIG.consoleBanner : '',
     homeAriaLabel: `${SITE_CONFIG.brandName} home`,
     indexLabel: SITE_CONFIG.nav.indexLabel,
     navigationAriaLabel: SITE_CONFIG.nav.ariaLabel,

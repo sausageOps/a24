@@ -36,6 +36,8 @@ try {
     ["family: 'Ppeiko', src: '/fonts/PPEiko-Regular.woff2'", "family: 'FixtureHeading', src: '/fonts/fixture-heading.woff2'"],
     ["grain: '/images/noise_1noise.avif'", "grain: '/images/webclip.png'"],
     ["title: 'A24 — Films'", "title: 'Fixture Home'"],
+    ["startYear: 2012", "startYear: 2019"],
+    ["line1: 'An experiment by',\n    line2: 'Ravi Klaassens',\n    logoSrc: '',", "line1: 'Built by',\n    line2: 'Fixture Studio',\n    logoSrc: '/images/webclip.png',"],
     ["Explore A24's acclaimed film catalog featuring award-winning independent cinema from visionary directors. Discover upcoming releases and praised movies.", "A changed home description for this fixture."],
     ["A changed home description for this fixture.\", ogImage: '/images/a24thumb.png'", "A changed home description for this fixture.\", ogImage: '/images/webclip.png'"],
   ];

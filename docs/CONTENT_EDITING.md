@@ -1,342 +1,320 @@
-# Editing content
+# Content & Brand Editing Guide
 
-Everything the site shows about a film or series is defined **once**, in
-`src/data/productions.ts`. Everything site-wide (brand, nav labels, route
-paths, button labels, default page metadata) is defined once in
-`src/data/siteConfig.ts`. There is no CMS, database or build-time generation
-step — edit the TypeScript, save, and the dev server (`npm run dev`) reloads.
+All customer-facing text, branding, typography, palette colors, category galleries, routes, labels, preloader configuration, footer credit, optional console banner, and production entries live in **two TypeScript modules**:
 
-After any edit:
+1. **`src/data/siteConfig.ts`** — Site-wide identity, theme, categories, routes, labels, preloader, footer credit, and optional console banner.
+2. **`src/data/productions.ts`** — The catalog array (`PRODUCTIONS`) driving every gallery, Index dropdown, detail page, next-item shelf, route manifest, and per-route metadata block.
 
-```bash
-npm run validate:content     # every record, asset, route and label — exact record + field on failure
-npm run test:content         # the architecture tests (helpers, routes, consumers)
-npm run typecheck            # TypeScript
-npm run build                # only when preparing a release
-```
+Supporting module: `src/data/signatureSvg.ts` stores the default inline SVG path for the reference footer credit (`DEFAULT_CREDIT_SIGNATURE`).
 
-Field reference: [CONTENT_ARCHITECTURE.md](CONTENT_ARCHITECTURE.md).
-
----
-
-## 1. Where the production records live
-
-`src/data/productions.ts` exports one array, `PRODUCTIONS`, of 24 records —
-the 12 **films first**, then the 12 **television** productions. The array order
-is the gallery order and the "next production" order. A record looks like this
-(real record, abbreviated):
-
-```ts
-{
-  id: "tony",
-  slug: "tony",
-  title: "Tony",
-  category: "Film",
-  releaseYear: "2026",
-  synopsis: "Nineteen-year-old Anthony Bourdain walks into a Provincetown kitchen and finds his life.",
-  metaDescription: "Nineteen-year-old Anthony Bourdain walks into a Provincetown kitchen and finds his life. Tony (2026), an A24 biographical comedy drama — trailer, cast, reviews.",
-  credits: {
-    directors: ["Matt Johnson"],
-    writers: ["Matt Johnson", "Matthew Miller", "Todd Bartels", "Lou Howe"],
-    cast: ["Dominic Sessa", "Emilia Jones", "Leo Woodall", "Antonio Banderas", "Stavros Halkias"]
-  },
-  metadata: { genres: ["Biographical", "Comedy", "Drama"], languages: ["English"], runtime: "1:46:00" },
-  reviews: [
-    { publication: "…", testimonial: "…", stars: 4.5 },
-    { publication: "…", testimonial: "…", stars: 4.5 }
-  ],
-  awards: [],
-  artwork: {
-    disc:          { src: "/media/films/tony/disc.webp",    alt: "Tony disc artwork" },
-    trailerPoster: { src: "/media/films/tony/trailer.webp", alt: "Tony — trailer still" },
-    vector:        { src: "/media/films/tony/vector.webp",  alt: "" }
-  },
-  trailer: { quote: "…", youtubeId: "k1MVnzd2aVc" },
-  links: {
-    streaming: "https://tv.apple.com/movie/tony/umc.cmc.…",
-    purchase:  "https://shop.a24films.com/products/tony-blu-ray"
-  }
-}
-```
-
-## 2. The complete production data structure
-
-See the TypeScript listing in
-[CONTENT_ARCHITECTURE.md › TypeScript data model](CONTENT_ARCHITECTURE.md#typescript-data-model-srctypesproductionts).
-Required vs optional at a glance:
-
-- **Always required:** `id`, `slug`, `title`, `category`, `releaseYear`,
-  `synopsis`, `metaDescription`, `credits.directors/writers/cast`,
-  `metadata.genres`, `metadata.languages`, `reviews` (≥ 2), `awards` (may be
-  `[]`), `artwork.disc/trailerPoster/vector`, `trailer.quote`, and at least one
-  of `trailer.youtubeId` / `trailer.localVideo`.
-- **Films only:** `metadata.runtime`. **Television only:** `metadata.episodes`.
-- **Optional everywhere:** `credits.additional`, `metadata.additional`,
-  `reviews[].author`, `trailer.localVideo`, `links.*`.
-
-## 3. How to edit a title
-
-Change `title` only:
-
-```ts
-title: "Tony",          →   title: "Tony: A Bourdain Story",
-```
-
-`slug` and `id` stay as they are, so the URL `/production/tony` keeps working.
-The gallery, the Index dropdown, the detail page `<h1>`, the browser tab /
-`og:title` (`A24 — Tony: A Bourdain Story`) and the UP NEXT shelf all follow
-automatically — there is no second place to edit.
-
-If the title contains a double quote, escape it (`\"`) or use single quotes.
-
-## 4. How to edit credits
-
-`credits.directors`, `credits.writers` and `credits.cast` are arrays in display
-order. Add, remove or reorder entries:
-
-```ts
-cast: ["Dominic Sessa", "Emilia Jones", "Leo Woodall", "Antonio Banderas", "Stavros Halkias", "New Actor"],
-```
-
-- The detail page lists the whole cast; the gallery lists the first
-  `SITE_CONFIG.gallery.castLimit` (5) names.
-- Names are plain strings; keep the spelling used in billing (accents and
-  curly apostrophes are fine, UTF-8).
-- A credit block beyond the three standard ones (e.g. `BASED ON`) goes in
-  `credits.additional: [{ label: "BASED ON", names: ["…"] }]`; it renders after
-  `STARRING`.
-
-## 5. How to change a synopsis
-
-Replace `synopsis` (shown on the production page). This is independent of
-`metaDescription` (the search-engine snippet, which usually also names the year
-and the brand) — update both when the synopsis changes materially.
-
-## 6. How to edit reviews
-
-`reviews` are `{ publication, testimonial, stars }` in display order. The
-gallery shows the first two as its testimonials and uses them when rotating
-discs, so keep **at least two** and put the strongest first.
-
-```ts
-{ publication: "The New Yorker", testimonial: "A Work Of Meticulous Composition", stars: 5 },
-{ publication: "The New York Times", testimonial: "Like Almost Nothing You've Seen", stars: 4.5 },
-```
-
-- `testimonial` is the quotation exactly as displayed (no surrounding quote
-  marks — the runtime adds them).
-- `stars` is a number from 0 to 5 in half steps (`5`, `4.5`, `4`).
-- `author` is optional and currently unused by the reference content; add it
-  only if the source attributes the quote.
-
-## 7. How to add awards
-
-`awards` are `{ category, winner }` pairs — `category` is *what* won
-(`"BEST ACTOR"`), `winner` is the awarding body (`"GOLDEN GLOBES"`), both
-uppercase as displayed. Add entries in display order:
-
-```ts
-awards: [
-  { category: "BEST ACTOR", winner: "GOLDEN GLOBES" },
-  { category: "SILVER LION", winner: "VENICE FILM FESTIVAL" },
-  { category: "+12 more", winner: "" }          // optional final summary line
-]
-```
-
-The `"+N more"` line is the **only** entry allowed to have an empty `winner`,
-and it must be last. With no awards, leave `awards: []` — the section keeps its
-layout.
-
-## 8. How to replace disc artwork
-
-1. Put the new file in `public/media/films/<slug>/` (or `public/media/tv/<slug>/`)
-   — WebP, same dimensions as the current disc.
-2. Point `artwork.disc.src` at it and update `artwork.disc.alt`:
-
-```ts
-disc: { src: "/media/films/tony/disc-v2.webp", alt: "Tony disc artwork" },
-```
-
-The disc is used by the Three.js gallery, the Index scroll target and the UP
-NEXT shelf, so all three change together. Keep `alt` non-empty — it is the
-accessible name of the artwork.
-
-## 9. How to replace a trailer poster
-
-Same pattern for `artwork.trailerPoster` (landscape still shown behind
-**WATCH TRAILER**, also used as the page's `og:image`):
-
-```ts
-trailerPoster: { src: "/media/films/tony/trailer-v2.webp", alt: "Tony — trailer still" },
-```
-
-`artwork.vector` (the decorative graphic lower on the page) works the same way;
-its `alt` stays `""` because it is decorative.
-
-## 10. How to update trailer IDs
-
-`trailer.youtubeId` is the 11-character id, not a URL:
-
-```ts
-trailer: { quote: "I like it in here", youtubeId: "0HjdiohVOik" },
-```
-
-For `https://www.youtube.com/watch?v=0HjdiohVOik` the id is `0HjdiohVOik`; for
-`https://youtu.be/0HjdiohVOik` it is the last path segment. Validation rejects
-anything that is not exactly 11 `[A-Za-z0-9_-]` characters.
-
-If you host the trailer yourself, add `trailer.localVideo: "/media/films/tony/trailer.mp4"`
-(file under `public/`); it takes precedence over the YouTube id and plays in
-the lightbox without the YouTube iframe. If **both** are absent the page simply
-does not render the trailer control.
-
-## 11. How to update external links
-
-`links.streaming` and `links.purchase` are plain `https://` URLs; their button
-labels (`WATCH ONLINE`, `GET IN BLU-RAY`) are shared and live in
-`SITE_CONFIG.labels.links`.
-
-```ts
-links: {
-  streaming: "https://tv.apple.com/movie/tony/umc.cmc.…",
-  purchase: "https://shop.a24films.com/products/tony-blu-ray"
-}
-```
-
-Omit a key to hide that button. For a CTA with its own label, use
-`links.additional: [{ label: "GET ON DVD", url: "https://…" }]` — rendered after
-the two standard buttons.
-
-## 12. How to add a new film
-
-1. Create `public/media/films/<new-slug>/` with `disc.webp`, `trailer.webp`,
-   `vector.webp` (match the existing files' dimensions).
-2. In `PRODUCTIONS`, insert the record **among the films** at the
-   position it should appear in the gallery:
-
-```ts
-{
-  id: "new-film", slug: "new-film", title: "New Film", category: "Film",
-  releaseYear: "2026",
-  synopsis: "…", metaDescription: "…",
-  credits: { directors: ["…"], writers: ["…"], cast: ["…"] },
-  metadata: { genres: ["Drama"], languages: ["English"], runtime: "1:45:00" },
-  reviews: [{ publication: "…", testimonial: "…", stars: 5 }, { publication: "…", testimonial: "…", stars: 4.5 }],
-  awards: [],
-  artwork: { disc: { src: "/media/films/new-film/disc.webp", alt: "New Film disc artwork" },
-             trailerPoster: { src: "/media/films/new-film/trailer.webp", alt: "New Film — trailer still" },
-             vector: { src: "/media/films/new-film/vector.webp", alt: "" } },
-  trailer: { quote: "…", youtubeId: "xxxxxxxxxxx" },
-  links: { streaming: "https://…" }
-}
-```
-
-3. Default content validation permits a different record count. The historical
-   reference tests still pin the original dataset and must be updated when
-   intentionally replacing it.
-4. Run `npm run validate:content && npm test`. The new route
-   `/production/new-film` exists automatically (`ROUTE_PATHS`, `routes.json`,
-   `_redirects` on the next build).
-
-## 13. How to add a television production
-
-Identical, with `category: "Television"`, `metadata.episodes` instead of
-`runtime`, a `releaseYear` that may be a run (`"2026–"`), artwork under
-`public/media/tv/<slug>/`, and the record placed **after the films**.
-
-## 14. How to remove a production safely
-
-1. Delete the record from `PRODUCTIONS` (and, if nothing else uses them, its
-   files under `public/media/...`).
-2. Update historical reference-test expectations as appropriate; do not delete assets until their other references are checked.
-3. Run `npm run validate:content && npm test && npm run build`.
-4. The route disappears everywhere at once (gallery, Index, shelf, `routes.json`,
-   `_redirects`). If the page was public, add a redirect from
-   `/production/<old-slug>` to `/` at your host so old links don't 404.
-
-Never "hide" a record by emptying its fields — validation requires them.
-
-## 15. How to validate content
+After **any** edit, run:
 
 ```bash
 npm run validate:content
-# CONTENT VALIDATION
-#   records: 24 (films 12, television 12)
-#   local asset references checked: 72 + 26 routes
-#   ✓ every record, asset, route and shared label is valid
 ```
-
-On failure every problem names the file, record and field:
-
-```
-✗ 2 problem(s):
-  - productions.ts → "tony" (Film) → releaseYear: must be "YYYY", "YYYY–" or "YYYY–YYYY", got "26"
-  - productions.ts → "tony" (Film) → artwork.disc.src: file does not exist: public/media/films/tony/disc.webp
-```
-
-What it checks: unique ids/slugs, categories, every required
-field, year/runtime/episode/star formats, review and award structures, https
-links, YouTube ids, asset existence + containment, alt text, every route
-resolving back to its record, the data-derived route table, shared labels, that
-`index.html` carries metadata tokens injected from `SITE_CONFIG.filmsMeta`, that its preload
-script carries the route tokens (and no literal copy of a route), and that required lightbox labels are nonempty. Use
-`--reference-fixture` to enforce the historical 24/12/12 counts, or
-`--expect-total 25 --expect-films 13` to enforce explicit counts; use `--json` for machine-readable output.
-
-Additional category definitions can be added to `SITE_CONFIG.additionalCategories`
-using `CategoryDefinition`: `id`, `contentCategory`, `path`, `label`,
-`navVisible`, `navOrder`, `meta`, `heading`, and runtime `namespace` (`films` or
-`television`). Add at least one record whose `category` matches `contentCategory`.
-The default Film and Television categories are still required; arbitrary namespace
-and removal of the defaults are not yet supported. Run `npm run validate:content`
-and `npm run test:category-acceptance`. See `KNOWN_LIMITATIONS.md` before relying
-on additional categories in production.
-
-## 16. How to run tests and rebuild the site
-
-| Command | What it proves |
-| --- | --- |
-| `npm run typecheck` | the data and components type-check |
-| `npm run validate:content` | content is complete and consistent (above) |
-| `npm run test:content` | 112 architecture checks: counts, helpers, routes, metadata, assets, validation guards, that gallery / Index / detail / shelf render exactly what the records say, and that the `index.html` preload script takes its routes from `SITE_CONFIG.routes` with unchanged behaviour |
-| `npm run test:content-edit` | 91 acceptance checks: a title/synopsis/year/credit edit, an artwork swap, an added test record, a removed field and a `SITE_CONFIG.routes` edit propagate (or are rejected) as expected — data edits run in memory; the brief on-disk edits behind the CLI / Vite-pipeline checks are restored and hash-verified |
-| `npm run test:render` | all 26 routes + 404 server-render (Phase 1) |
-| `npm run test:assets` | every referenced local asset exists (Phase 1) |
-| `npm run build && npm run test:routes` | 226 HTTP route/asset/security checks against the production server (Phase 1) |
-| `npm test` | the fast browser-free suite: typechecks → content validation → unit + component tests → assets → render → content → content-edit → runtime → build → build output → routes → HTTP security (see [TESTING.md](TESTING.md)) |
-| `npm run test:e2e` | browser tests against the production build. Most expectations are read from the catalog, but some pin the current line-up (12 films / 12 series, the first and last titles, the `tony` page) and `npm run test:visual` compares screenshots of the first film, the first series and `tony` — after editing those, update the expectations and regenerate the baselines ([VISUAL_REGRESSION.md](VISUAL_REGRESSION.md)) |
-| `npm run build` | production bundle + `404.html`, `routes.json`, `_redirects` |
-| `npm run build:static` | additionally writes real `dist/<route>/index.html` files with each route's title/description/og:image |
 
 ---
 
-### Quick reference: "I want to change X — where?"
+## 1. Replacing brand identity (`src/data/siteConfig.ts`)
 
-| Change | Edit |
+### Brand name, logo, and icons
+
+```ts
+brandName: 'Northstar Studio',
+homeCategoryId: 'photography',
+// Set logoSrc to a local image path (PNG/SVG/WebP under public/images/).
+// Leave logoSrc empty ('') to render the inline SVG fallback in SITE_CONFIG.svg.
+logoSrc: '/images/northstar-logo.svg',
+favicon: '/images/favicon.png',
+appleTouchIcon: '/images/webclip.png',
+```
+
+- Every path must start with `/` and point to an existing file in `public/`.
+- `Navbar` uses `SITE_CONFIG.logoSrc` when non-empty (skipping the inline `SITE_CONFIG.svg.a24Path1`/`a24Path2` paths) and falls back to inline SVG when `logoSrc` is `''`.
+- Gallery and 404 share images come from each category's `meta.ogImage` and `notFoundMeta.ogImage`; production routes use `artwork.trailerPoster.src` (falling back to the home category's `meta.ogImage` when omitted).
+
+### Colors, typography, and textures (`SITE_CONFIG.theme`)
+
+Fonts, colors, and textures are injected centrally into `<head>` by `vite.routePlugin.ts` during both `vite dev` and `vite build`. You do **not** need to hand-edit `index.html` or `@font-face` rules in `src/styles/site.css`.
+
+```ts
+theme: {
+  colors: {
+    black: '#0b0b0c',
+    grey: '#d6d3d1',
+    white: '#f4f4f0',
+    brand: '#891a20',
+  },
+  fonts: {
+    paragraph: { family: 'BrandSans', src: '/fonts/BrandSans-Medium.woff2', weight: 500, preload: true },
+    eyebrow: { family: 'BrandMono', src: '/fonts/BrandMono-Regular.woff2', weight: 400, preload: false },
+    heading: { family: 'BrandDisplay', src: '/fonts/BrandDisplay-Regular.woff2', weight: 400, preload: true },
+  },
+  textures: {
+    grain: '/images/noise_1noise.avif',
+    grid: '/images/grid-tile.svg',
+  },
+},
+```
+
+These map automatically to CSS custom properties `--brand-black`, `--brand-grey`, `--brand-white`, `--brand-accent`, `--brand-font-heading`, `--brand-font-paragraph`, `--brand-font-eyebrow`, `--brand-font-weight-medium`, `--brand-texture-grain`, and `--brand-texture-grid`. See [ASSET_MANAGEMENT.md](ASSET_MANAGEMENT.md) for font file rules and formats.
+
+### Preloader settings (`SITE_CONFIG.preloader`)
+
+```ts
+preloader: {
+  // Optional leading 'A' + 1–3 digits (e.g. 'A24', '0', '100'), or '' for automatic fallback.
+  counterStart: '0',
+  // '{brand}' is replaced with SITE_CONFIG.brandName.
+  captionTemplate: '{brand}',
+  // 4-digit integer (1000–9999). Default is 2012; animates up to the current year.
+  startYear: 2019,
+},
+```
+
+- `startYear` replaces the former hardcoded `2012` year inside `experienceCore.js`. If `startYear` is greater than or equal to the current year, the counter stays safely on `startYear`.
+- The runtime emits `data-preloader-start-year="<year>"` on `[data-preloader]` for automated verification.
+- `validate:content` requires `startYear` to be a 4-digit integer (`1000..9999`) and `counterStart` to match `/^(?:|A?\d{1,3})$/`.
+
+### Optional console banner (`SITE_CONFIG.consoleBanner`)
+
+```ts
+consoleBanner: '', // default: silent (no startup console banner)
+```
+
+The original hardcoded A24/Ravi ASCII console banner has been removed from `experienceCore.js`. Set `consoleBanner` to any non-empty string if you want to print a custom developer greeting on startup; leave it `''` to keep the browser console clean.
+
+### Production footer credit (`SITE_CONFIG.credit`)
+
+The footer credit block at the bottom of each production detail page (`[data-scroll-next-credit]`) is fully configurable and optional (`CreditConfig | null | undefined`):
+
+```ts
+// Option A: Custom local logo/signature image (hides default inline SVG)
+credit: {
+  enabled: true,
+  href: 'https://example.com/',
+  line1: 'Designed by',
+  line2: 'Northstar Studio',
+  logoSrc: '/images/studio-mark.svg',
+  logoAlt: '', // leave '' for decorative mark (aria-hidden="true")
+},
+
+// Option B: Custom inline monochrome SVG path
+credit: {
+  enabled: true,
+  href: 'https://example.com/',
+  line1: 'Designed by',
+  line2: 'Northstar Studio',
+  logoSrc: '',
+  svg: {
+    viewBox: '0 0 120 40',
+    path: 'M0 20 L120 20 ...',
+  },
+},
+
+// Option C: Text-only credit (no logo or SVG)
+credit: {
+  enabled: true,
+  href: 'https://example.com/',
+  line1: 'Archive by',
+  line2: 'Northstar Studio',
+  svg: null,
+},
+
+// Option D: Hide credit block completely
+credit: {
+  enabled: false,
+  href: '',
+  line1: '',
+  line2: '',
+},
+// or simply:
+credit: null,
+```
+
+- When `credit` is `null`, `undefined`, or `enabled: false`, `ProductionMain` omits `[data-scroll-next-credit]` cleanly (the runtime checks for the node before animating) and `validate:content` skips `credit.href` validation.
+- When enabled, `href` must be an `https://` URL, `logoSrc` (if non-empty) must exist in `public/`, and `svg` (if non-null) must define non-empty `viewBox` and `path`.
+
+---
+
+## 2. Managing categories (`SITE_CONFIG.categories`)
+
+`SITE_CONFIG.categories` is an ordered array of `CategoryDefinition` objects. You can **rename**, **add** (3+ galleries), **remove** (down to 1 gallery), or **replace** every default category (e.g. removing both `Film` and `Television`).
+
+```ts
+export interface CategoryDefinition {
+  /** Machine-friendly unique key (e.g. 'films', 'photography'). */
+  id: string;
+  /** Exact value stored in ProductionRecord.category. */
+  contentCategory: string;
+  /** Navigation & page heading label. */
+  label: string;
+  /** URL path; the category referenced by SITE_CONFIG.homeCategoryId serves '/'. */
+  path: string;
+  /** Per-route document title, description, and OG image. */
+  meta: PageMetaConfig;
+  /** Accessible gallery page heading. */
+  heading: string;
+  /** Whether to show in top navigation (optional; defaults visible). */
+  navVisible?: boolean;
+  /** Optional sort order in top navigation. */
+  navOrder?: number;
+  /** Shelf kicker label (defaults to `Next ${label}`). */
+  nextLabel?: string;
+  /** Shelf fallback back-link label (defaults to `All ${label}`). */
+  allLabel?: string;
+  /** Runtime visual namespace: 'films' or 'television'. */
+  namespace?: 'films' | 'television';
+}
+```
+
+### Example: replacing both default categories
+
+```ts
+homeCategoryId: 'photography',
+categories: [
+  {
+    id: 'photography',
+    contentCategory: 'Photography',
+    path: '/',
+    label: 'Photography',
+    navVisible: true,
+    navOrder: 0,
+    meta: {
+      title: 'Northstar — Photography',
+      description: 'Selected photographic series and monographs.',
+      ogImage: '/images/share-default.png',
+    },
+    heading: 'Discover Northstar Photography',
+    nextLabel: 'Next photo',
+    allLabel: 'All photography',
+    namespace: 'films',
+  },
+  {
+    id: 'journal',
+    contentCategory: 'Journal',
+    path: '/journal',
+    label: 'Journal',
+    navVisible: true,
+    navOrder: 1,
+    meta: {
+      title: 'Northstar — Journal',
+      description: 'Essays and behind-the-scenes process notes.',
+      ogImage: '/images/share-default.png',
+    },
+    heading: 'Discover Northstar Journal',
+    nextLabel: 'Next entry',
+    allLabel: 'All journal entries',
+    namespace: 'television',
+  },
+],
+```
+
+What updates automatically from `SITE_CONFIG.categories`:
+- Navbar links and Index dropdown filtering
+- Valid route list (`ROUTE_PATHS`, `dist/routes.json`, `dist/_redirects`, per-route `dist/<route>/index.html`)
+- Removed routes immediately return genuine HTTP `404`
+- Detail-page shelf kicker attributes (`data-scroll-next-kicker-film`, `data-scroll-next-kicker-television`) and runtime `nextLabel` / `allLabel` strings
+- Preloader left-side caption and per-route `<title>`/`og:*` tags
+
+> **Important:** Match every record's `category` field in `src/data/productions.ts` to a valid `contentCategory` in `SITE_CONFIG.categories`. `namespace` maps each category onto one of the runtime's two styling/transition presets (`'films'` or `'television'`); multiple categories may share a namespace.
+
+---
+
+## 3. Editing shared UI & lightbox labels (`SITE_CONFIG`)
+
+Shared interface copy lives in four sections of `SITE_CONFIG`:
+- `SITE_CONFIG.nav`: `indexLabel`, `ariaLabel`
+- `SITE_CONFIG.gallery`: `castLimit`, `keyboardHelp`, `ariaLabel`, `positionAnnouncement`, `starsLabel`, `roleDescription`
+- `SITE_CONFIG.notFound`: `shelfTitle`, `spinAriaLabel`
+- `SITE_CONFIG.labels`:
+  - `credits`: `directedBy`, `writtenBy`, `starring`
+  - `metadata`: `year`, `genre`, `languages`, `runtime`, `episodes`
+  - `links`: `streaming`, `purchase`
+  - `production`: `watchTrailer`, `shelfKicker`, `shelfTitle`, `shelfLinkAriaLabel`, `shelfBackLabel`
+  - `lightbox`: `dialogLabel`, `tapForSound`, `close`, `pause`, `play`, `offline`, `sound`, `maximize`, `minimize`, `offlineHeading`, `offlineMessage`, `timePlaceholder`
+
+All `lightbox` labels — including runtime-toggled `pause`/`play`/`offline`/`maximize`/`minimize` states and offline fallback copy — are passed into `experienceCore.js` via `RuntimeConfiguration.lightbox` and can be freely localized or customized.
+
+---
+
+## 4. Editing productions (`src/data/productions.ts`)
+
+Each entry in `PRODUCTIONS` conforms to `ProductionRecord` (`src/types/production.ts`).
+
+### Required fields
+
+| Field | Notes |
 | --- | --- |
-| Title in gallery / Index / page / tab | `title` |
-| URL of a production | `slug` (+ add a redirect for the old one) |
-| Director, writer, actor | `credits.*` |
-| Year or run of years | `releaseYear` |
-| Genre / language / runtime / episodes | `metadata.*` |
-| Synopsis | `synopsis` |
-| Google description | `metaDescription` |
-| Press quotes / stars | `reviews` |
-| Awards | `awards` |
-| Disc image / trailer still / vector | `artwork.*` (file in `public/media/…`) |
-| Trailer video | `trailer.youtubeId` or `trailer.localVideo` |
-| Quote beside the trailer button | `trailer.quote` |
-| Watch / Buy links | `links.*` |
-| Button labels, nav labels, brand, route paths | `src/data/siteConfig.ts` |
-| Number of cast names in the gallery | `SITE_CONFIG.gallery.castLimit` |
-| Films / Television / production route paths | `SITE_CONFIG.routes.*` — also drives the `index.html` preload script via tokens; never edit the route inside `index.html` |
-| Lightbox `PAUSE` / `MAXIMIZE` initial labels | `SITE_CONFIG.labels.lightbox.*` — passed into the runtime along with `play`, `offline`, `minimize` and offline notice strings |
+| `id` | Stable unique record identifier (equals `slug` by convention). |
+| `slug` | Unique lowercase URL-safe slug (`^[a-z0-9-]+$`). The route is `${SITE_CONFIG.routes.production}/${slug}` (default `/production/<slug>`). Changing `title` does **not** change the URL. |
+| `title` | Display title rendered in the gallery HUD, Index dropdown, detail hero, shelf, and `<title>`. |
+| `category` | Must match a `contentCategory` defined in `SITE_CONFIG.categories`. |
+| `releaseYear` | Display year or run range string (`"2026"`, `"2019–2026"`, `"2024–"`). |
+| `synopsis` | Synopsis paragraph on the production page. |
+| `artwork.disc` | Local `ImageAsset` (`{ src, alt }`) for the 3D gallery disc texture and 404 random-pick shelf. |
 
-## Brand identity assets
+### Optional fields (gracefully omitted when absent/empty)
 
-Change `brandName` and the gallery metadata in `src/data/siteConfig.ts`. The
-home shell metadata is injected from `filmsMeta` at serve/build time. Set
-`logoSrc` to a local image URL under `public/` to replace the inline reference
-logo, or leave it empty to retain it. Set `favicon` and `appleTouchIcon` to
-local public asset paths. Run content validation and visually inspect the logo
-size and contrast. The runtime and CSS retain other reference-specific behavior.
+Production detail pages cleanly collapse/omit optional sections across desktop, tablet, and mobile:
+- `metaDescription` (hand-written search/OG description; falls back when omitted)
+- `artwork.trailerPoster` (landscape still behind trailer CTA + Open Graph image) and `artwork.vector` (decorative vector graphic, `alt: ""`)
+- `reviews` (`Array<{ publication, testimonial, stars, author? }>`)
+- `credits` (`{ directors?, writers?, cast?, additional?: CreditGroup[] }`)
+- `metadata` (`{ genres?, languages?, runtime?, episodes?, additional?: MetadataItem[] }`)
+- `awards` (`Array<{ category, winner }>` — rendered into 6 pair slots + 1 summary slot; extra awards continue cleanly)
+- `links` (`{ streaming?, purchase?, additional?: Array<{ label, url }> }`)
+- `trailer` (`{ youtubeId?, localVideo?, quote? }` — `localVideo` preferred over YouTube when set; omitting hides the trailer CTA and lightbox trigger)
+
+### Example: adding a minimal new record
+
+```ts
+{
+  id: 'northern-light',
+  slug: 'northern-light',
+  title: 'Northern Light',
+  category: 'Photography', // matches SITE_CONFIG.categories[].contentCategory
+  releaseYear: '2026',
+  synopsis: 'Long-exposure coastal studies captured across winter tides.',
+  metaDescription: 'Northern Light — coastal monograph by Northstar Studio.',
+  credits: {
+    additional: [{ label: 'PHOTOGRAPHER', names: ['Alex Rivera'] }],
+  },
+  metadata: {
+    genres: ['Monograph'],
+    languages: ['English'],
+  },
+  artwork: {
+    disc: { src: '/media/photography/northern-light/disc.webp', alt: 'Northern Light disc cover' },
+    trailerPoster: { src: '/media/photography/northern-light/poster.webp', alt: 'Northern Light cover photograph' },
+    vector: { src: '/media/photography/northern-light/title.svg', alt: '' },
+  },
+  links: {
+    additional: [{ label: 'ORDER BOOK', url: 'https://example.com/northern-light' }],
+  },
+}
+```
+
+### Removing or reordering records
+
+- **Reorder:** Move items inside `PRODUCTIONS`. Gallery disc order, Index dropdown order, and the detail-page "Next" shelf order all follow array order within each category.
+- **Remove:** Delete the record from `PRODUCTIONS` and remove its unused folder under `public/media/`. Its old `/production/<slug>` route immediately returns HTTP `404` in dev, preview, and production builds.
+
+---
+
+## 5. Verification workflow after edits
+
+```bash
+npm run validate:content   # checks schema, routes, categories, preloader, credit, and asset files
+npm run test:assets        # confirms every referenced /images, /fonts, /media path exists on disk
+npm run typecheck          # confirms TypeScript types compile cleanly
+npm run build              # rebuilds dist/ including per-route HTML, routes.json, and _redirects
+```
+
+For full verification (including unit, component, content-edit, runtime, route, and security suites):
+
+```bash
+npm test
+```
+
+> **Note for `test:assets`:** `scripts/check-assets.mjs` scans all text in `src/**` (including comments) for paths matching `/(?:images|media|fonts|assets)/...`. Do **not** leave placeholder/example asset paths inside TypeScript comments in `src/`.

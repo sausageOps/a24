@@ -1,4 +1,27 @@
 import type { PageMetaConfig } from '../types/production';
+import { DEFAULT_CREDIT_SIGNATURE } from './signatureSvg';
+
+export interface CreditInlineSvg {
+  viewBox: string;
+  path: string;
+}
+
+export interface CreditConfig {
+  /** Set to false to hide the production footer credit block entirely. */
+  enabled?: boolean;
+  /** Destination URL (must be an absolute https:// URL when the credit is enabled). */
+  href: string;
+  /** Retained for reference; not rendered as aria-label so visible text supplies the accessible name. */
+  ariaLabel?: string;
+  line1: string;
+  line2: string;
+  /** Optional local image path under public/ for a custom signature or logo. Takes precedence over svg. */
+  logoSrc?: string;
+  /** Alternative text for logoSrc; leave empty when the adjacent credit lines already name the author. */
+  logoAlt?: string;
+  /** Optional inline SVG mark used when logoSrc is empty; set to null to omit the graphic. */
+  svg?: CreditInlineSvg | null;
+}
 
 export interface CategoryDefinition {
   id: string;
@@ -66,7 +89,9 @@ export const SITE_CONFIG = {
   } satisfies PageMetaConfig,
   nav: { indexLabel: 'Index', ariaLabel: 'Main' },
   /** The ticker supports an optional A and up to three digits; empty selects a safe automatic value. */
-  preloader: { counterStart: '', captionTemplate: '{brand} {page}' },
+  preloader: { counterStart: '', captionTemplate: '{brand} {page}', startYear: 2012 },
+  /** Optional message logged to the browser console on startup; empty disables the banner. */
+  consoleBanner: '' as string,
   gallery: {
     /** How many cast members the gallery panel lists (the production page lists all). */
     castLimit: 5,
@@ -121,11 +146,15 @@ export const SITE_CONFIG = {
     spinAriaLabel: 'Spin the disc for another random production',
   },
   credit: {
+    enabled: true,
     href: 'https://www.raviklaassens.com/',
     ariaLabel: 'An experiment by Ravi Klaassens (raviklaassens.com)',
     line1: 'An experiment by',
     line2: 'Ravi Klaassens',
-  },
+    logoSrc: '',
+    logoAlt: '',
+    svg: DEFAULT_CREDIT_SIGNATURE,
+  } as CreditConfig | null | undefined,
   svg: {
     a24Path1:
       'M12.0456 1.94642C12.0883 1.91983 12.1393 1.90006 12.1796 1.87455C13.9898 0.727347 16.1146 2.72865 15.054 4.60524C14.4761 5.6276 13.2413 5.86106 12.2685 5.35496C11.93 5.17889 11.5962 4.77068 11.4465 4.42277C10.854 2.87871 11.7747 1.22522 13.2257 0.574197C14.5991 -0.0420437 16.2422 -0.0332645 17.6842 0.318468C18.9285 0.646731 20.0847 1.56595 20.3458 2.87198C20.548 3.89311 20.348 5.0347 19.6204 5.80985C18.4094 7.10011 16.6512 7.1293 15.0842 7.64158C14.6001 7.79981 13.9424 7.94736 13.5848 8.32151C13.527 8.40951 13.5162 8.62962 13.5471 8.71669C13.7063 9.16462 14.4073 9.04164 14.8306 9.04158L18.9537 9.04166C19.1304 9.04171 20.2842 9.07264 20.3497 8.9915C20.7809 8.45737 21.2529 7.95944 21.7112 7.44963L24.811 4.01753C24.9379 3.87643 25.0579 3.72366 25.186 3.58082L28.1676 0.276358C28.2318 0.206448 28.2732 0.170593 28.3458 0.111376C28.3789 0.0843216 28.4014 0.0118805 28.4406 0C28.4682 0.122638 28.4596 0.628965 28.4596 0.783089L28.4594 8.73397C28.7174 8.72665 29.0408 8.73864 29.3022 8.74249V9.06284C29.1362 9.07105 28.6194 9.08598 28.4673 9.06968C28.4393 10.0258 28.474 11.0364 28.4617 12H25.1179C25.097 11.0492 25.116 10.0293 25.116 9.07231C24.0986 9.05126 23.0732 9.08042 22.055 9.06805C21.4654 9.06088 20.8777 9.08085 20.288 9.05709C19.9773 9.44576 19.5961 9.82743 19.2665 10.202C18.9019 10.6164 18.5253 11.0208 18.1648 11.4374C18.0516 11.5683 17.725 11.8751 17.665 12H11.1014C11.0593 9.79296 12.4675 8.21051 14.4775 7.49356C15.0302 7.29643 15.6204 7.17543 16.1624 7.0237C16.6284 6.89329 16.5071 5.75105 16.5066 5.29748L16.5068 1.68997C16.5068 1.45043 16.5044 1.21639 16.5001 0.973869C16.4852 0.163911 15.6512 0.370899 15.0946 0.407034C13.9137 0.483723 12.7456 0.932769 12.0456 1.94642ZM21.0601 8.74323C21.7159 8.72191 22.3765 8.73806 23.0331 8.73807C23.7223 8.7381 24.4147 8.72303 25.1034 8.74L25.1051 5.64172C25.1054 5.18973 25.129 4.70821 25.1086 4.2592C25.1076 4.2364 25.1084 4.22285 25.093 4.20519C24.8539 4.38422 24.5032 4.8275 24.289 5.06759L22.8135 6.71472C22.6727 6.87196 22.5252 7.0231 22.3845 7.18062C22.2402 7.34242 22.1022 7.51139 21.9552 7.67044C21.758 7.88345 21.5653 8.09846 21.3714 8.31432C21.2598 8.43856 21.1195 8.55622 21.0419 8.70558L21.0426 8.73357L21.0601 8.74323Z',

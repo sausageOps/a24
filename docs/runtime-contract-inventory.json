@@ -1,6 +1,6 @@
 {
   "note": "Lexical index, not a list of required inputs. Excerpts include reads, writes and generated state.",
-  "sha256": "41e2672f02bb37d47341eb2ef05f8cf30625ab5a880509624b7123893b595ddd",
+  "sha256": "080f17ea6c7bcd548488c02e40203f5eb04dd8187cf38243ded310b28ff4b9eb",
   "tokens": [
     {
       "token": "data-active-film-index",
@@ -866,10 +866,11 @@
     {
       "token": "data-preload",
       "excerpts": [
-        ".className=`preloader`,l.setAttribute(`data-preloader`,``),l.setAttribute(`data-preloader-start`,J.beats[0].value),l.setAttribute(`aria-hidden`,`true`);let u=document.createElement(`div`)",
+        ".className=`preloader`,l.setAttribute(`data-preloader`,``),l.setAttribute(`data-preloader-start`,J.beats[0].value),l.setAttribute(`data-preloader-start-year`,String(J.right.from)),l.setAt",
         "List.contains(`w-editor`);if(!n||r||i||typeof gsap>`u`){e.removeAttribute(`data-preload`);return}let a=window.sitePreloader={active:!0,done:!1};e.setAttribute(`data-preload`,``);try{windo",
+        "`),l.setAttribute(`data-preloader-start`,J.beats[0].value),l.setAttribute(`data-preloader-start-year`,String(J.right.from)),l.setAttribute(`aria-hidden`,`true`);let u=document.createEleme",
         "ad`);return}let a=window.sitePreloader={active:!0,done:!1};e.setAttribute(`data-preload`,``);try{window.siteNavLoadingApi?.hold()}catch{}let o=!1;function s(){!o&&window.siteScrollLock&&(",
-        "et l=document.createElement(`div`);l.className=`preloader`,l.setAttribute(`data-preloader`,``),l.setAttribute(`data-preloader-start`,J.beats[0].value),l.setAttribute(`aria-hidden`,`true`)",
+        "et l=document.createElement(`div`);l.className=`preloader`,l.setAttribute(`data-preloader`,``),l.setAttribute(`data-preloader-start`,J.beats[0].value),l.setAttribute(`data-preloader-start",
         "f(!ye){try{window.siteNavLoadingApi?.revealAll()}catch{}e.removeAttribute(`data-preload`),c()}}),gsap.delayedCall(t+J.copyAfter,()=>{if(!ye)try{M.revealCopy?.()}catch{}})}function R(e){re",
         "me(L),window.removeEventListener(`resize`,w),l.remove(),e.removeAttribute(`data-preload`),c(),a.active=!1,a.done=!0)}function De(){be=!0,a.active=!1;let t=Math.max(0,J.setOff),n=[f.shell,"
       ]
@@ -877,14 +878,22 @@
     {
       "token": "data-preloader",
       "excerpts": [
-        ".className=`preloader`,l.setAttribute(`data-preloader`,``),l.setAttribute(`data-preloader-start`,J.beats[0].value),l.setAttribute(`aria-hidden`,`true`);let u=document.createElement(`div`);u",
-        "et l=document.createElement(`div`);l.className=`preloader`,l.setAttribute(`data-preloader`,``),l.setAttribute(`data-preloader-start`,J.beats[0].value),l.setAttribute(`aria-hidden`,`true`);l"
+        ".className=`preloader`,l.setAttribute(`data-preloader`,``),l.setAttribute(`data-preloader-start`,J.beats[0].value),l.setAttribute(`data-preloader-start-year`,String(J.right.from)),l.setAttr",
+        "`),l.setAttribute(`data-preloader-start`,J.beats[0].value),l.setAttribute(`data-preloader-start-year`,String(J.right.from)),l.setAttribute(`aria-hidden`,`true`);let u=document.createElement",
+        "et l=document.createElement(`div`);l.className=`preloader`,l.setAttribute(`data-preloader`,``),l.setAttribute(`data-preloader-start`,J.beats[0].value),l.setAttribute(`data-preloader-start-y"
       ]
     },
     {
       "token": "data-preloader-start",
       "excerpts": [
-        ".className=`preloader`,l.setAttribute(`data-preloader`,``),l.setAttribute(`data-preloader-start`,J.beats[0].value),l.setAttribute(`aria-hidden`,`true`);let u=document.createElement(`div`);u.class"
+        ".className=`preloader`,l.setAttribute(`data-preloader`,``),l.setAttribute(`data-preloader-start`,J.beats[0].value),l.setAttribute(`data-preloader-start-year`,String(J.right.from)),l.setAttribute(",
+        "`),l.setAttribute(`data-preloader-start`,J.beats[0].value),l.setAttribute(`data-preloader-start-year`,String(J.right.from)),l.setAttribute(`aria-hidden`,`true`);let u=document.createElement(`div`"
+      ]
+    },
+    {
+      "token": "data-preloader-start-year",
+      "excerpts": [
+        "`),l.setAttribute(`data-preloader-start`,J.beats[0].value),l.setAttribute(`data-preloader-start-year`,String(J.right.from)),l.setAttribute(`aria-hidden`,`true`);let u=document.createElement(`div`);u.c"
       ]
     },
     {
@@ -2074,6 +2083,7 @@
     "data-preload",
     "data-preloader",
     "data-preloader-start",
+    "data-preloader-start-year",
     "data-prev-tabindex",
     "data-production-cta-moved",
     "data-production-cta-touch",

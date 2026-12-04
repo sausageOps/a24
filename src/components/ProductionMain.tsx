@@ -11,7 +11,7 @@ import {
   getRuntimeOrEpisodes,
   getTrailerSource,
 } from '../lib/productions';
-import { RAVI_SIGNATURE_PATH } from '../data/signatureSvg';
+import { getRuntimeConfiguration } from '../runtime/runtimeConfiguration';
 
 interface ProductionMainProps {
   production: ProductionRecord;
@@ -29,6 +29,17 @@ export function ProductionMain({ production }: ProductionMainProps) {
   const roster = getCategoryRoster(production);
   const { production: productionLabels } = SITE_CONFIG.labels;
   const { trailerPoster, vector } = production.artwork;
+  const runtimeCategories = getRuntimeConfiguration().categories;
+  const activeCategory = runtimeCategories.find((item) => item.contentCategory === production.category);
+  const kickerForNamespace = (namespace: 'films' | 'television'): string | undefined =>
+    (activeCategory?.namespace === namespace ? activeCategory.nextLabel : undefined) ??
+    runtimeCategories.find((item) => item.namespace === namespace)?.nextLabel;
+  const credit = SITE_CONFIG.credit;
+  const showCredit = Boolean(
+    credit &&
+      credit.enabled !== false &&
+      (credit.line1 || credit.line2 || credit.logoSrc || credit.svg?.path)
+  );
 
   return (
     <main data-barba-namespace="production" data-barba="container" className="main-wrapper">
@@ -300,8 +311,8 @@ export function ProductionMain({ production }: ProductionMainProps) {
 
         <section
           data-scroll-next=""
-          data-scroll-next-kicker-film="Next film"
-          data-scroll-next-kicker-television="Next show"
+          data-scroll-next-kicker-film={kickerForNamespace('films')}
+          data-scroll-next-kicker-television={kickerForNamespace('television')}
           data-theme-change="nav:dark"
           className="scroll-to theme-base"
         >
@@ -359,34 +370,49 @@ export function ProductionMain({ production }: ProductionMainProps) {
                 ))}
               </div>
             </div>
-            <a
-              target="_blank"
-              data-scroll-next-credit=""
-              rel="noopener noreferrer"
-              href={SITE_CONFIG.credit.href}
-              className="scroll-to__credit w-inline-block"
-            >
-              <div className="scroll-to__credit-text">
-                <p data-reveal="credit" className="subheading-xs scroll-to__credit-line">
-                  {SITE_CONFIG.credit.line1}
-                </p>{' '}
-                <p data-reveal="credit" className="subheading-xs scroll-to__credit-line">
-                  {SITE_CONFIG.credit.line2}
-                </p>
-              </div>
-              <div data-reveal="credit" className="scroll-to__credit-logo">
-                <svg
-                  style={{ width: '100%', height: 'auto', display: 'block' }}
-                  aria-hidden="true"
-                  fill="none"
-                  viewBox="0 0 116 124"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="inline-svg-0"
-                >
-                  <path d={RAVI_SIGNATURE_PATH} fill="currentColor" />
-                </svg>
-              </div>
-            </a>
+            {showCredit && credit && (
+              <a
+                target="_blank"
+                data-scroll-next-credit=""
+                rel="noopener noreferrer"
+                href={credit.href}
+                className="scroll-to__credit w-inline-block"
+              >
+                <div className="scroll-to__credit-text">
+                  <p data-reveal="credit" className="subheading-xs scroll-to__credit-line">
+                    {credit.line1}
+                  </p>{' '}
+                  <p data-reveal="credit" className="subheading-xs scroll-to__credit-line">
+                    {credit.line2}
+                  </p>
+                </div>
+                {credit.logoSrc ? (
+                  <div data-reveal="credit" className="scroll-to__credit-logo">
+                    <img
+                      src={credit.logoSrc}
+                      alt={credit.logoAlt ?? ''}
+                      aria-hidden={credit.logoAlt ? undefined : true}
+                      style={{ width: '100%', height: 'auto', display: 'block' }}
+                      className="inline-svg-0"
+                      decoding="async"
+                    />
+                  </div>
+                ) : credit.svg?.path ? (
+                  <div data-reveal="credit" className="scroll-to__credit-logo">
+                    <svg
+                      style={{ width: '100%', height: 'auto', display: 'block' }}
+                      aria-hidden="true"
+                      fill="none"
+                      viewBox={credit.svg.viewBox}
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="inline-svg-0"
+                    >
+                      <path d={credit.svg.path} fill="currentColor" />
+                    </svg>
+                  </div>
+                ) : null}
+              </a>
+            )}
           </div>
         </section>
       </div>

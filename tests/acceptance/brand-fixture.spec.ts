@@ -4,6 +4,8 @@ for (const [label, width, height] of [['desktop', 1440, 900], ['tablet', 820, 11
   test(`configured identity and resources render on ${label}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     const fontResponses = new Map<string, number>();
+    const consoleMessages: string[] = [];
+    page.on('console', (msg) => consoleMessages.push(msg.text()));
     page.on('response', (response) => { if (response.url().includes('/fonts/fixture-')) fontResponses.set(new URL(response.url()).pathname, response.status()); });
     expect((await page.goto('/'))?.status()).toBe(200);
     await expect(page).toHaveTitle('Fixture Home');
@@ -11,6 +13,8 @@ for (const [label, width, height] of [['desktop', 1440, 900], ['tablet', 820, 11
     await expect(logo).toHaveAttribute('src', '/images/webclip.png');
     await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
     await expect(page.locator('[data-preloader] .preloader__side--left')).toContainText('Fixture Studio Films');
+    await expect(page.locator('[data-preloader]')).toHaveAttribute('data-preloader-start-year', '2019');
+    expect(consoleMessages.join('\n')).not.toMatch(/Ravi Klaassens|passion project|celebrating A24/i);
     await expect(page.locator('link[rel="shortcut icon"]')).toHaveAttribute('href', '/images/webclip.png');
     await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/images/favicon.png');
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'A changed home description for this fixture.');
@@ -54,6 +58,9 @@ test('direct routes, refresh and 404 retain route-specific metadata', async ({ p
   await page.goto('/production/tony');
   await expect(page).toHaveTitle('Fixture Studio — Tony');
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/media\/films\/tony\/trailer\.webp$/);
+  await expect(page.locator('[data-scroll-next-credit]')).toContainText('Fixture Studio');
+  await expect(page.locator('[data-scroll-next-credit] .scroll-to__credit-logo img')).toHaveAttribute('src', '/images/webclip.png');
+  await expect(page.locator('[data-scroll-next-credit] svg')).toHaveCount(0);
   const response = await page.goto('/no-such-page');
   expect(response?.status()).toBe(404);
   await expect(page).toHaveTitle('A24 — 404');

@@ -14,8 +14,17 @@ removed so a later open can retry. The Phase 7 file is 267,562 bytes,
 SHA-256
 `d541e2d6f3d2b8107c49b8111ee703c95f15c0c71042fc594c4610cedc74b3b0`;
 `docs/runtime-contract-inventory.json` and `scripts/test-runtime.mjs` record
-the new digest. The exact delta is two SplitText options and the failed-script
-removal; no other runtime bytes or animation/lifecycle logic change.
+the Phase 7 digest. The Phase 7 delta was two SplitText options and failed-script
+removal.
+Phase 8 adds a narrow explicit configuration argument, reads a gallery caption
+attribute, and routes the preloader, gallery help and lightbox labels through it.
+The previous SHA-256 was `d541e2d6f3d2b8107c49b8111ee703c95f15c0c71042fc594c4610cedc74b3b0`;
+the next SHA-256 was `a9a09e28c6b9fdd81af92a8963d70c85e9ac12c71a2d2fddb1067ae0b8a6ce8d`.
+The shelf category mapping change has SHA-256 `e84197b094f9eb692161871ace5b08e8d7baca148f5ee933728d432d347519b1`.
+The maintained bridge is `runtimeConfiguration.ts`. No animation algorithms were
+intentionally changed. See `KNOWN_LIMITATIONS.md` for remaining fixed runtime
+namespace, fallback and numeric ticker constraints.
+
 This is **derived compiled code**, not independently authored maintainable source.
 The bundle credits design/development to Ravi Klaassens, © 2026, and describes
 an unofficial non-commercial A24 passion project. Reference:
@@ -180,3 +189,9 @@ parser (ISC) for contract tests; it provides no layout/WebGL/browser parity.
 Fonts/artwork/design/runtime permissions remain unresolved; npm licences do not
 license the original experience. No upstream permission was obtained here.
 See [operations](RUNTIME_OPERATIONS.md) and [DOM contract](RUNTIME_DOM_CONTRACT.md).
+
+Category fallback mapping: previous SHA-256 `e84197b094f9eb692161871ace5b08e8d7baca148f5ee933728d432d347519b1`; after SHA-256 `25a96797a90c9ae64cb16913d52bcad0ac963573da7bf5ac50dccd49d1b1aff9`. Unknown categories now fail closed instead of guessing a route from words.
+
+Runtime label hook change: before SHA-256 `25a96797a90c9ae64cb16913d52bcad0ac963573da7bf5ac50dccd49d1b1aff9`; after SHA-256 `6f283f4c53bfd32dc5aa5323e2eaa64ed4132a53db74c8c339d1e26cfec20718`. The changes only pass configured accessible names, Index fallback, shelf fallback, gallery position announcement and the preloader start to existing runtime paths.
+
+Optional gallery fields and accessibility label hooks: before SHA-256 `6f283f4c53bfd32dc5aa5323e2eaa64ed4132a53db74c8c339d1e26cfec20718`; after SHA-256 `41e2672f02bb37d47341eb2ef05f8cf30625ab5a880509624b7123893b595ddd`. Existing runtime field updates toggle empty credit panels, and use configured navigation, carousel and rating names.

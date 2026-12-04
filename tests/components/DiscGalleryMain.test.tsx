@@ -18,22 +18,22 @@ const tvLead = TELEVISION[0];
 
 describe('DiscGalleryMain — films', () => {
   it('renders the films namespace, gallery mounts and sr-only heading', () => {
-    const { container } = render(<DiscGalleryMain namespace="films" items={FILMS} />);
+    const { container } = render(<DiscGalleryMain heading={SITE_CONFIG.categories[0].heading} namespace="films" items={FILMS} />);
     const main = container.querySelector('main[data-barba-namespace="films"]');
     expect(main).not.toBeNull();
     expect(main).toHaveAttribute('data-barba', 'container');
     expect(container.querySelector('[data-disc-gallery]')).not.toBeNull();
     expect(container.querySelector('[data-disc-canvas]')).not.toBeNull();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      SITE_CONFIG.galleryHeadings.filmsSrTitle
+      SITE_CONFIG.categories[0].heading
     );
   });
 
   it('renders the lead film title, director and year', () => {
-    const { container } = render(<DiscGalleryMain namespace="films" items={FILMS} />);
+    const { container } = render(<DiscGalleryMain heading={SITE_CONFIG.categories[0].heading} namespace="films" items={FILMS} />);
     expect(container.querySelector('[data-film-target="title"]')).toHaveTextContent(lead.title);
     expect(container.querySelector('[data-film-target="primary-credit"]')).toHaveTextContent(
-      lead.credits.directors.join(', ')
+      lead.credits!.directors!.join(', ')
     );
     expect(container.querySelector('[data-film-target="year"]')).toHaveTextContent(
       lead.releaseYear
@@ -41,7 +41,7 @@ describe('DiscGalleryMain — films', () => {
   });
 
   it('lists the lead cast up to the configured limit', () => {
-    const { container } = render(<DiscGalleryMain namespace="films" items={FILMS} />);
+    const { container } = render(<DiscGalleryMain heading={SITE_CONFIG.categories[0].heading} namespace="films" items={FILMS} />);
     const starring = container.querySelector('[data-film-target="starring"]');
     const expected = getGalleryCast(lead);
     for (const actor of expected) {
@@ -51,10 +51,10 @@ describe('DiscGalleryMain — films', () => {
   });
 
   it('renders the lead reviews in both testimonial slots', () => {
-    const { container } = render(<DiscGalleryMain namespace="films" items={FILMS} />);
+    const { container } = render(<DiscGalleryMain heading={SITE_CONFIG.categories[0].heading} namespace="films" items={FILMS} />);
     const slots = container.querySelectorAll('[data-review-target-item]');
     expect(slots).toHaveLength(2);
-    lead.reviews.slice(0, 2).forEach((review, index) => {
+    lead.reviews!.slice(0, 2).forEach((review, index) => {
       const slot = slots[index] as HTMLElement;
       expect(within(slot).getByText(review.publication)).toBeInTheDocument();
       expect(within(slot).getByText(review.testimonial)).toBeInTheDocument();
@@ -63,7 +63,7 @@ describe('DiscGalleryMain — films', () => {
   });
 
   it('renders one hidden data item per film with every runtime field', () => {
-    const { container } = render(<DiscGalleryMain namespace="films" items={FILMS} />);
+    const { container } = render(<DiscGalleryMain heading={SITE_CONFIG.categories[0].heading} namespace="films" items={FILMS} />);
     const items = container.querySelectorAll('[data-film-item]');
     expect(items).toHaveLength(12);
 
@@ -84,7 +84,7 @@ describe('DiscGalleryMain — films', () => {
       const directors = Array.from(item.querySelectorAll('[data-film-field="directors"]')).map(
         (el) => el.textContent
       );
-      expect(directors).toEqual(film.credits.directors);
+      expect(directors).toEqual(film.credits!.directors!);
       const cast = Array.from(item.querySelectorAll('[data-film-field="starring"]')).map(
         (el) => el.textContent
       );
@@ -93,7 +93,7 @@ describe('DiscGalleryMain — films', () => {
         (el) => el.textContent
       );
       expect(stars).toEqual(
-        film.reviews.map((review) =>
+        film.reviews!.map((review) =>
           Number.isInteger(review.stars) ? String(review.stars) : review.stars.toFixed(1)
         )
       );
@@ -101,7 +101,7 @@ describe('DiscGalleryMain — films', () => {
   });
 
   it('does not leak television records into the films gallery', () => {
-    const { container } = render(<DiscGalleryMain namespace="films" items={FILMS} />);
+    const { container } = render(<DiscGalleryMain heading={SITE_CONFIG.categories[0].heading} namespace="films" items={FILMS} />);
     const titles = Array.from(container.querySelectorAll('[data-film-field="title"]')).map(
       (el) => el.textContent
     );
@@ -113,13 +113,13 @@ describe('DiscGalleryMain — films', () => {
 
 describe('DiscGalleryMain — television', () => {
   it('uses the television heading and television records', () => {
-    const { container } = render(<DiscGalleryMain namespace="television" items={TELEVISION} />);
+    const { container } = render(<DiscGalleryMain heading={SITE_CONFIG.categories[1].heading} namespace="television" items={TELEVISION} />);
     expect(container.querySelector('main')).toHaveAttribute(
       'data-barba-namespace',
       'television'
     );
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      SITE_CONFIG.galleryHeadings.televisionSrTitle
+      SITE_CONFIG.categories[1].heading
     );
     expect(container.querySelector('[data-film-target="title"]')).toHaveTextContent(tvLead.title);
     expect(container.querySelectorAll('[data-film-item]')).toHaveLength(12);
@@ -131,7 +131,7 @@ describe('DiscGalleryMain — television', () => {
 
 describe('DiscGalleryMain — edge cases', () => {
   it('renders the empty state without crashing when there are no items', () => {
-    const { container } = render(<DiscGalleryMain namespace="films" items={[]} />);
+    const { container } = render(<DiscGalleryMain heading={SITE_CONFIG.categories[0].heading} namespace="films" items={[]} />);
     expect(container.querySelector('[data-disc-gallery]')).not.toBeNull();
     expect(container.querySelectorAll('[data-film-item]')).toHaveLength(0);
     expect(container.querySelector('[data-film-target="title"]')).toHaveTextContent('');

@@ -100,11 +100,17 @@ test.describe('404 experience', () => {
         new URL(response.url()).pathname === '/missing-from-click',
       { timeout: 60_000 }
     );
-    await page.click('#unknown-route-probe');
+    // A real document navigation can spend longer than the action timeout
+    // loading the next WebGL experience. Observe its HTTP response and DOM
+    // explicitly rather than coupling the click action to the load event.
+    await page.click('#unknown-route-probe', { noWaitAfter: true });
     expect((await documentResponse).status()).toBe(404);
     await expect(page).toHaveURL(/\/missing-from-click$/, { timeout: 60_000 });
     await expect(page).toHaveTitle('A24 — 404');
     await expect(page.locator('[data-barba-namespace="not-found"]')).toHaveCount(1);
+    await expect(page.locator('[data-scroll-next-title]')).toContainText('404');
+    await expect(page.locator('[data-scroll-next-title]')).toContainText('Empty');
+    await expect(page.locator('[data-scroll-next-title]')).toContainText('Shelf');
     expect(runtimeErrors.pageErrors).toEqual([]);
   });
 

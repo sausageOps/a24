@@ -9,6 +9,7 @@ import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLigh
 import { installLocalRouteResponder, installUnknownRouteFallback } from '../lib/localRouteResponder';
 import { resolveRoute, syncDocumentMetadata } from '../lib/router';
 import { startExperienceCore } from './experienceCore.js';
+import { getRuntimeConfiguration } from './runtimeConfiguration';
 import { inspectRuntimeContract } from './runtimeDiagnostics';
 
 declare global {
@@ -95,5 +96,5 @@ export function bootstrapExperience(): void {
   }
 
   // No core-wide destroy/restart API exists. Do not add React effect cleanup here.
-  startExperienceCore();
+  startExperienceCore(getRuntimeConfiguration());
 }

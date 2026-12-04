@@ -43,48 +43,48 @@ describe.each(PRODUCTIONS.map((p) => [p.slug, p] as const))('ProductionMain — 
 
     expect(container.querySelector('.description__synopsis p')?.textContent).toBe(p.synopsis);
     expect(container.querySelector('[data-trailer-quote-text]')?.textContent).toBe(
-      p.trailer.quote
+      p.trailer!.quote
     );
 
     const poster = container.querySelector('section.trailer img');
-    expect(poster).toHaveAttribute('src', p.artwork.trailerPoster.src);
-    expect(poster).toHaveAttribute('alt', p.artwork.trailerPoster.alt);
+    expect(poster).toHaveAttribute('src', p.artwork.trailerPoster!.src);
+    expect(poster).toHaveAttribute('alt', p.artwork.trailerPoster!.alt);
     const vector = container.querySelector('.description__vector img');
-    expect(vector).toHaveAttribute('src', p.artwork.vector.src);
-    expect(vector).toHaveAttribute('alt', p.artwork.vector.alt);
+    expect(vector).toHaveAttribute('src', p.artwork.vector!.src);
+    expect(vector).toHaveAttribute('alt', p.artwork.vector!.alt);
   });
 
   it('renders every credit and metadata value in display order', () => {
     const { container } = render(<ProductionMain production={p} />);
     const credits = container.querySelector('.production__credits') as HTMLElement;
     expect(texts(credits, ':scope > p')).toEqual([
-      labels.credits.directedBy,
-      labels.credits.writtenBy,
-      labels.credits.starring,
+      labels.credits!.directedBy,
+      labels.credits!.writtenBy,
+      labels.credits!.starring,
     ]);
     const lists = credits.querySelectorAll('.credits-item__list');
-    expect(texts(lists[0], '[role="listitem"]')).toEqual(p.credits.directors);
-    expect(texts(lists[1], '[role="listitem"]')).toEqual(p.credits.writers);
-    expect(texts(lists[2], '[role="listitem"]')).toEqual(p.credits.cast);
+    expect(texts(lists[0], '[role="listitem"]')).toEqual(p.credits!.directors!);
+    expect(texts(lists[1], '[role="listitem"]')).toEqual(p.credits!.writers!);
+    expect(texts(lists[2], '[role="listitem"]')).toEqual(p.credits!.cast!);
 
     const rows = Array.from(container.querySelectorAll('.production-metadata__item')).map((row) =>
       texts(row, 'p')
     );
     const expected: string[][] = [
-      [labels.metadata.year, p.releaseYear],
-      [labels.metadata.genre, p.metadata.genres.join(', ')],
-      [labels.metadata.languages, p.metadata.languages.join(', ')],
+      [labels.metadata!.year, p.releaseYear],
+      [labels.metadata!.genre, p.metadata!.genres!.join(', ')],
+      [labels.metadata!.languages!, p.metadata!.languages!.join(', ')],
     ];
-    if (p.metadata.runtime) expected.push([labels.metadata.runtime, p.metadata.runtime]);
-    if (p.metadata.episodes) expected.push([labels.metadata.episodes, p.metadata.episodes]);
+    if (p.metadata!.runtime) expected.push([labels.metadata!.runtime, p.metadata!.runtime]);
+    if (p.metadata!.episodes) expected.push([labels.metadata!.episodes, p.metadata!.episodes]);
     expect(rows).toEqual(expected);
   });
 
   it('wires the trailer control and external links to the record', () => {
     const { container } = render(<ProductionMain production={p} />);
     const trigger = container.querySelector('[data-trailer-src]');
-    expect(trigger).toHaveAttribute('data-trailer-src', p.trailer.youtubeId);
-    expect(trigger).toHaveAttribute('data-trailer-still', p.artwork.trailerPoster.src);
+    expect(trigger).toHaveAttribute('data-trailer-src', p.trailer!.youtubeId);
+    expect(trigger).toHaveAttribute('data-trailer-still', p.artwork.trailerPoster!.src);
     expect(trigger).toHaveTextContent(labels.production.watchTrailer);
 
     const cta = Array.from(container.querySelectorAll('.production__cta a')).map((a) => ({
@@ -94,11 +94,11 @@ describe.each(PRODUCTIONS.map((p) => [p.slug, p] as const))('ProductionMain — 
       rel: a.getAttribute('rel'),
     }));
     const expected = [];
-    if (p.links.streaming) {
-      expected.push({ label: labels.links.streaming, href: p.links.streaming });
+    if (p.links!.streaming) {
+      expected.push({ label: labels.links!.streaming, href: p.links!.streaming });
     }
-    if (p.links.purchase) {
-      expected.push({ label: labels.links.purchase, href: p.links.purchase });
+    if (p.links!.purchase) {
+      expected.push({ label: labels.links!.purchase, href: p.links!.purchase });
     }
     expect(cta.map(({ label, href }) => ({ label, href }))).toEqual(expected);
     for (const link of cta) {
@@ -142,7 +142,7 @@ describe.each(PRODUCTIONS.map((p) => [p.slug, p] as const))('ProductionMain — 
 
 describe('ProductionMain — awards layout', () => {
   it('keeps the 6-pair + summary slot layout for a record with no awards', () => {
-    const noAwards = PRODUCTIONS.find((p) => p.awards.length === 0);
+    const noAwards = PRODUCTIONS.find((p) => p.awards!.length === 0);
     expect(noAwards, 'catalog should contain a record without awards').toBeDefined();
     const { container } = render(<ProductionMain production={noAwards!} />);
     const paragraphs = container.querySelectorAll('.description__awards > p');
@@ -152,11 +152,11 @@ describe('ProductionMain — awards layout', () => {
   });
 
   it('renders every award category and winner for a decorated record', () => {
-    const decorated = [...PRODUCTIONS].sort((a, b) => b.awards.length - a.awards.length)[0];
-    expect(decorated.awards.length).toBeGreaterThan(0);
+    const decorated = [...PRODUCTIONS].sort((a, b) => b.awards!.length - a.awards!.length)[0];
+    expect(decorated.awards!.length).toBeGreaterThan(0);
     const { container } = render(<ProductionMain production={decorated} />);
     const rendered = texts(container, '.description__awards > p');
-    for (const award of decorated.awards) {
+    for (const award of decorated.awards!) {
       expect(rendered).toContain(award.category);
       if (award.winner) expect(rendered).toContain(award.winner);
     }
@@ -164,7 +164,7 @@ describe('ProductionMain — awards layout', () => {
 
   it('grows beyond seven slots instead of dropping extra awards', () => {
     const many = clone(record('lady-bird'));
-    many.awards = Array.from({ length: 9 }, (_, i) => ({
+    many.awards! = Array.from({ length: 9 }, (_, i) => ({
       category: `Test Award ${i + 1}`,
       winner: `Winner ${i + 1}`,
     }));
@@ -180,20 +180,20 @@ describe('ProductionMain — awards layout', () => {
 describe('ProductionMain — optional content', () => {
   it('omits the trailer control when a record has no trailer source', () => {
     const noTrailer = clone(record('tony'));
-    delete noTrailer.trailer.youtubeId;
-    delete noTrailer.trailer.localVideo;
+    delete noTrailer.trailer!.youtubeId;
+    delete noTrailer.trailer!.localVideo;
     const { container } = render(<ProductionMain production={noTrailer} />);
     expect(container.querySelector('[data-trailer-src]')).toBeNull();
     expect(screen.queryByText(labels.production.watchTrailer)).toBeNull();
     // The quote and poster still render: only the control is optional.
     expect(container.querySelector('[data-trailer-quote-text]')?.textContent).toBe(
-      noTrailer.trailer.quote
+      noTrailer.trailer!.quote
     );
   });
 
   it('prefers a project-owned local video over the YouTube id', () => {
     const local = clone(record('tony'));
-    local.trailer.localVideo = '/media/trailers/tony.mp4';
+    local.trailer!.localVideo = '/media/trailers/tony.mp4';
     const { container } = render(<ProductionMain production={local} />);
     expect(container.querySelector('[data-trailer-src]')).toHaveAttribute(
       'data-trailer-src',
@@ -203,7 +203,7 @@ describe('ProductionMain — optional content', () => {
 
   it('renders no call-to-action links when a record has none', () => {
     const bare = clone(record('tony'));
-    bare.links = {};
+    bare.links! = {};
     const { container } = render(<ProductionMain production={bare} />);
     expect(container.querySelectorAll('.production__cta a')).toHaveLength(0);
     // The decorative corner marks stay, so the block keeps its layout.
@@ -212,9 +212,9 @@ describe('ProductionMain — optional content', () => {
 
   it('appends additional credits, metadata and links after the typed ones', () => {
     const extended = clone(record('tony'));
-    extended.credits.additional = [{ label: 'MUSIC BY', names: ['Test Composer'] }];
-    extended.metadata.additional = [{ label: 'RATING', value: 'R' }];
-    extended.links.additional = [{ label: 'SOUNDTRACK', url: 'https://example.com/ost' }];
+    extended.credits!.additional = [{ label: 'MUSIC BY', names: ['Test Composer'] }];
+    extended.metadata!.additional = [{ label: 'RATING', value: 'R' }];
+    extended.links!.additional = [{ label: 'SOUNDTRACK', url: 'https://example.com/ost' }];
     const { container } = render(<ProductionMain production={extended} />);
 
     const creditLabels = texts(container, '.production__credits > p');
@@ -235,15 +235,15 @@ describe('ProductionMain — optional content', () => {
     for (const film of FILMS) {
       const { container, unmount } = render(<ProductionMain production={film} />);
       const metaLabels = texts(container, '.production-metadata__item p:first-of-type');
-      expect(metaLabels, film.slug).toContain(labels.metadata.runtime);
-      expect(metaLabels, film.slug).not.toContain(labels.metadata.episodes);
+      expect(metaLabels, film.slug).toContain(labels.metadata!.runtime);
+      expect(metaLabels, film.slug).not.toContain(labels.metadata!.episodes);
       unmount();
     }
     for (const show of TELEVISION) {
       const { container, unmount } = render(<ProductionMain production={show} />);
       const metaLabels = texts(container, '.production-metadata__item p:first-of-type');
-      expect(metaLabels, show.slug).toContain(labels.metadata.episodes);
-      expect(metaLabels, show.slug).not.toContain(labels.metadata.runtime);
+      expect(metaLabels, show.slug).toContain(labels.metadata!.episodes);
+      expect(metaLabels, show.slug).not.toContain(labels.metadata!.runtime);
       unmount();
     }
   });

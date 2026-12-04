@@ -14,14 +14,13 @@ import { PRODUCTIONS } from '../../src/data/productions';
 import { SITE_CONFIG } from '../../src/data/siteConfig';
 import { productionPaths } from '../../src/lib/productions';
 import { ROUTE_PATHS } from '../../src/lib/router';
+import { getRuntimeConfiguration } from '../../src/runtime/runtimeConfiguration';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 describe('site configuration consistency', () => {
   it('defines the three route roots used by the app', () => {
     expect(SITE_CONFIG.routes).toEqual({
-      films: '/',
-      television: '/television',
       production: '/production',
     });
     expect(SITE_CONFIG.brandName).toBe('A24');
@@ -29,8 +28,8 @@ describe('site configuration consistency', () => {
 
   it('builds the route table from configured gallery roots plus production routes', () => {
     expect(ROUTE_PATHS.slice(0, 2)).toEqual([
-      SITE_CONFIG.routes.films,
-      SITE_CONFIG.routes.television,
+      SITE_CONFIG.categories[0].path,
+      SITE_CONFIG.categories[1].path,
     ]);
     expect(ROUTE_PATHS.slice(2)).toEqual(productionPaths());
     for (const route of productionPaths()) {
@@ -40,8 +39,8 @@ describe('site configuration consistency', () => {
 
   it('has complete page metadata for galleries and 404', () => {
     for (const meta of [
-      SITE_CONFIG.filmsMeta,
-      SITE_CONFIG.televisionMeta,
+      SITE_CONFIG.categories[0].meta,
+      SITE_CONFIG.categories[1].meta,
       SITE_CONFIG.notFoundMeta,
     ]) {
       expect(typeof meta.title).toBe('string');
@@ -50,22 +49,21 @@ describe('site configuration consistency', () => {
       expect(meta.ogImage.startsWith('/')).toBe(true);
       expect(fs.existsSync(path.join(ROOT, 'public', meta.ogImage))).toBe(true);
     }
-    expect(SITE_CONFIG.filmsMeta.title).toBe('A24 — Films');
-    expect(SITE_CONFIG.televisionMeta.title).toBe('A24 — Television');
+    expect(SITE_CONFIG.categories[0].meta.title).toBe('A24 — Films');
+    expect(SITE_CONFIG.categories[1].meta.title).toBe('A24 — Television');
     expect(SITE_CONFIG.notFoundMeta.title).toBe('A24 — 404');
   });
 
   it('exposes non-empty shared navigation labels', () => {
     expect(SITE_CONFIG.nav).toEqual({
-      filmsLabel: 'Films',
-      televisionLabel: 'Television',
       indexLabel: 'Index',
+      ariaLabel: 'Main',
     });
     for (const label of Object.values(SITE_CONFIG.nav)) {
       expect(label.trim().length).toBeGreaterThan(0);
     }
-    expect(SITE_CONFIG.galleryHeadings.filmsSrTitle.length).toBeGreaterThan(0);
-    expect(SITE_CONFIG.galleryHeadings.televisionSrTitle.length).toBeGreaterThan(0);
+    expect(SITE_CONFIG.categories[0].heading.length).toBeGreaterThan(0);
+    expect(SITE_CONFIG.categories[1].heading.length).toBeGreaterThan(0);
   });
 
   it('uses the runtime-owned lightbox literals (PAUSE/MAXIMIZE) so controls do not flip', () => {
@@ -82,6 +80,25 @@ describe('site configuration consistency', () => {
     }
   });
 
+  it('uses a safe configured ticker and retains arbitrary branding in its caption', () => {
+    const originalBrand = SITE_CONFIG.brandName;
+    const original = { ...SITE_CONFIG.preloader };
+    try {
+      expect(getRuntimeConfiguration().counterStart).toBe('A24');
+      SITE_CONFIG.brandName = 'Fixture Studio';
+      SITE_CONFIG.preloader.captionTemplate = 'Welcome {brand} {page}';
+      expect(getRuntimeConfiguration().counterStart).toBe('0');
+      expect(getRuntimeConfiguration().preloaderCaption).toBe('Welcome Fixture Studio {page}');
+      SITE_CONFIG.preloader.counterStart = '37';
+      expect(getRuntimeConfiguration().counterStart).toBe('37');
+      SITE_CONFIG.preloader.counterStart = 'not-supported';
+      expect(getRuntimeConfiguration().counterStart).toBe('0');
+    } finally {
+      SITE_CONFIG.brandName = originalBrand;
+      Object.assign(SITE_CONFIG.preloader, original);
+    }
+  });
+
   it('keeps the gallery cast limit a sane positive integer', () => {
     expect(Number.isInteger(SITE_CONFIG.gallery.castLimit)).toBe(true);
     expect(SITE_CONFIG.gallery.castLimit).toBeGreaterThan(0);
@@ -90,9 +107,9 @@ describe('site configuration consistency', () => {
 
   it('keeps gallery cast limits consistent with the data model', () => {
     for (const production of PRODUCTIONS) {
-      expect(production.credits.cast.length).toBeGreaterThan(0);
+      expect(production.credits!.cast!.length).toBeGreaterThan(0);
       expect(
-        Math.min(production.credits.cast.length, SITE_CONFIG.gallery.castLimit)
+        Math.min(production.credits!.cast!.length, SITE_CONFIG.gallery.castLimit)
       ).toBeLessThanOrEqual(SITE_CONFIG.gallery.castLimit);
     }
   });
@@ -106,14 +123,14 @@ describe('site configuration consistency', () => {
   });
 
   it('provides the labels and captions the production page requires', () => {
-    expect(SITE_CONFIG.labels.credits).toEqual({
+    expect(SITE_CONFIG.labels.credits!).toEqual({
       directedBy: 'DIRECTED BY',
       writtenBy: 'WRITTEN BY',
       starring: 'STARRING',
     });
     expect(SITE_CONFIG.labels.production.watchTrailer).toBe('WATCH TRAILER');
     expect(SITE_CONFIG.labels.production.shelfKicker).toBe('UP NEXT');
-    expect(SITE_CONFIG.labels.links.streaming).toBe('WATCH ONLINE');
+    expect(SITE_CONFIG.labels.links!.streaming).toBe('WATCH ONLINE');
     expect(SITE_CONFIG.notFound.shelfTitle).toBe('404 | Empty | Shelf');
     expect(SITE_CONFIG.notFound.spinAriaLabel.length).toBeGreaterThan(0);
   });

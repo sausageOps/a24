@@ -1,5 +1,22 @@
 import type { PageMetaConfig } from '../types/production';
 
+export interface CategoryDefinition {
+  id: string;
+  contentCategory: string;
+  path: string;
+  label: string;
+  navVisible: boolean;
+  navOrder: number;
+  meta: PageMetaConfig;
+  heading: string;
+  /** Shelf labels; optional for additional categories. */
+  nextLabel?: string;
+  allLabel?: string;
+  /** Compatible gallery transition style in the protected runtime. */
+  namespace: 'films' | 'television';
+}
+
+
 /**
  * Site-wide configuration: everything that is *not* production-specific.
  *
@@ -9,41 +26,55 @@ import type { PageMetaConfig } from '../types/production';
  */
 export const SITE_CONFIG = {
   brandName: 'A24',
+  /** Category reached by the logo and used when no page category is active. */
+  homeCategoryId: 'films',
+  /** The complete active category registry. Replace this list to change the catalog. */
+  categories: [
+    {
+      id: 'films', contentCategory: 'Film', path: '/', label: 'Films', navVisible: true, navOrder: 0,
+      meta: { title: 'A24 — Films', description: "Explore A24's acclaimed film catalog featuring award-winning independent cinema from visionary directors. Discover upcoming releases and praised movies.", ogImage: '/images/a24thumb.png' },
+      heading: 'Discover the A24 library of Films', nextLabel: 'Next film', allLabel: 'All films', namespace: 'films',
+    },
+    {
+      id: 'television', contentCategory: 'Television', path: '/television', label: 'Television', navVisible: true, navOrder: 1,
+      meta: { title: 'A24 — Television', description: "Explore A24's acclaimed television catalog featuring boundary-pushing series from visionary creators. Discover hit shows and praised originals.", ogImage: '/images/a24thumb.png' },
+      heading: 'Discover the A24 library of Television', nextLabel: 'Next show', allLabel: 'All shows', namespace: 'television',
+    },
+  ] as CategoryDefinition[],
+  // Set logoSrc to a local image path to replace the inline reference logo.
+  logoSrc: '' as string,
+  favicon: '/images/favicon.png',
+  appleTouchIcon: '/images/webclip.png',
+  /** Shared visual identity; local font and texture paths are served from public/. */
+  theme: {
+    colors: { black: 'black', grey: '#d6d3d1', white: '#f2f2f2', brand: '#891a20' },
+    fonts: {
+      paragraph: { family: 'Ppneuemontreal', src: '/fonts/PPNeueMontreal-Medium.woff2', weight: 500, preload: true },
+      eyebrow: { family: 'Ppmuseum', src: '/fonts/PPMuseum-Regular.woff2', weight: 400, preload: false },
+      heading: { family: 'Ppeiko', src: '/fonts/PPEiko-Regular.woff2', weight: 400, preload: true },
+    },
+    textures: { grain: '/images/noise_1noise.avif', grid: '/images/grid-tile.svg' },
+  },
   routes: {
-    films: '/',
-    television: '/television',
-    /** Detail routes are `${production}/<slug>` — see productionPath() in src/lib/productions.ts. */
+    /** Detail routes are `${production}/<slug>`. */
     production: '/production',
   },
-  filmsMeta: {
-    title: 'A24 — Films',
-    description:
-      "Explore A24's acclaimed film catalog featuring award-winning independent cinema from visionary directors. Discover upcoming releases and praised movies.",
-    ogImage: '/images/a24thumb.png',
-  } satisfies PageMetaConfig,
-  televisionMeta: {
-    title: 'A24 — Television',
-    description:
-      "Explore A24's acclaimed television catalog featuring boundary-pushing series from visionary creators. Discover hit shows and praised originals.",
-    ogImage: '/images/a24thumb.png',
-  } satisfies PageMetaConfig,
   notFoundMeta: {
     title: 'A24 — 404',
     description: 'Page not found.',
     ogImage: '/images/a24thumb.png',
   } satisfies PageMetaConfig,
-  nav: {
-    filmsLabel: 'Films',
-    televisionLabel: 'Television',
-    indexLabel: 'Index',
-  },
-  galleryHeadings: {
-    filmsSrTitle: 'Discover the A24 library of Films',
-    televisionSrTitle: 'Discover the A24 library of Television',
-  },
+  nav: { indexLabel: 'Index', ariaLabel: 'Main' },
+  /** The ticker supports an optional A and up to three digits; empty selects a safe automatic value. */
+  preloader: { counterStart: '', captionTemplate: '{brand} {page}' },
   gallery: {
     /** How many cast members the gallery panel lists (the production page lists all). */
     castLimit: 5,
+    keyboardHelp: 'Use the left and right arrow keys to browse films. Press Enter to open the film in front, or Space to flip the disc over.',
+    ariaLabel: 'Film disc gallery',
+    positionAnnouncement: '{title}, {index} of {count}',
+    starsLabel: '{rating} out of 5 stars',
+    roleDescription: 'carousel',
   },
   labels: {
     credits: {
@@ -67,21 +98,21 @@ export const SITE_CONFIG = {
       shelfKicker: 'UP NEXT',
       shelfTitle: 'Next production',
       shelfLinkAriaLabel: 'Go to the next production',
+      shelfBackLabel: 'Back to',
     },
     lightbox: {
-      // Initial labels rendered by TrailerLightbox. The protected runtime
-      // (src/runtime/experienceCore.js) rewrites the play/pause and fullscreen
-      // controls itself with its own literals — PAUSE / PLAY / OFFLINE and
-      // MAXIMIZE / MINIMIZE — on every playback, connectivity or fullscreen
-      // change, and reads nothing from the DOM or this config. `pause` and
-      // `maximize` must therefore keep exactly these values (validate:content
-      // enforces it) or the control text would flip after the first toggle.
-      // Phase 3 limitation: externalise the runtime's labels.
+      // Shared initial and runtime-updated lightbox text.
+      dialogLabel: 'Trailer',
       tapForSound: 'TAP FOR SOUND',
       close: 'CLOSE',
-      pause: 'PAUSE', // runtime-owned literal
+      pause: 'PAUSE',
+      play: 'PLAY',
+      offline: 'OFFLINE',
       sound: 'SOUND',
-      maximize: 'MAXIMIZE', // runtime-owned literal
+      maximize: 'MAXIMIZE',
+      minimize: 'MINIMIZE',
+      offlineHeading: 'EXTERNAL STREAM UNAVAILABLE OFFLINE',
+      offlineMessage: 'This trailer streams from YouTube (youtu.be/{id}). Connect to the internet to stream, or set trailerLocalVideoUrl in src/data/productions.ts for offline MP4 playback.',
       timePlaceholder: '00:00 / 00:00',
     },
   },
@@ -105,3 +136,15 @@ export const SITE_CONFIG = {
       'M5.24862 0L6.68508 3.53591L10.4972 3.81215L7.62431 6.29834L8.50829 10L5.24862 8.01105L1.98895 10L2.87293 6.29834L0 3.81215L3.81215 3.53591L5.24862 0Z',
   },
 };
+
+/** All active categories, in author-defined order. */
+export function getCategories(): CategoryDefinition[] {
+  return SITE_CONFIG.categories;
+}
+
+/** A missing home is a configuration error, never an implicit route fallback. */
+export function getHomeCategory(): CategoryDefinition {
+  const home = getCategories().find((category) => category.id === SITE_CONFIG.homeCategoryId);
+  if (!home) throw new Error(`Unknown home category: ${SITE_CONFIG.homeCategoryId}`);
+  return home;
+}

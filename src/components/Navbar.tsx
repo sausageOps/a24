@@ -1,16 +1,20 @@
-import { SITE_CONFIG } from '../data/siteConfig';
-import { FILMS, TELEVISION, productionPath } from '../lib/productions';
+import { getCategories, getHomeCategory, SITE_CONFIG } from '../data/siteConfig';
+import { getProductionsByCategory, productionPath } from '../lib/productions';
 
-export type RouteKind = 'films' | 'television' | 'production' | 'not-found';
+export type RouteKind = 'films' | 'television' | 'production' | 'not-found' | 'category';
 
 interface NavbarProps {
   routeKind: RouteKind;
+  categoryId?: string;
 }
 
-export function Navbar({ routeKind }: NavbarProps) {
-  const isFilms = routeKind === 'films';
-  const isTelevision = routeKind === 'television';
-  const dropdownItems = isTelevision ? TELEVISION : FILMS;
+export function Navbar({ routeKind, categoryId }: NavbarProps) {
+  const activeId = routeKind === 'category' ? categoryId : routeKind;
+  const categories = getCategories();
+  const activeCategory = categories.find((category) => category.id === (routeKind === 'production' ? categoryId : activeId));
+  const home = getHomeCategory();
+  const isHome = activeId === home.id;
+  const dropdownItems = getProductionsByCategory((activeCategory ?? home).contentCategory);
 
   return (
     <nav data-theme-target="nav" data-menu-status="closed" className="nav theme-dark">
@@ -21,49 +25,40 @@ export function Navbar({ routeKind }: NavbarProps) {
             <ul className="nav-center__list">
               <li id="">
                 <a
-                  href={SITE_CONFIG.routes.films}
-                  aria-label="A24 home"
-                  aria-current={isFilms ? 'page' : undefined}
-                  className={`nav-logo w-inline-block${isFilms ? ' w--current' : ''}`}
+                  href={home.path}
+                  aria-label={`${SITE_CONFIG.brandName} home`}
+                  aria-current={isHome ? 'page' : undefined}
+                  className={`nav-logo w-inline-block${isHome ? ' w--current' : ''}`}
                 >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="100%"
-                    viewBox="0 0 30 12"
-                    fill="none"
-                    className="a24-logo"
+                  {SITE_CONFIG.logoSrc ? (
+                    <img src={SITE_CONFIG.logoSrc} alt="" className="a24-logo" />
+                  ) : (
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="100%"
+                      viewBox="0 0 30 12"
+                      fill="none"
+                      className="a24-logo"
+                    >
+                      <path d={SITE_CONFIG.svg.a24Path1} fill="currentColor" />
+                      <path d={SITE_CONFIG.svg.a24Path2} fill="currentColor" />
+                    </svg>
+                  )}
+                </a>
+              </li>
+              {categories.filter((category) => category.navVisible).sort((a, b) => a.navOrder - b.navOrder).map((category) => (
+                <li key={category.id}>
+                  <a
+                    data-hover=""
+                    data-barba-update=""
+                    href={category.path}
+                    aria-current={activeId === category.id ? 'page' : undefined}
+                    className={`nav-link w-inline-block${activeId === category.id ? ' w--current' : ''}`}
                   >
-                    <path d={SITE_CONFIG.svg.a24Path1} fill="currentColor" />
-                    <path d={SITE_CONFIG.svg.a24Path2} fill="currentColor" />
-                  </svg>
-                </a>
-              </li>
-              <li>
-                <a
-                  data-hover=""
-                  data-barba-update=""
-                  href={SITE_CONFIG.routes.films}
-                  aria-current={isFilms ? 'page' : undefined}
-                  className={`nav-link w-inline-block${isFilms ? ' w--current' : ''}`}
-                >
-                  <span data-hover-target="" className="nav-link__label">
-                    {SITE_CONFIG.nav.filmsLabel}
-                  </span>
-                </a>
-              </li>
-              <li>
-                <a
-                  data-hover=""
-                  data-barba-update=""
-                  href={SITE_CONFIG.routes.television}
-                  aria-current={isTelevision ? 'page' : undefined}
-                  className={`nav-link w-inline-block${isTelevision ? ' w--current' : ''}`}
-                >
-                  <span data-hover-target="" className="nav-link__label">
-                    {SITE_CONFIG.nav.televisionLabel}
-                  </span>
-                </a>
-              </li>
+                    <span data-hover-target="" className="nav-link__label">{category.label}</span>
+                  </a>
+                </li>
+              ))}
               {routeKind !== 'not-found' && (
                 <li>
                   <button data-dropdown-toggle="" className="nav-link" type="button">

@@ -211,7 +211,7 @@ the two standard buttons.
 
 1. Create `public/media/films/<new-slug>/` with `disc.webp`, `trailer.webp`,
    `vector.webp` (match the existing files' dimensions).
-2. In `PRODUCTIONS`, insert the record **among the films** (first 12) at the
+2. In `PRODUCTIONS`, insert the record **among the films** at the
    position it should appear in the gallery:
 
 ```ts
@@ -231,10 +231,9 @@ the two standard buttons.
 }
 ```
 
-3. The catalog size is a contract: bump `EXPECTED_COUNTS` in
-   `scripts/validate-content.mjs` (`total: 25, films: 13`) and the
-   `"12 films"` expectations in `scripts/test-content.mjs` / `test-content-edit.mjs`,
-   and update the route counts in the README/ROUTING docs.
+3. Default content validation permits a different record count. The historical
+   reference tests still pin the original dataset and must be updated when
+   intentionally replacing it.
 4. Run `npm run validate:content && npm test`. The new route
    `/production/new-film` exists automatically (`ROUTE_PATHS`, `routes.json`,
    `_redirects` on the next build).
@@ -243,13 +242,13 @@ the two standard buttons.
 
 Identical, with `category: "Television"`, `metadata.episodes` instead of
 `runtime`, a `releaseYear` that may be a run (`"2026–"`), artwork under
-`public/media/tv/<slug>/`, and the record placed **after the 12 films**.
+`public/media/tv/<slug>/`, and the record placed **after the films**.
 
 ## 14. How to remove a production safely
 
 1. Delete the record from `PRODUCTIONS` (and, if nothing else uses them, its
    files under `public/media/...`).
-2. Lower `EXPECTED_COUNTS` and the test expectations as in §12.
+2. Update historical reference-test expectations as appropriate; do not delete assets until their other references are checked.
 3. Run `npm run validate:content && npm test && npm run build`.
 4. The route disappears everywhere at once (gallery, Index, shelf, `routes.json`,
    `_redirects`). If the page was public, add a redirect from
@@ -262,7 +261,7 @@ Never "hide" a record by emptying its fields — validation requires them.
 ```bash
 npm run validate:content
 # CONTENT VALIDATION
-#   records: 24 (films 12, television 12) — expected 24 / 12 / 12
+#   records: 24 (films 12, television 12)
 #   local asset references checked: 72 + 26 routes
 #   ✓ every record, asset, route and shared label is valid
 ```
@@ -275,16 +274,23 @@ On failure every problem names the file, record and field:
   - productions.ts → "tony" (Film) → artwork.disc.src: file does not exist: public/media/films/tony/disc.webp
 ```
 
-What it checks: record counts, unique ids/slugs, categories, every required
+What it checks: unique ids/slugs, categories, every required
 field, year/runtime/episode/star formats, review and award structures, https
 links, YouTube ids, asset existence + containment, alt text, every route
-resolving back to its record, the 26-route table, shared labels, that
-`index.html`'s static metadata equals `SITE_CONFIG.filmsMeta`, that its preload
-script carries the route tokens (and no literal copy of a route), and that the
-lightbox `pause`/`maximize` labels equal the literals the protected runtime
-writes. Use
-`--expect-total 25 --expect-films 13` while deliberately changing the catalog
-size, and `--json` for machine-readable output.
+resolving back to its record, the data-derived route table, shared labels, that
+`index.html` carries metadata tokens injected from `SITE_CONFIG.filmsMeta`, that its preload
+script carries the route tokens (and no literal copy of a route), and that required lightbox labels are nonempty. Use
+`--reference-fixture` to enforce the historical 24/12/12 counts, or
+`--expect-total 25 --expect-films 13` to enforce explicit counts; use `--json` for machine-readable output.
+
+Additional category definitions can be added to `SITE_CONFIG.additionalCategories`
+using `CategoryDefinition`: `id`, `contentCategory`, `path`, `label`,
+`navVisible`, `navOrder`, `meta`, `heading`, and runtime `namespace` (`films` or
+`television`). Add at least one record whose `category` matches `contentCategory`.
+The default Film and Television categories are still required; arbitrary namespace
+and removal of the defaults are not yet supported. Run `npm run validate:content`
+and `npm run test:category-acceptance`. See `KNOWN_LIMITATIONS.md` before relying
+on additional categories in production.
 
 ## 16. How to run tests and rebuild the site
 
@@ -324,4 +330,13 @@ size, and `--json` for machine-readable output.
 | Button labels, nav labels, brand, route paths | `src/data/siteConfig.ts` |
 | Number of cast names in the gallery | `SITE_CONFIG.gallery.castLimit` |
 | Films / Television / production route paths | `SITE_CONFIG.routes.*` — also drives the `index.html` preload script via tokens; never edit the route inside `index.html` |
-| Lightbox `PAUSE` / `MAXIMIZE` initial labels | `SITE_CONFIG.labels.lightbox.*` — **must keep** the runtime's literals (`validate:content` rejects changes; `PLAY`/`OFFLINE`/`MINIMIZE` exist only inside the runtime). Phase 3 limitation |
+| Lightbox `PAUSE` / `MAXIMIZE` initial labels | `SITE_CONFIG.labels.lightbox.*` — passed into the runtime along with `play`, `offline`, `minimize` and offline notice strings |
+
+## Brand identity assets
+
+Change `brandName` and the gallery metadata in `src/data/siteConfig.ts`. The
+home shell metadata is injected from `filmsMeta` at serve/build time. Set
+`logoSrc` to a local image URL under `public/` to replace the inline reference
+logo, or leave it empty to retain it. Set `favicon` and `appleTouchIcon` to
+local public asset paths. Run content validation and visually inspect the logo
+size and contrast. The runtime and CSS retain other reference-specific behavior.

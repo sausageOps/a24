@@ -2,20 +2,21 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>A24 — Films</title>
+    <title>__SITE_DEFAULT_TITLE__</title>
     <meta
-      content="Explore A24's acclaimed film catalog featuring award-winning independent cinema from visionary directors. Discover upcoming releases and praised movies."
+      content="__SITE_DEFAULT_DESCRIPTION__"
       name="description"
     />
-    <meta content="A24 — Films" property="og:title" />
+    <meta content="__SITE_DEFAULT_TITLE__" property="og:title" />
     <meta
-      content="Explore A24's acclaimed film catalog featuring award-winning independent cinema from visionary directors. Discover upcoming releases and praised movies."
+      content="__SITE_DEFAULT_DESCRIPTION__"
       property="og:description"
     />
-    <meta content="/images/a24thumb.png" property="og:image" />
-    <meta content="A24 — Films" name="twitter:title" />
+    <meta content="__SITE_DEFAULT_IMAGE__" property="og:image" />
+    <meta content="__SITE_DEFAULT_IMAGE__" name="twitter:image" />
+    <meta content="__SITE_DEFAULT_TITLE__" name="twitter:title" />
     <meta
-      content="Explore A24's acclaimed film catalog featuring award-winning independent cinema from visionary directors. Discover upcoming releases and praised movies."
+      content="__SITE_DEFAULT_DESCRIPTION__"
       name="twitter:description"
     />
     <meta property="og:type" content="website" />
@@ -30,18 +31,14 @@
           (n.className += t + 'touch');
       })(window, document);
     </script>
-    <link href="/images/favicon.png" rel="shortcut icon" type="image/x-icon" />
-    <link href="/images/webclip.png" rel="apple-touch-icon" />
+    <link href="__SITE_FAVICON__" rel="shortcut icon" type="image/x-icon" />
+    <link href="__SITE_TOUCH_ICON__" rel="apple-touch-icon" />
     <script>
-      // The two gallery routes are injected here from SITE_CONFIG.routes by
-      // vite.routePlugin.ts when the shell is served and built, so this
-      // synchronous head script keeps its original timing without importing
-      // the configuration module.
+      // Configured routes are injected at build/serve time before modules run.
       (function () {
-        var films = __A24_ROUTE_FILMS__;
-        var television = __A24_ROUTE_TELEVISION__;
+        var galleries = __SITE_GALLERY_ROUTES__;
         var path = location.pathname;
-        if (path !== films && path !== television && path !== television + '/') return;
+        if (!galleries.some(function (route) { return path === route || (route !== '/' && path === route + '/'); })) return;
         if (matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         document.documentElement.setAttribute('data-preload', '');
 
@@ -62,8 +59,8 @@
         visibility: hidden;
       }
     </style>
-    <link rel="preload" href="/fonts/PPNeueMontreal-Medium.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/PPEiko-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <style>__SITE_THEME_CSS__</style>
+    __SITE_FONT_PRELOADS__
   </head>
   <body color-mode data-barba="wrapper">
     <div id="root"></div>

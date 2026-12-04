@@ -13,6 +13,7 @@ import { NotFoundMain } from '../../src/components/NotFoundMain';
 import { PageShell } from '../../src/components/PageShell';
 import { TrailerLightbox } from '../../src/components/TrailerLightbox';
 import { SITE_CONFIG } from '../../src/data/siteConfig';
+import { PRODUCTIONS } from '../../src/data/productions';
 import { FILMS, TELEVISION, productionPath } from '../../src/lib/productions';
 import { ROUTE_PATHS, resolveRoute } from '../../src/lib/router';
 
@@ -31,20 +32,66 @@ describe('Navbar', () => {
     const { container } = render(<Navbar routeKind="films" />);
     expect(container.querySelector('a.nav-logo')).toHaveAttribute(
       'href',
-      SITE_CONFIG.routes.films
+      SITE_CONFIG.categories[0].path
     );
     // The logo has a static accessible name on every route, including the 404
     // page where the runtime's Index-dropdown enhancement is not present.
     expect(container.querySelector('a.nav-logo')).toHaveAttribute('aria-label', 'A24 home');
-    expect(screen.getByRole('link', { name: SITE_CONFIG.nav.filmsLabel })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: SITE_CONFIG.categories[0].label })).toHaveAttribute(
       'href',
       '/'
     );
-    expect(screen.getByRole('link', { name: SITE_CONFIG.nav.televisionLabel })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: SITE_CONFIG.categories[1].label })).toHaveAttribute(
       'href',
       '/television'
     );
     expect(container.querySelector('nav')).toHaveAttribute('data-menu-status', 'closed');
+  });
+
+  it('uses configured identity and optional local logo', () => {
+    const oldBrand = SITE_CONFIG.brandName;
+    const oldLogo = SITE_CONFIG.logoSrc;
+    try {
+      SITE_CONFIG.brandName = 'Example Studio';
+      SITE_CONFIG.logoSrc = '/images/webclip.png';
+      const { container } = render(<Navbar routeKind="films" />);
+      const logo = screen.getByRole('link', { name: 'Example Studio home' });
+      expect(logo.querySelector('img')).toHaveAttribute('src', '/images/webclip.png');
+      expect(container.querySelector('.nav-logo svg')).toBeNull();
+    } finally {
+      SITE_CONFIG.brandName = oldBrand;
+      SITE_CONFIG.logoSrc = oldLogo;
+    }
+  });
+
+  it('renders a configured additional gallery, index and ordered navigation and removes it cleanly', () => {
+    const fixture = { id: 'shorts', contentCategory: 'Short', path: '/shorts', label: 'Shorts',
+      navVisible: true, navOrder: 0.5, meta: { title: 'Shorts', description: 'Short works', ogImage: '/images/a24thumb.png' },
+      heading: 'Discover Shorts', namespace: 'films' as const };
+    const record = PRODUCTIONS[0];
+    const originalCategory = record.category;
+    try {
+      SITE_CONFIG.categories.push(fixture);
+      record.category = 'Short';
+      const route = resolveRoute('/shorts');
+      expect(route.kind).toBe('category');
+      const { container, unmount } = render(<PageShell route={route} />);
+      expect(container.querySelector('main h1')).toHaveTextContent('Discover Shorts');
+      expect(container.querySelectorAll('[data-film-item]')).toHaveLength(1);
+      expect(container.querySelector('.nav-dropdown__link')).toHaveAttribute('data-film-scroll', record.title);
+      const links = Array.from(container.querySelectorAll('nav a[data-barba-update]'));
+      expect(links.map((link) => link.textContent)).toEqual(['Films', 'Shorts', 'Television']);
+      expect(links[1]).toHaveAttribute('aria-current', 'page');
+      unmount();
+      fixture.navVisible = false;
+      const hidden = render(<Navbar routeKind="films" />);
+      expect(hidden.container.querySelector('a[href="/shorts"]')).toBeNull();
+      hidden.unmount();
+    } finally {
+      record.category = originalCategory;
+      SITE_CONFIG.categories.pop();
+    }
+    expect(resolveRoute('/shorts').kind).toBe('not-found');
   });
 
   it.each([
@@ -183,6 +230,19 @@ describe('TrailerLightbox', () => {
 });
 
 describe('NotFoundMain', () => {
+  it('derives shelf sources from configured routes', () => {
+    const previous = SITE_CONFIG.categories[1].path;
+    try {
+      SITE_CONFIG.categories[1].path = '/series';
+      const { container } = render(<NotFoundMain />);
+      expect(container.querySelector('[data-scroll-next-source]')).toHaveAttribute(
+        'data-scroll-next-source', `${SITE_CONFIG.categories[0].path},/series`
+      );
+    } finally {
+      SITE_CONFIG.categories[1].path = previous;
+    }
+  });
+
   it('renders the 404 heading and the random-production shelf contract', () => {
     const { container } = render(<NotFoundMain />);
     const main = container.querySelector('main');
@@ -197,8 +257,8 @@ describe('NotFoundMain', () => {
     expect(shelf).toHaveAttribute('data-scroll-next-random');
     // The random shelf draws from both gallery routes.
     expect(shelf.getAttribute('data-scroll-next-source')?.split(',')).toEqual([
-      SITE_CONFIG.routes.films,
-      SITE_CONFIG.routes.television,
+      SITE_CONFIG.categories[0].path,
+      SITE_CONFIG.categories[1].path,
     ]);
     expect(shelf.querySelectorAll('[data-scroll-next-canvas]')).toHaveLength(1);
     expect(shelf.querySelector('[data-scroll-next-hint]')).toHaveAttribute('aria-hidden', 'true');
@@ -207,7 +267,7 @@ describe('NotFoundMain', () => {
   it('exposes an accessible link back to the films page', () => {
     render(<NotFoundMain />);
     const link = screen.getByRole('link', { name: SITE_CONFIG.notFound.spinAriaLabel });
-    expect(link).toHaveAttribute('href', SITE_CONFIG.routes.films);
+    expect(link).toHaveAttribute('href', SITE_CONFIG.categories[0].path);
     expect(link).toHaveAttribute('data-scroll-next-link');
   });
 
@@ -231,7 +291,7 @@ describe('PageShell', () => {
 
     const containers = container.querySelectorAll('[data-barba="container"]');
     expect(containers).toHaveLength(1);
-    const expectedNamespace = route.kind;
+    const expectedNamespace = route.kind === 'category' ? route.category.namespace : route.kind;
     expect(containers[0]).toHaveAttribute('data-barba-namespace', expectedNamespace);
 
     // One and only one top-level heading per page.

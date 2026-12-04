@@ -126,7 +126,7 @@ describe('gallery content helpers', () => {
     const limit = SITE_CONFIG.gallery.castLimit;
     expect(limit).toBeGreaterThan(0);
     for (const production of PRODUCTIONS) {
-      expect(getGalleryCast(production)).toEqual(production.credits.cast.slice(0, limit));
+      expect(getGalleryCast(production)).toEqual(production.credits!.cast!.slice(0, limit));
     }
     expect(getGalleryCast(bySlug('tony'))).toEqual([
       'Dominic Sessa',
@@ -150,7 +150,7 @@ describe('gallery content helpers', () => {
   it('always renders exactly five star icons per review slot', () => {
     // The 5-star layout is fixed; the fractional value is printed as text.
     for (const production of PRODUCTIONS) {
-      for (const review of production.reviews) {
+      for (const review of production.reviews!) {
         expect(review.stars).toBeGreaterThanOrEqual(0);
         expect(review.stars).toBeLessThanOrEqual(5);
         expect(Number.isInteger(review.stars * 2)).toBe(true);
@@ -164,16 +164,16 @@ describe('credits, metadata and awards', () => {
     for (const production of PRODUCTIONS) {
       const groups = getCreditGroups(production);
       expect(groups.slice(0, 3)).toEqual([
-        { label: SITE_CONFIG.labels.credits.directedBy, names: production.credits.directors },
-        { label: SITE_CONFIG.labels.credits.writtenBy, names: production.credits.writers },
-        { label: SITE_CONFIG.labels.credits.starring, names: production.credits.cast },
+        { label: SITE_CONFIG.labels.credits!.directedBy, names: production.credits!.directors! },
+        { label: SITE_CONFIG.labels.credits!.writtenBy, names: production.credits!.writers! },
+        { label: SITE_CONFIG.labels.credits!.starring, names: production.credits!.cast! },
       ]);
     }
   });
 
   it('appends additional credit blocks after the typed ones', () => {
     const production = clone(bySlug('tony'));
-    production.credits.additional = [{ label: 'PRODUCED BY', names: ['A. Producer'] }];
+    production.credits!.additional = [{ label: 'PRODUCED BY', names: ['A. Producer'] }];
     const groups = getCreditGroups(production);
     expect(groups).toHaveLength(4);
     expect(groups[3]).toEqual({ label: 'PRODUCED BY', names: ['A. Producer'] });
@@ -184,28 +184,28 @@ describe('credits, metadata and awards', () => {
       const items = getMetadataItems(production);
       const labels = items.map((item) => item.label);
       const expected = [
-        SITE_CONFIG.labels.metadata.year,
-        SITE_CONFIG.labels.metadata.genre,
-        SITE_CONFIG.labels.metadata.languages,
+        SITE_CONFIG.labels.metadata!.year,
+        SITE_CONFIG.labels.metadata!.genre,
+        SITE_CONFIG.labels.metadata!.languages!,
         production.category === 'Film'
-          ? SITE_CONFIG.labels.metadata.runtime
-          : SITE_CONFIG.labels.metadata.episodes,
+          ? SITE_CONFIG.labels.metadata!.runtime
+          : SITE_CONFIG.labels.metadata!.episodes,
       ];
       expect(labels).toEqual(expected);
       expect(items[0].value).toBe(production.releaseYear);
-      expect(items[1].value).toBe(production.metadata.genres.join(', '));
-      expect(items[2].value).toBe(production.metadata.languages.join(', '));
+      expect(items[1].value).toBe(production.metadata!.genres!.join(', '));
+      expect(items[2].value).toBe(production.metadata!.languages!.join(', '));
     }
   });
 
   it('skips optional metadata rows when empty', () => {
     const production = clone(bySlug('tony'));
-    production.metadata.languages = [];
-    production.metadata.runtime = undefined;
+    production.metadata!.languages! = [];
+    production.metadata!.runtime = undefined;
     const labels = getMetadataItems(production).map((item) => item.label);
-    expect(labels).not.toContain(SITE_CONFIG.labels.metadata.languages);
-    expect(labels).not.toContain(SITE_CONFIG.labels.metadata.runtime);
-    expect(labels).toContain(SITE_CONFIG.labels.metadata.genre);
+    expect(labels).not.toContain(SITE_CONFIG.labels.metadata!.languages!);
+    expect(labels).not.toContain(SITE_CONFIG.labels.metadata!.runtime);
+    expect(labels).toContain(SITE_CONFIG.labels.metadata!.genre);
   });
 
   it('joins genres for display', () => {
@@ -214,9 +214,9 @@ describe('credits, metadata and awards', () => {
 
   it('uses runtime for films and episode count for television', () => {
     expect(getRuntimeOrEpisodes(bySlug('tony'))).toBe('1:46:00');
-    expect(getRuntimeOrEpisodes(bySlug('beef'))).toBe(bySlug('beef').metadata.episodes);
+    expect(getRuntimeOrEpisodes(bySlug('beef'))).toBe(bySlug('beef').metadata!.episodes);
     const neither = clone(bySlug('beef'));
-    neither.metadata.episodes = undefined;
+    neither.metadata!.episodes = undefined;
     expect(getRuntimeOrEpisodes(neither)).toBe('');
   });
 
@@ -224,10 +224,10 @@ describe('credits, metadata and awards', () => {
     for (const production of PRODUCTIONS) {
       const slots = getAwardSlots(production);
       expect(slots.length).toBeGreaterThanOrEqual(7);
-      production.awards.forEach((award, index) => {
+      production.awards!.forEach((award, index) => {
         expect(slots[index]).toBe(award);
       });
-      for (let index = production.awards.length; index < slots.length; index += 1) {
+      for (let index = production.awards!.length; index < slots.length; index += 1) {
         expect(slots[index]).toBeNull();
       }
     }
@@ -241,32 +241,32 @@ describe('external links and trailer sources', () => {
     for (const production of PRODUCTIONS) {
       const links = getProductionLinks(production);
       const expected: Array<{ label: string; url: string }> = [];
-      if (production.links.streaming) {
+      if (production.links!.streaming) {
         expected.push({
-          label: SITE_CONFIG.labels.links.streaming,
-          url: production.links.streaming,
+          label: SITE_CONFIG.labels.links!.streaming,
+          url: production.links!.streaming,
         });
       }
-      if (production.links.purchase) {
+      if (production.links!.purchase) {
         expected.push({
-          label: SITE_CONFIG.labels.links.purchase,
-          url: production.links.purchase,
+          label: SITE_CONFIG.labels.links!.purchase,
+          url: production.links!.purchase,
         });
       }
       expect(links).toEqual(expected);
     }
     expect(getProductionLinks(bySlug('the-invite')).map((l) => l.label)).toEqual([
-      SITE_CONFIG.labels.links.streaming,
+      SITE_CONFIG.labels.links!.streaming,
     ]);
     expect(getProductionLinks(bySlug('backrooms')).map((l) => l.label)).toEqual([
-      SITE_CONFIG.labels.links.streaming,
-      SITE_CONFIG.labels.links.purchase,
+      SITE_CONFIG.labels.links!.streaming,
+      SITE_CONFIG.labels.links!.purchase,
     ]);
   });
 
   it('appends additional links after the typed ones', () => {
     const production = clone(bySlug('tony'));
-    production.links.additional = [{ label: 'PODCAST', url: 'https://example.com/podcast' }];
+    production.links!.additional = [{ label: 'PODCAST', url: 'https://example.com/podcast' }];
     expect(getProductionLinks(production).at(-1)).toEqual({
       label: 'PODCAST',
       url: 'https://example.com/podcast',
@@ -276,17 +276,17 @@ describe('external links and trailer sources', () => {
   it('resolves the trailer source with localVideo taking precedence', () => {
     for (const production of PRODUCTIONS) {
       expect(getTrailerSource(production)).toBe(
-        production.trailer.localVideo || production.trailer.youtubeId || null
+        production.trailer!.localVideo || production.trailer!.youtubeId || null
       );
     }
     expect(getTrailerSource(bySlug('tony'))).toBe('k1MVnzd2aVc');
 
     const local = clone(bySlug('tony'));
-    local.trailer.localVideo = '/media/films/tony/trailer.mp4';
+    local.trailer!.localVideo = '/media/films/tony/trailer.mp4';
     expect(getTrailerSource(local)).toBe('/media/films/tony/trailer.mp4');
 
     const none = clone(bySlug('tony'));
-    delete none.trailer.youtubeId;
+    delete none.trailer!.youtubeId;
     expect(getTrailerSource(none)).toBeNull();
     expect(hasTrailer(none)).toBe(false);
     expect(hasTrailer(bySlug('tony'))).toBe(true);
@@ -307,7 +307,7 @@ describe('page metadata', () => {
       expect(meta).toEqual({
         title: `A24 — ${production.title}`,
         description: production.metaDescription,
-        ogImage: production.artwork.trailerPoster.src,
+        ogImage: production.artwork.trailerPoster!.src,
       });
     }
   });
@@ -321,13 +321,13 @@ describe('page metadata', () => {
     for (const production of PRODUCTIONS) {
       const folder = production.category === 'Film' ? 'films' : 'tv';
       expect(production.artwork.disc.src).toBe(`/media/${folder}/${production.slug}/disc.webp`);
-      expect(production.artwork.trailerPoster.src).toBe(
+      expect(production.artwork.trailerPoster!.src).toBe(
         `/media/${folder}/${production.slug}/trailer.webp`
       );
-      expect(production.artwork.vector.src).toBe(`/media/${folder}/${production.slug}/vector.webp`);
+      expect(production.artwork.vector!.src).toBe(`/media/${folder}/${production.slug}/vector.webp`);
       expect(production.artwork.disc.alt).not.toBe('');
-      expect(production.artwork.trailerPoster.alt).not.toBe('');
-      expect(production.artwork.vector.alt).toBe('');
+      expect(production.artwork.trailerPoster!.alt).not.toBe('');
+      expect(production.artwork.vector!.alt).toBe('');
     }
   });
 });
@@ -341,10 +341,10 @@ describe('invalid and incomplete records', () => {
 
   it('renders optional fields safely when absent', () => {
     const production = clone(bySlug('tony'));
-    delete production.links.streaming;
-    delete production.links.purchase;
-    delete production.credits.additional;
-    delete production.metadata.additional;
+    delete production.links!.streaming;
+    delete production.links!.purchase;
+    delete production.credits!.additional;
+    delete production.metadata!.additional;
     expect(getProductionLinks(production)).toEqual([]);
     expect(getCreditGroups(production)).toHaveLength(3);
     expect(getMetadataItems(production).map((m) => m.label)).toEqual([
@@ -357,7 +357,7 @@ describe('invalid and incomplete records', () => {
 
   it('treats a record with empty releases as falsy without inventing a row', () => {
     const production = clone(bySlug('tony'));
-    production.metadata.genres = [];
+    production.metadata!.genres! = [];
     expect(getGenreLabel(production)).toBe('');
     expect(getMetadataItems(production).some((m) => m.label === 'GENRE')).toBe(false);
   });

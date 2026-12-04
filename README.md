@@ -90,7 +90,16 @@ docs/                      content editing/architecture/audit, routing, deployme
 
 ---
 
+## Developer guides
+
+- [Architecture](docs/ARCHITECTURE.md) and [development guide](docs/DEVELOPMENT_GUIDE.md)
+- [Runtime architecture](docs/RUNTIME_ARCHITECTURE.md), [deployment](docs/DEPLOYMENT.md), and [Phase 8 status](docs/PHASE8_STATUS.md)
+
 ## Content editing
+
+For identity and asset replacement see [asset management](docs/ASSET_MANAGEMENT.md);
+for the remaining rebranding and category constraints see [known limitations](docs/KNOWN_LIMITATIONS.md).
+
 
 All production content lives in **one** typed file, `src/data/productions.ts`
 (12 films + 12 television). The same record drives its gallery entry, the Index

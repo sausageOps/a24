@@ -25,7 +25,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
-import { createContentServer, loadContentModules, validateRecords, validateContent, EXPECTED_COUNTS } from './validate-content.mjs';
+import { createContentServer, loadContentModules, validateRecords, validateContent, validateSiteRoutes, EXPECTED_COUNTS } from './validate-content.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -111,7 +111,7 @@ async function main() {
   record('ROUTE_PATHS = / + /television + 24 productions', ROUTE_PATHS.length === 26 && ROUTE_PATHS[0] === '/' && ROUTE_PATHS[1] === '/television' && ROUTE_PATHS.slice(2).join() === productionPaths().join());
   record('every production route resolves to its own record', PRODUCTIONS.every((p) => resolveRoute(productionPath(p)).production === p));
   record('trailing slash resolves to the same record', PRODUCTIONS.every((p) => resolveRoute(`${productionPath(p)}/`).production === p));
-  record('gallery routes resolve', resolveRoute('/').kind === 'films' && resolveRoute('/television').kind === 'television' && resolveRoute('/television/').kind === 'television');
+  record('gallery routes resolve', resolveRoute('/').kind === 'category' && resolveRoute('/television').kind === 'category' && resolveRoute('/television/').kind === 'category');
   const badRoutes = ['/production', '/production/', '/production/not-a-production', '/production/Tony', '/production/tony/extra', '/production/%zz', '/production/tony%2Fextra', '/productions/tony', '/nope'];
   record('invalid production routes resolve to not-found (never throw)', badRoutes.every((r) => { try { return resolveRoute(r).kind === 'not-found'; } catch { return false; } }), badRoutes.filter((r) => { try { return resolveRoute(r).kind !== 'not-found'; } catch { return true; } }));
   record('unknown routes expose no production record', badRoutes.every((r) => !('production' in resolveRoute(r))));
@@ -121,7 +121,7 @@ async function main() {
   record('buildProductionTitle = "<brand> — <title>"', PRODUCTIONS.every((p) => buildProductionTitle(p) === `${SITE_CONFIG.brandName} — ${p.title}`));
   record('buildProductionPageMeta derives title, description and og:image from the record', PRODUCTIONS.every((p) => { const m = buildProductionPageMeta(p); return m.title === `${SITE_CONFIG.brandName} — ${p.title}` && m.description === p.metaDescription && m.ogImage === p.artwork.trailerPoster.src; }));
   record('document titles are unique across all 26 routes', new Set(ROUTE_PATHS.map((r) => resolveRoute(r).title)).size === 26);
-  record('gallery / 404 titles come from SITE_CONFIG', resolveRoute('/').title === SITE_CONFIG.filmsMeta.title && resolveRoute('/television').title === SITE_CONFIG.televisionMeta.title && resolveRoute('/nope').title === SITE_CONFIG.notFoundMeta.title);
+  record('gallery / 404 titles come from SITE_CONFIG', resolveRoute('/').title === SITE_CONFIG.categories[0].meta.title && resolveRoute('/television').title === SITE_CONFIG.categories[1].meta.title && resolveRoute('/nope').title === SITE_CONFIG.notFoundMeta.title);
   record('every production route carries description + og:image', PRODUCTIONS.every((p) => { const r = resolveRoute(productionPath(p)); return r.description === p.metaDescription && r.ogImage === p.artwork.trailerPoster.src; }));
 
   // syncDocumentMetadata against a minimal DOM stub.
@@ -155,7 +155,7 @@ async function main() {
     record('syncDocumentMetadata sets og:image + twitter:image from the record', by('meta[property="og:image"]') === tony.artwork.trailerPoster.src && by('meta[name="twitter:image"]') === tony.artwork.trailerPoster.src);
     record('syncDocumentMetadata sets a canonical link to the route', by('link[rel="canonical"]') === `https://example.test${productionPath(tony)}`);
     syncDocumentMetadata(resolveRoute('/'));
-    record('syncDocumentMetadata resets to site defaults on the home route', doc.title === SITE_CONFIG.filmsMeta.title && by('meta[property="og:image"]') === SITE_CONFIG.filmsMeta.ogImage && by('link[rel="canonical"]') === 'https://example.test/');
+    record('syncDocumentMetadata resets to site defaults on the home route', doc.title === SITE_CONFIG.categories[0].meta.title && by('meta[property="og:image"]') === SITE_CONFIG.categories[0].meta.ogImage && by('link[rel="canonical"]') === 'https://example.test/');
     record('canonical link is reused, not duplicated', head.children.filter((el) => el.attrs.rel === 'canonical').length === 1);
   } finally {
     globalThis.document = savedDoc; globalThis.window = savedWin;
@@ -171,13 +171,23 @@ async function main() {
   record('disc and trailer poster carry alt text; vector alt is decorative ""', PRODUCTIONS.every((p) => p.artwork.disc.alt && p.artwork.trailerPoster.alt && p.artwork.vector.alt === ''));
   record('asset paths follow the public/media/<films|tv>/<slug>/ convention', PRODUCTIONS.every((p) => p.artwork.disc.src === `/media/${p.category === 'Film' ? 'films' : 'tv'}/${p.slug}/disc.webp` && p.artwork.trailerPoster.src.endsWith('/trailer.webp') && p.artwork.vector.src.endsWith('/vector.webp')));
   record('no external CDN URLs are used as asset sources', PRODUCTIONS.every((p) => ![p.artwork.disc.src, p.artwork.trailerPoster.src, p.artwork.vector.src, p.trailer.localVideo].some((v) => typeof v === 'string' && /^https?:/.test(v))));
-  record('siteConfig og images exist', [SITE_CONFIG.filmsMeta, SITE_CONFIG.televisionMeta, SITE_CONFIG.notFoundMeta].every((m) => fs.existsSync(path.join(PUBLIC_DIR, m.ogImage.slice(1)))));
+  record('siteConfig og images exist', [SITE_CONFIG.categories[0].meta, SITE_CONFIG.categories[1].meta, SITE_CONFIG.notFoundMeta].every((m) => fs.existsSync(path.join(PUBLIC_DIR, m.ogImage.slice(1)))));
 
   /* ---------------------------------------------------------------- */
   section('6. validation guards (fixtures)');
   const base = validateRecords(PRODUCTIONS);
   record('validator accepts the real catalog', base.length === 0, base.map((i) => `${i.scope} → ${i.field}: ${i.message}`));
   record('validateContent accepts the real wiring', validateContent(mods).length === 0, validateContent(mods).map((i) => `${i.scope} → ${i.field}: ${i.message}`));
+  record('validator rejects a missing home category', validateContent({ ...mods, SITE_CONFIG: { ...SITE_CONFIG, homeCategoryId: 'missing' } }).some((issue) => issue.field === 'siteConfig.homeCategoryId'));
+  const badTheme = structuredClone(SITE_CONFIG);
+  badTheme.theme.fonts.heading.src = '/fonts/not-present.woff2';
+  badTheme.theme.textures.grain = '/images/not-present.png';
+  badTheme.theme.colors.brand = 'not a color';
+  const themeIssues = validateContent({ ...mods, SITE_CONFIG: badTheme });
+  for (const field of ['siteConfig.theme.fonts.heading.src', 'siteConfig.theme.textures.grain.src', 'siteConfig.theme.colors.brand']) record(`validator rejects invalid ${field}`, themeIssues.some((issue) => issue.field === field));
+  const badTicker = structuredClone(SITE_CONFIG);
+  badTicker.preloader.counterStart = 'BAD';
+  record('validator rejects unsupported ticker text', validateContent({ ...mods, SITE_CONFIG: badTicker }).some((issue) => issue.field === 'siteConfig.preloader.counterStart'));
   const clone = () => JSON.parse(JSON.stringify(PRODUCTIONS));
   const tonyIdx = PRODUCTIONS.findIndex((p) => p.slug === 'tony');
   const expectIssue = (name, mutate, slug, field) => {
@@ -207,6 +217,9 @@ async function main() {
   expectIssue('external link not https', (f, p) => { p.links.streaming = 'http://example.com/x'; }, 'tony', 'links.streaming');
   expectIssue('malformed additional link', (f, p) => { p.links.additional = [{ label: 'X', url: 'not a url' }]; }, 'tony', 'links.additional[0]');
   expectIssue('disc alt empty', (f, p) => { p.artwork.disc.alt = ''; }, 'tony', 'artwork.disc.alt');
+  expectIssue('optional poster file missing', (f, p) => { p.artwork.trailerPoster.src = '/media/films/tony/missing.webp'; }, 'tony', 'artwork.trailerPoster.src');
+  expectIssue('optional video file missing', (f, p) => { p.trailer.localVideo = '/media/films/tony/missing.mp4'; }, 'tony', 'trailer.localVideo');
+  expectIssue('video path traversal', (f, p) => { p.trailer.localVideo = '/media/../package.mp4'; }, 'tony', 'trailer.localVideo');
   expectIssue('disc file missing', (f, p) => { p.artwork.disc.src = '/media/films/tony/missing.webp'; }, 'tony', 'artwork.disc.src');
   expectIssue('asset path outside public/', (f, p) => { p.artwork.vector.src = '/media/../package.json'; }, 'tony', 'artwork.vector.src');
   expectIssue('asset path pointing at a CDN', (f, p) => { p.artwork.disc.src = 'https://cdn.example.com/disc.webp'; }, 'tony', 'artwork.disc.src');
@@ -216,10 +229,23 @@ async function main() {
   const dupe = clone(); dupe.push({ ...JSON.parse(JSON.stringify(dupe[tonyIdx])) });
   const dupeIssues = validateRecords(dupe);
   record('validator: duplicate slug/id reported for the cloned record', dupeIssues.some((i) => i.scope.includes('"tony"') && i.field === 'slug' && /duplicate slug/.test(i.message)) && dupeIssues.some((i) => i.field === 'id' && /duplicate id/.test(i.message)));
-  record('validator: 25 records / 13 films reported as count problems', dupeIssues.filter((i) => /expected exactly/.test(i.message)).length === 2);
+  record('validator: 25 records / 13 films reported as count problems', validateRecords(dupe, { expected: EXPECTED_COUNTS }).filter((i) => /expected exactly/.test(i.message)).length === 2);
+  record('validator: default validation does not impose fixture counts', dupeIssues.every((i) => !/expected exactly/.test(i.message)));
   record('validator: 25 records accepted when the expected size is updated', validateRecords(dupe, { expected: { total: 25, films: 13, television: 12 } }).filter((i) => /expected exactly/.test(i.message)).length === 0);
   const unknownField = clone(); unknownField[tonyIdx].gallery = {};
   record('validator: unknown/legacy field reported', validateRecords(unknownField).some((i) => i.scope.includes('"tony"') && i.field === 'record' && /gallery/.test(i.message)));
+  record('route validator accepts the configured routes', validateSiteRoutes(SITE_CONFIG.routes, SITE_CONFIG.categories).length === 0);
+  for (const bad of ['/production/tony', '/images', '/index', '/series/', '/series?x=1']) {
+    record(`route validator rejects unsafe television route ${bad}`, validateSiteRoutes(SITE_CONFIG.routes, [SITE_CONFIG.categories[0], { ...SITE_CONFIG.categories[1], path: bad }]).length > 0);
+  }
+  record('route validator accepts a moved films path', validateSiteRoutes(SITE_CONFIG.routes, [{ ...SITE_CONFIG.categories[0], path: '/films' }, SITE_CONFIG.categories[1]]).length === 0);
+  const categoryFixture = { id: 'shorts', contentCategory: 'Short', path: '/shorts' };
+  record('route validator accepts an additional distinct category', validateSiteRoutes(SITE_CONFIG.routes, [...SITE_CONFIG.categories, categoryFixture]).length === 0);
+  for (const invalid of [
+    { ...categoryFixture, id: 'films' }, { ...categoryFixture, contentCategory: 'Film' },
+    { ...categoryFixture, path: '/television/shorts' }, { ...categoryFixture, path: '/production/shorts' },
+    { ...categoryFixture, path: '/images/shorts' }, { ...categoryFixture, id: 'Bad ID' },
+  ]) record(`route validator rejects category collision ${JSON.stringify(invalid)}`, validateSiteRoutes(SITE_CONFIG.routes, [...SITE_CONFIG.categories, invalid]).length > 0);
   const notArray = validateRecords('nope');
   record('validator: non-array catalog rejected', notArray.length === 1 && /must be an array/.test(notArray[0].message));
 
@@ -301,7 +327,7 @@ async function main() {
 
   const notFoundHtml = renderRoute('/definitely-not-a-route');
   record('404 page keeps its shelf (random production source = both galleries)', notFoundHtml.includes('data-barba-namespace="not-found"') && notFoundHtml.includes('data-scroll-next-source="/,/television"') && notFoundHtml.includes('data-scroll-next-random=""'));
-  record('404 shelf source lists both gallery routes from config', `/,${SITE_CONFIG.routes.television}` === '/,/television' && SITE_CONFIG.routes.films === '/');
+  record('404 shelf source lists both gallery routes from config', `/,${SITE_CONFIG.categories[1].path}` === '/,/television' && SITE_CONFIG.categories[0].path === '/');
 
   /* ---------------------------------------------------------------- */
   section('8. shared labels are not hardcoded in components');
@@ -328,8 +354,8 @@ async function main() {
     } finally {
       await shellServer.close();
     }
-    record('route tokens in the shell are resolved by the Vite pipeline (no raw token left)', !transformed.includes('__A24_ROUTE_'));
-    record('resolved values are exactly SITE_CONFIG.routes', transformed.includes(`var films = ${JSON.stringify(SITE_CONFIG.routes.films)};`) && transformed.includes(`var television = ${JSON.stringify(SITE_CONFIG.routes.television)};`));
+    record('route tokens in the shell are resolved by the Vite pipeline (no raw token left)', !transformed.includes('__SITE_GALLERY_ROUTES__'));
+    record('resolved values are exactly SITE_CONFIG.routes', transformed.includes(`var galleries = ${JSON.stringify(SITE_CONFIG.categories.map(c => c.path))};`));
     const inlineScripts = [...transformed.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
     const preloadScript = inlineScripts.find((code) => code.includes('data-preload'));
     record('inline preload script located and still synchronous (no module import)', Boolean(preloadScript) && !/\bimport\b/.test(preloadScript));

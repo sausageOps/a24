@@ -127,7 +127,7 @@ deliberately when a production is added or removed.
 | `labels.credits.*`, `labels.metadata.*` | row labels on the detail page and the gallery hero |
 | `labels.links.*` | CTA button labels |
 | `labels.production.*` | `WATCH TRAILER`, `UP NEXT`, `Next production`, shelf aria-label |
-| `labels.lightbox.*` | trailer lightbox control labels (initial render). `pause` and `maximize` are also runtime-owned literals — see *Runtime-owned UI text* |
+| `labels.lightbox.*` | trailer lightbox control labels (initial render). state labels are passed to the runtime — see *Runtime-owned UI text* |
 | `notFound.*`, `credit.*`, `svg.*` | 404 shelf text, credit line, inline SVG paths |
 
 `index.html` is the static SPA shell and necessarily hardcodes the home route's
@@ -182,50 +182,18 @@ before and is executed in a sandbox by `npm run test:content`.
 | `vite.routePlugin.ts` | `listResolvedRoutes()`, `SITE_CONFIG.routes`, `SITE_CONFIG.notFoundMeta` | `dist/routes.json` (+ `ogImage`), `404.html`, `_redirects`; `transformIndexHtml` resolves the preload-script route tokens in `index.html` |
 | `scripts/prerender-routes.mjs` | `dist/routes.json` | per-route static HTML with title/description/og:image |
 
-## Runtime-owned UI text (Phase 2 limitation)
+## Runtime-owned UI text
 
-The original experience runtime (`src/runtime/experienceCore.js`, protected —
-not modified in Phase 2) owns the text of two trailer-lightbox controls after
-the page has loaded. Its label writer `Jt(control, label)` sets the label as a
-text node (or `[data-hover-text]`) and mirrors it to `[data-hover-inner]`'s
-`data-text` attribute for the hover roll:
+`bootstrapEngine.ts` supplies `runtimeConfiguration.ts` to the compiled runtime.
+The runtime now reads configured preloader side text, gallery help and lightbox
+state/offline labels. Defaults preserve the reference strings. The original
+counter supports only an optional A and three digits, so other brand names use
+a neutral numeric counter while the side caption displays the brand. See
+[RUNTIME_ARCHITECTURE.md](RUNTIME_ARCHITECTURE.md) and
+[KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) for the remaining constraints.
 
-| Control | Runtime writes | When |
-| --- | --- | --- |
-| `[data-trailer-control="playpause"]` | `PAUSE` | lightbox opens; playback starts |
-| | `PLAY` | playback pauses |
-| | `OFFLINE` | no network when the trailer is requested |
-| `[data-trailer-control="fullscreen"]` | `MAXIMIZE` | lightbox opens; fullscreen leaves |
-| | `MINIMIZE` | fullscreen entered |
-
-The runtime reads no label from the DOM, from `SITE_CONFIG`, or from any
-`window.site*` global (`window.siteTrailerLightbox` exposes only
-`{ open, close }`). `CLOSE`, `TAP FOR SOUND` and `SOUND` are never rewritten.
-
-Consequences:
-
-- `SITE_CONFIG.labels.lightbox.pause` / `.maximize` are the *initial* labels and
-  must equal the runtime's literals; otherwise the control would read
-  `PAUSED` on open and `PAUSE` after the first toggle. `validate:content`
-  derives the runtime's literals from `experienceCore.js` itself and rejects any
-  other configured value with that explanation.
-- Making the configuration *control* those labels would require either a second
-  writer that rewrites the runtime's text nodes (coupled to its internal
-  `[data-hover-text]` / `data-text` conventions and unverifiable without a
-  browser), patching DOM prototypes, or editing the minified runtime. None was
-  done in Phase 2.
-
-Phase 3 audited the closure-local label writer and configuration/public surface.
-There is no supported label hook; the protected runtime remains unchanged.
-A future licensed source-level implementation could expose configuration, but
-neither a global label map nor label attributes exist today. Do not add a
-competing writer or remove the validation guard to imply complete editability.
-See [runtime architecture](RUNTIME_ARCHITECTURE.md) for findings and
-[DOM contract](RUNTIME_DOM_CONTRACT.md) for the exact production-data interface.
 React supplies initial markup and synthetic route HTML; Barba owns later
-container replacement and the core owns the documented mutable subregions.
-Full reload is required for reliable integration-code development; HMR is not
-a supported runtime reset.
+container replacement. Full reload is required for reliable runtime changes.
 
 ## Asset conventions
 

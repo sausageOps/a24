@@ -10,7 +10,7 @@
  * Loads the real modules through Vite's SSR loader (exactly what the React tree
  * imports) and checks three layers:
  *
- *   Record integrity   24 records / 12 films / 12 television, unique ids and
+ *   Record integrity   optional reference counts, unique ids and
  *                      slugs, valid categories, every required field present.
  *   Content integrity  year/runtime/episode formats, typed arrays, star ratings,
  *                      review and award structures, https external links,
@@ -34,10 +34,8 @@ const ROOT = path.resolve(__dirname, '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
 
 /**
- * The accepted catalog size. Phase 2 ships 24 productions (12 + 12). If you
- * deliberately add or remove a production, update these numbers (or pass
- * --expect-total/--expect-films/--expect-television) — the check exists so an
- * accidental extra or missing record is caught, not to block intentional edits.
+ * Historical reference-fixture counts. Enforce explicitly with
+ * --reference-fixture or --expect-total/--expect-films/--expect-television.
  */
 export const EXPECTED_COUNTS = { total: 24, films: 12, television: 12 };
 
@@ -149,7 +147,7 @@ function checkLocalAsset(issues, record, field, asset, { requireAlt }) {
   }
 }
 
-function validateRecord(record, index, issues) {
+function validateRecord(record, index, issues, categories = CATEGORIES) {
   if (!record || typeof record !== 'object') {
     issues.add(recordScope(index), 'record', 'is not an object');
     return;
@@ -162,8 +160,8 @@ function validateRecord(record, index, issues) {
   if (!isNonEmptyString(record.slug) || !SLUG_RE.test(record.slug)) {
     issues.add(where, 'slug', `must be a non-empty kebab-case route identifier (a-z, 0-9, "-"), got ${JSON.stringify(record.slug)}`);
   }
-  if (!CATEGORIES.includes(record.category)) {
-    issues.add(where, 'category', `must be one of ${CATEGORIES.join(' | ')}, got ${JSON.stringify(record.category)}`);
+  if (!categories.includes(record.category)) {
+    issues.add(where, 'category', `must be one of ${categories.join(' | ')}, got ${JSON.stringify(record.category)}`);
   }
   if (!isNonEmptyString(record.title)) issues.add(where, 'title', 'is required');
   else if (record.title.length > TEXT_FIELD_MAX) issues.add(where, 'title', 'is unreasonably long');
@@ -171,15 +169,15 @@ function validateRecord(record, index, issues) {
     issues.add(where, 'releaseYear', `must be "YYYY", "YYYY–" or "YYYY–YYYY", got ${JSON.stringify(record.releaseYear)}`);
   }
   if (!isNonEmptyString(record.synopsis)) issues.add(where, 'synopsis', 'is required');
-  if (!isNonEmptyString(record.metaDescription)) issues.add(where, 'metaDescription', 'is required');
+  if (record.metaDescription !== undefined && !isNonEmptyString(record.metaDescription)) issues.add(where, 'metaDescription', 'when present must be non-empty');
 
   // Credits
-  if (!record.credits || typeof record.credits !== 'object') {
+  if (record.credits !== undefined && (!record.credits || typeof record.credits !== 'object')) {
     issues.add(where, 'credits', 'must be an object { directors, writers, cast }');
-  } else {
-    checkNameArray(issues, where, 'credits.directors', record.credits.directors);
-    checkNameArray(issues, where, 'credits.writers', record.credits.writers);
-    checkNameArray(issues, where, 'credits.cast', record.credits.cast);
+  } else if (record.credits) {
+    if (record.credits.directors !== undefined) checkNameArray(issues, where, 'credits.directors', record.credits.directors);
+    if (record.credits.writers !== undefined) checkNameArray(issues, where, 'credits.writers', record.credits.writers);
+    if (record.credits.cast !== undefined) checkNameArray(issues, where, 'credits.cast', record.credits.cast);
     if (record.credits.additional !== undefined) {
       if (!Array.isArray(record.credits.additional)) issues.add(where, 'credits.additional', 'must be an array of { label, names }');
       else record.credits.additional.forEach((group, i) => {
@@ -191,24 +189,16 @@ function validateRecord(record, index, issues) {
   }
 
   // Metadata
-  if (!record.metadata || typeof record.metadata !== 'object') {
+  if (record.metadata !== undefined && (!record.metadata || typeof record.metadata !== 'object')) {
     issues.add(where, 'metadata', 'must be an object { genres, languages, runtime?, episodes? }');
-  } else {
+  } else if (record.metadata) {
     const meta = record.metadata;
-    checkNameArray(issues, where, 'metadata.genres', meta.genres);
-    checkNameArray(issues, where, 'metadata.languages', meta.languages, { allowEmpty: true });
-    const isFilm = record.category === 'Film';
-    if (isFilm) {
-      if (!isNonEmptyString(meta.runtime) || !RUNTIME_RE.test(meta.runtime)) {
-        issues.add(where, 'metadata.runtime', `films need a runtime as H:MM:SS, got ${JSON.stringify(meta.runtime)}`);
-      }
-      if (meta.episodes !== undefined) issues.add(where, 'metadata.episodes', 'is only used by television productions');
-    } else if (record.category === 'Television') {
-      if (!isNonEmptyString(meta.episodes) || !EPISODES_RE.test(meta.episodes)) {
-        issues.add(where, 'metadata.episodes', `television needs an episode count (digits), got ${JSON.stringify(meta.episodes)}`);
-      }
-      if (meta.runtime !== undefined) issues.add(where, 'metadata.runtime', 'is only used by films');
-    }
+    if (meta.genres !== undefined) checkNameArray(issues, where, 'metadata.genres', meta.genres, { allowEmpty: true });
+    if (meta.languages !== undefined) checkNameArray(issues, where, 'metadata.languages', meta.languages, { allowEmpty: true });
+    if (meta.runtime !== undefined && (!isNonEmptyString(meta.runtime) || !RUNTIME_RE.test(meta.runtime))) issues.add(where, 'metadata.runtime', 'must be H:MM:SS when present');
+    if (meta.episodes !== undefined && (!isNonEmptyString(meta.episodes) || !EPISODES_RE.test(meta.episodes))) issues.add(where, 'metadata.episodes', 'must be a digit count when present');
+    if (record.category === 'Film' && meta.episodes !== undefined) issues.add(where, 'metadata.episodes', 'is only used by television productions');
+    if (record.category === 'Television' && meta.runtime !== undefined) issues.add(where, 'metadata.runtime', 'is only used by films');
     if (meta.additional !== undefined) {
       if (!Array.isArray(meta.additional)) issues.add(where, 'metadata.additional', 'must be an array of { label, value }');
       else meta.additional.forEach((item, i) => {
@@ -220,10 +210,9 @@ function validateRecord(record, index, issues) {
   }
 
   // Reviews
-  if (!Array.isArray(record.reviews)) {
+  if (record.reviews !== undefined && !Array.isArray(record.reviews)) {
     issues.add(where, 'reviews', 'must be an array of { publication, testimonial, stars }');
-  } else {
-    if (record.reviews.length < 2) issues.add(where, 'reviews', 'the gallery shows two testimonials per production — add at least two reviews');
+  } else if (record.reviews) {
     record.reviews.forEach((review, i) => {
       const f = `reviews[${i}]`;
       if (!review || typeof review !== 'object') return issues.add(where, f, 'must be an object');
@@ -239,9 +228,9 @@ function validateRecord(record, index, issues) {
   }
 
   // Awards
-  if (!Array.isArray(record.awards)) {
+  if (record.awards !== undefined && !Array.isArray(record.awards)) {
     issues.add(where, 'awards', 'must be an array of { category, winner }');
-  } else {
+  } else if (record.awards) {
     record.awards.forEach((award, i) => {
       const f = `awards[${i}]`;
       if (!award || typeof award !== 'object') return issues.add(where, f, 'must be an object');
@@ -261,14 +250,14 @@ function validateRecord(record, index, issues) {
     issues.add(where, 'artwork', 'must be an object { disc, trailerPoster, vector }');
   } else {
     checkLocalAsset(issues, where, 'artwork.disc', record.artwork.disc, { requireAlt: true });
-    checkLocalAsset(issues, where, 'artwork.trailerPoster', record.artwork.trailerPoster, { requireAlt: true });
-    checkLocalAsset(issues, where, 'artwork.vector', record.artwork.vector, { requireAlt: false });
+    if (record.artwork.trailerPoster !== undefined) checkLocalAsset(issues, where, 'artwork.trailerPoster', record.artwork.trailerPoster, { requireAlt: true });
+    if (record.artwork.vector !== undefined) checkLocalAsset(issues, where, 'artwork.vector', record.artwork.vector, { requireAlt: false });
   }
 
   // Trailer
-  if (!record.trailer || typeof record.trailer !== 'object') {
+  if (record.trailer !== undefined && (!record.trailer || typeof record.trailer !== 'object')) {
     issues.add(where, 'trailer', 'must be an object { youtubeId?, localVideo?, quote }');
-  } else {
+  } else if (record.trailer) {
     const { youtubeId, localVideo, quote } = record.trailer;
     if (youtubeId !== undefined && !YOUTUBE_ID_RE.test(String(youtubeId))) {
       issues.add(where, 'trailer.youtubeId', `must be an 11-character YouTube id (not a full URL), got ${JSON.stringify(youtubeId)}`);
@@ -276,20 +265,22 @@ function validateRecord(record, index, issues) {
     if (localVideo !== undefined) {
       if (!LOCAL_VIDEO_RE.test(String(localVideo))) {
         issues.add(where, 'trailer.localVideo', `must be a local "/media/…" mp4/webm/ogg/mov path, got ${JSON.stringify(localVideo)}`);
-      } else if (!fs.existsSync(path.join(PUBLIC_DIR, localVideo.slice(1)))) {
+      } else if (localVideo.includes('..') || localVideo.includes('\\') || localVideo.includes('//')) {
+        issues.add(where, 'trailer.localVideo', 'must stay inside public/');
+      } else if (!fs.existsSync(path.join(PUBLIC_DIR, localVideo.slice(1))) || !fs.statSync(path.join(PUBLIC_DIR, localVideo.slice(1))).isFile()) {
         issues.add(where, 'trailer.localVideo', `file does not exist: public${localVideo}`);
       }
     }
     if (youtubeId === undefined && localVideo === undefined) {
       issues.add(where, 'trailer', 'no trailer source — set trailer.youtubeId or trailer.localVideo (the page then hides the trailer control)');
     }
-    if (!isNonEmptyString(quote)) issues.add(where, 'trailer.quote', 'is required (the pull-quote beside the trailer control)');
+    if (quote !== undefined && !isNonEmptyString(quote)) issues.add(where, 'trailer.quote', 'when present must be non-empty');
   }
 
   // Links
-  if (!record.links || typeof record.links !== 'object') {
+  if (record.links !== undefined && (!record.links || typeof record.links !== 'object')) {
     issues.add(where, 'links', 'must be an object { streaming?, purchase?, additional? }');
-  } else {
+  } else if (record.links) {
     for (const key of ['streaming', 'purchase']) {
       const url = record.links[key];
       if (url !== undefined && !HTTPS_URL_RE.test(String(url))) {
@@ -312,14 +303,14 @@ function validateRecord(record, index, issues) {
 }
 
 /** Validate the catalog itself (no filesystem, no router) — reusable by the edit tests. */
-export function validateRecords(productions, { expected = EXPECTED_COUNTS } = {}) {
+export function validateRecords(productions, { expected = null, categories = CATEGORIES } = {}) {
   const issues = new Issues();
   if (!Array.isArray(productions)) {
     issues.add(null, 'productions', 'PRODUCTIONS must be an array');
     return issues.items;
   }
 
-  productions.forEach((record, index) => validateRecord(record, index, issues));
+  productions.forEach((record, index) => validateRecord(record, index, issues, categories));
 
   const seenIds = new Map();
   const seenSlugs = new Map();
@@ -336,27 +327,69 @@ export function validateRecords(productions, { expected = EXPECTED_COUNTS } = {}
 
   const films = productions.filter((p) => p?.category === 'Film').length;
   const television = productions.filter((p) => p?.category === 'Television').length;
-  if (productions.length !== expected.total) {
+  if (expected && productions.length !== expected.total) {
     issues.add(null, 'productions', `expected exactly ${expected.total} production records, found ${productions.length}`);
   }
-  if (films !== expected.films) issues.add(null, 'productions', `expected exactly ${expected.films} films, found ${films}`);
-  if (television !== expected.television) issues.add(null, 'productions', `expected exactly ${expected.television} television records, found ${television}`);
+  if (expected && films !== expected.films) issues.add(null, 'productions', `expected exactly ${expected.films} films, found ${films}`);
+  if (expected && television !== expected.television) issues.add(null, 'productions', `expected exactly ${expected.television} television records, found ${television}`);
 
   return issues.items;
 }
 
+/** Validate the currently supported route roots before serving/building them. */
+export function validateSiteRoutes(routes, categories = []) {
+  const issues = new Issues();
+  const canonical = /^\/(?:[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*)?$/;
+  const reserved = new Set(['index', '404', 'fonts', 'images', 'media', 'assets', 'src', 'node_modules']);
+  const value = routes?.production;
+  if (typeof value !== 'string' || !canonical.test(value) || value === '/' || reserved.has(value.slice(1).split('/')[0])) {
+    issues.add(null, 'siteConfig.routes.production', 'must be a canonical non-root path outside reserved paths');
+  }
+  const registry = categories;
+  if (!Array.isArray(registry) || registry.length === 0) {
+    issues.add(null, 'siteConfig.categories', 'must contain at least one category');
+    return issues.items;
+  }
+  const ids = new Set(), mappings = new Set();
+  for (const entry of registry) {
+    if (!SLUG_RE.test(entry.id || '') || ids.has(entry.id)) issues.add(null, 'siteConfig.categories', `invalid or duplicate category id ${JSON.stringify(entry.id)}`);
+    if (!isNonEmptyString(entry.contentCategory) || mappings.has(entry.contentCategory)) issues.add(null, 'siteConfig.categories', `missing or duplicate content category ${JSON.stringify(entry.contentCategory)}`);
+    ids.add(entry.id); mappings.add(entry.contentCategory);
+    if (typeof entry.path !== 'string' || !canonical.test(entry.path)) {
+      issues.add(null, 'siteConfig.categories', `invalid category path ${JSON.stringify(entry.path)}`);
+      continue;
+    }
+    if (reserved.has(entry.path.slice(1).split('/')[0])) issues.add(null, 'siteConfig.categories', `reserved category path ${entry.path}`);
+    if (entry.path === routes?.production || entry.path.startsWith(`${routes?.production}/`) || (entry.path !== '/' && routes?.production?.startsWith(`${entry.path}/`))) {
+      issues.add(null, 'siteConfig.categories', `category path ${entry.path} overlaps production route`);
+    }
+  }
+  for (let i = 0; i < registry.length; i++) for (let j = i + 1; j < registry.length; j++) {
+    const a = registry[i].path, b = registry[j].path;
+    if (typeof a === 'string' && typeof b === 'string' && (a === b || (a !== '/' && b.startsWith(`${a}/`)) || (b !== '/' && a.startsWith(`${b}/`)))) {
+      issues.add(null, 'siteConfig.categories', `overlapping category paths ${a} and ${b}`);
+    }
+  }
+  return issues.items;
+}
+
 /** Validate the whole wiring: records + helpers + routes + static shell. */
-export function validateContent(modules, { expected = EXPECTED_COUNTS } = {}) {
+export function validateContent(modules, { expected = null } = {}) {
   const { PRODUCTIONS, SITE_CONFIG, selectors, router } = modules;
   const issues = new Issues();
-  issues.items.push(...validateRecords(PRODUCTIONS, { expected }));
-
-  // Category selectors must agree with the raw data.
-  if (selectors.FILMS.length !== PRODUCTIONS.filter((p) => p?.category === 'Film').length) {
-    issues.add(null, 'siteConfig', 'FILMS selector does not match the Film records');
+  const categories = SITE_CONFIG.categories ?? [];
+  issues.items.push(...validateRecords(PRODUCTIONS, { expected, categories: categories.map((category) => category.contentCategory) }));
+  issues.items.push(...validateSiteRoutes(SITE_CONFIG.routes, categories));
+  if (!categories.some((category) => category.id === SITE_CONFIG.homeCategoryId)) {
+    issues.add(null, 'siteConfig.homeCategoryId', 'must identify an active category');
   }
-  if (selectors.TELEVISION.length !== PRODUCTIONS.filter((p) => p?.category === 'Television').length) {
-    issues.add(null, 'siteConfig', 'TELEVISION selector does not match the Television records');
+  for (const category of categories) {
+    if (!isNonEmptyString(category.label) || !isNonEmptyString(category.heading) || !category.meta ||
+      !isNonEmptyString(category.meta.title) || !isNonEmptyString(category.meta.description) || !isNonEmptyString(category.meta.ogImage) ||
+      typeof category.navVisible !== 'boolean' || !Number.isFinite(category.navOrder) || !['films', 'television'].includes(category.namespace)) {
+      issues.add(null, 'siteConfig.categories', `incomplete category ${category.id}`);
+    }
+    if (category.meta?.ogImage) checkLocalAsset(issues, null, `siteConfig.categories.${category.id}.ogImage`, { src: category.meta.ogImage, alt: '' }, { requireAlt: false });
   }
 
   // Route integrity: every slug resolves back to its own record, routes are unique.
@@ -375,38 +408,46 @@ export function validateContent(modules, { expected = EXPECTED_COUNTS } = {}) {
     }
     const title = selectors.buildProductionTitle(record);
     if (resolved.title !== title) issues.add(record, 'title', `document title mismatch: router "${resolved.title}" vs helper "${title}"`);
-    if (resolved.description !== record.metaDescription) issues.add(record, 'metaDescription', 'router description differs from the record');
-    if (resolved.ogImage !== record.artwork?.trailerPoster?.src) issues.add(record, 'artwork.trailerPoster.src', 'router og:image differs from the record');
+    if (resolved.description !== (record.metaDescription ?? record.synopsis)) issues.add(record, 'metaDescription', 'router description differs from the record');
+    if (resolved.ogImage !== (record.artwork?.trailerPoster?.src ?? record.artwork?.disc?.src)) issues.add(record, 'artwork.trailerPoster.src', 'router og:image differs from the record');
     // Trailing-slash and encoded forms must resolve to the same record.
     if (router.resolveRoute(`${routePath}/`).production !== record) issues.add(record, 'slug', `route ${routePath}/ (trailing slash) does not resolve to this record`);
   }
   const routePaths = router.ROUTE_PATHS;
-  if (routePaths.length !== expected.total + 2) {
-    issues.add(null, 'siteConfig', `expected ${expected.total + 2} routes (2 galleries + ${expected.total} productions), ROUTE_PATHS has ${routePaths.length}`);
+  if (routePaths.length !== PRODUCTIONS.length + categories.length) {
+    issues.add(null, 'siteConfig', `expected ${PRODUCTIONS.length + categories.length} routes (${categories.length} galleries + ${PRODUCTIONS.length} productions), ROUTE_PATHS has ${routePaths.length}`);
   }
   if (new Set(routePaths).size !== routePaths.length) issues.add(null, 'siteConfig', 'ROUTE_PATHS contains duplicate routes');
-  for (const galleryPath of ['/', '/television']) {
+  for (const galleryPath of categories.map((category) => category.path)) {
     const kind = router.resolveRoute(galleryPath).kind;
     if (kind === 'not-found') issues.add(null, 'siteConfig', `gallery route ${galleryPath} does not resolve`);
   }
-  if (router.resolveRoute('/production/definitely-not-a-production').kind !== 'not-found') {
+  if (router.resolveRoute(`${SITE_CONFIG.routes.production}/definitely-not-a-production`).kind !== 'not-found') {
     issues.add(null, 'siteConfig', 'unknown production slug must resolve to not-found');
   }
-  // Gallery pages need a lead record (the hero panel renders items[0]).
-  if (selectors.FILMS.length === 0) issues.add(null, 'siteConfig', 'the films gallery has no records');
-  if (selectors.TELEVISION.length === 0) issues.add(null, 'siteConfig', 'the television gallery has no records');
-
-  // Site configuration + shared assets.
-  for (const [key, meta] of Object.entries({ filmsMeta: SITE_CONFIG.filmsMeta, televisionMeta: SITE_CONFIG.televisionMeta, notFoundMeta: SITE_CONFIG.notFoundMeta })) {
-    if (!meta || !isNonEmptyString(meta.title) || !isNonEmptyString(meta.description) || !isNonEmptyString(meta.ogImage)) {
-      issues.add(null, `siteConfig.${key}`, 'needs title, description and ogImage');
-    }
+  // Each gallery needs a lead record; no particular category is mandatory.
+  for (const category of categories) if (!PRODUCTIONS.some((p) => p.category === category.contentCategory)) issues.add(null, 'siteConfig.categories', `category ${category.id} has no records`);
+  const meta = SITE_CONFIG.notFoundMeta;
+  if (!meta || !isNonEmptyString(meta.title) || !isNonEmptyString(meta.description) || !isNonEmptyString(meta.ogImage)) {
+    issues.add(null, 'siteConfig.notFoundMeta', 'needs title, description and ogImage');
   }
-  for (const [key, meta] of [['filmsMeta', SITE_CONFIG.filmsMeta], ['televisionMeta', SITE_CONFIG.televisionMeta], ['notFoundMeta', SITE_CONFIG.notFoundMeta]]) {
-    if (meta?.ogImage && !fs.existsSync(path.join(PUBLIC_DIR, meta.ogImage.replace(/^\//, '')))) {
-      issues.add(null, `siteConfig.${key}.ogImage`, `file does not exist: public${meta.ogImage}`);
-    }
+  if (meta?.ogImage) checkLocalAsset(issues, null, 'siteConfig.notFoundMeta.ogImage', { src: meta.ogImage, alt: '' }, { requireAlt: false });
+  for (const [key, src] of Object.entries({ favicon: SITE_CONFIG.favicon, appleTouchIcon: SITE_CONFIG.appleTouchIcon, ...(SITE_CONFIG.logoSrc ? { logoSrc: SITE_CONFIG.logoSrc } : {}) })) {
+    checkLocalAsset(issues, null, `siteConfig.${key}`, { src, alt: '' }, { requireAlt: false });
   }
+  for (const key of ['paragraph', 'heading', 'eyebrow']) if (!SITE_CONFIG.theme?.fonts?.[key]) issues.add(null, `siteConfig.theme.fonts.${key}`, 'is required');
+  for (const key of ['black', 'white', 'grey', 'brand']) if (!SITE_CONFIG.theme?.colors?.[key]) issues.add(null, `siteConfig.theme.colors.${key}`, 'is required');
+  for (const key of ['grain', 'grid']) if (!SITE_CONFIG.theme?.textures?.[key]) issues.add(null, `siteConfig.theme.textures.${key}`, 'is required');
+  for (const [key, font] of Object.entries(SITE_CONFIG.theme?.fonts ?? {})) {
+    checkLocalAsset(issues, null, `siteConfig.theme.fonts.${key}`, { src: font.src, alt: '' }, { requireAlt: false });
+    if (!/^\/fonts\/[A-Za-z0-9._/-]+$/.test(font.src ?? '') || font.src.split('/').includes('..')) issues.add(null, `siteConfig.theme.fonts.${key}.src`, 'must be a local font path');
+    if (!/^[A-Za-z0-9 _-]+$/.test(font.family ?? '') || !Number.isInteger(font.weight) || font.weight < 1 || font.weight > 1000 || !font.src?.endsWith('.woff2') || typeof font.preload !== 'boolean') issues.add(null, `siteConfig.theme.fonts.${key}`, 'needs a family, WOFF2 path, weight and preload flag');
+  }
+  for (const [key, src] of Object.entries(SITE_CONFIG.theme?.textures ?? {})) {
+    checkLocalAsset(issues, null, `siteConfig.theme.textures.${key}`, { src, alt: '' }, { requireAlt: false });
+    if (!/^\/images\/[A-Za-z0-9._/-]+$/.test(String(src)) || String(src).split('/').includes('..')) issues.add(null, `siteConfig.theme.textures.${key}`, 'must be a local image path');
+  }
+  for (const [key, value] of Object.entries(SITE_CONFIG.theme?.colors ?? {})) if (!/^(?:#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})|black|white)$/i.test(String(value))) issues.add(null, `siteConfig.theme.colors.${key}`, 'must be a safe CSS color');
   if (!HTTPS_URL_RE.test(String(SITE_CONFIG.credit?.href))) issues.add(null, 'siteConfig.credit.href', 'must be an absolute https:// URL');
   for (const [key, label] of Object.entries({ routes: 'routes', labels: 'labels' })) {
     if (!SITE_CONFIG[key] || typeof SITE_CONFIG[key] !== 'object') issues.add(null, `siteConfig.${label}`, 'is missing');
@@ -415,14 +456,15 @@ export function validateContent(modules, { expected = EXPECTED_COUNTS } = {}) {
     ['labels.credits.directedBy'], ['labels.credits.writtenBy'], ['labels.credits.starring'],
     ['labels.metadata.year'], ['labels.metadata.genre'], ['labels.metadata.languages'], ['labels.metadata.runtime'], ['labels.metadata.episodes'],
     ['labels.links.streaming'], ['labels.links.purchase'],
-    ['labels.production.watchTrailer'], ['labels.production.shelfKicker'], ['labels.production.shelfTitle'], ['labels.production.shelfLinkAriaLabel'],
-    ['labels.lightbox.tapForSound'], ['labels.lightbox.close'], ['labels.lightbox.pause'], ['labels.lightbox.sound'], ['labels.lightbox.maximize'], ['labels.lightbox.timePlaceholder'],
-    ['nav.filmsLabel'], ['nav.televisionLabel'], ['nav.indexLabel'], ['brandName'],
+    ['labels.production.watchTrailer'], ['labels.production.shelfKicker'], ['labels.production.shelfTitle'], ['labels.production.shelfLinkAriaLabel'], ['labels.production.shelfBackLabel'],
+    ['labels.lightbox.dialogLabel'], ['labels.lightbox.tapForSound'], ['labels.lightbox.close'], ['labels.lightbox.pause'], ['labels.lightbox.play'], ['labels.lightbox.offline'], ['labels.lightbox.sound'], ['labels.lightbox.maximize'], ['labels.lightbox.minimize'], ['labels.lightbox.offlineHeading'], ['labels.lightbox.offlineMessage'], ['labels.lightbox.timePlaceholder'],
+    ['nav.indexLabel'], ['brandName'], ['preloader.captionTemplate'], ['gallery.positionAnnouncement'], ['gallery.starsLabel'], ['gallery.roleDescription'], ['nav.ariaLabel'],
   ];
   for (const [labelPath] of requiredLabels) {
     const value = labelPath.split('.').reduce((acc, part) => acc?.[part], SITE_CONFIG);
     if (!isNonEmptyString(value)) issues.add(null, `siteConfig.${labelPath}`, 'shared UI label is missing');
   }
+  if (typeof SITE_CONFIG.preloader?.counterStart !== 'string' || (SITE_CONFIG.preloader.counterStart && !/^A?\d{1,3}$/.test(SITE_CONFIG.preloader.counterStart))) issues.add(null, 'siteConfig.preloader.counterStart', 'must be empty or an optional A followed by 1–3 digits');
   if (!Number.isInteger(SITE_CONFIG.gallery?.castLimit) || SITE_CONFIG.gallery.castLimit < 1) {
     issues.add(null, 'siteConfig.gallery.castLimit', 'must be a positive integer');
   }
@@ -433,38 +475,11 @@ export function validateContent(modules, { expected = EXPECTED_COUNTS } = {}) {
     issues.add(null, 'index.html', 'is missing');
   } else {
     const html = fs.readFileSync(indexPath, 'utf8');
-    const title = /<title>([^<]*)<\/title>/.exec(html)?.[1];
-    // Attribute order in the shell is content-first; match the tag, then its content attribute.
-    const description = /<meta\b(?=[^>]*\bname="description")[^>]*\bcontent="([^"]*)"[^>]*>/.exec(html)?.[1];
-    if (title !== SITE_CONFIG.filmsMeta.title) issues.add(null, 'index.html <title>', `static shell title "${title}" differs from SITE_CONFIG.filmsMeta.title "${SITE_CONFIG.filmsMeta.title}"`);
-    if (description !== SITE_CONFIG.filmsMeta.description) issues.add(null, 'index.html description', 'static shell meta description differs from SITE_CONFIG.filmsMeta.description');
+    for (const token of ['__SITE_DEFAULT_TITLE__', '__SITE_DEFAULT_DESCRIPTION__', '__SITE_DEFAULT_IMAGE__', '__SITE_FAVICON__', '__SITE_TOUCH_ICON__']) {
+      if (!html.includes(token)) issues.add(null, 'index.html', `missing identity token ${token}`);
+    }
 
-    // The inline preload script cannot import SITE_CONFIG, so it carries route tokens that
-    // vite.routePlugin.ts replaces with SITE_CONFIG.routes at serve/build time. The literal
-    // route must therefore NOT appear in the shell (that would be a second copy of the value).
-    for (const [token, key] of [['__A24_ROUTE_FILMS__', 'films'], ['__A24_ROUTE_TELEVISION__', 'television']]) {
-      if (!html.includes(token)) issues.add(null, `index.html preload script`, `missing route token ${token} — the inline script must take the ${key} route from SITE_CONFIG.routes (injected by vite.routePlugin.ts)`);
-    }
-    if (html.includes(SITE_CONFIG.routes.television)) {
-      issues.add(null, 'index.html preload script', `hardcodes the television route "${SITE_CONFIG.routes.television}" — use the __A24_ROUTE_TELEVISION__ token so the value lives only in SITE_CONFIG.routes`);
-    }
-  }
-
-  // Lightbox labels re-written by the protected runtime. experienceCore.js writes PAUSE/PLAY/
-  // OFFLINE/MAXIMIZE/MINIMIZE as its own literals and reads nothing from the DOM, so the labels
-  // React renders initially must equal those literals or the control text would flip after the
-  // first playback/fullscreen change. Phase 3 limitation — see docs/CONTENT_ARCHITECTURE.md.
-  const runtimePath = path.join(ROOT, 'src/runtime/experienceCore.js');
-  if (fs.existsSync(runtimePath)) {
-    const runtimeSource = fs.readFileSync(runtimePath, 'utf8');
-    for (const key of ['pause', 'maximize']) {
-      const label = SITE_CONFIG.labels?.lightbox?.[key];
-      if (typeof label !== 'string' || !label) continue;
-      const literalRe = new RegExp(`[\x60"']${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[\x60"']`);
-      if (!literalRe.test(runtimeSource)) {
-        issues.add(null, `labels.lightbox.${key}`, `"${label}" is not a label src/runtime/experienceCore.js writes — the control would show "${label}" initially and revert to the runtime's literal after the first toggle. Keep the runtime literal (Phase 3: externalise lightbox labels).`);
-      }
-    }
+    if (!html.includes('__SITE_GALLERY_ROUTES__')) issues.add(null, 'index.html preload script', 'missing configured gallery routes token');
   }
 
   return issues.items;
@@ -475,7 +490,8 @@ export function validateContent(modules, { expected = EXPECTED_COUNTS } = {}) {
 /* ------------------------------------------------------------------ */
 
 function parseExpected(argv) {
-  const expected = { ...EXPECTED_COUNTS };
+  const expected = argv.includes('--reference-fixture') || argv.some((arg) => arg.startsWith('--expect-')) ? { ...EXPECTED_COUNTS } : null;
+  if (!expected) return null;
   const get = (name) => {
     const idx = argv.indexOf(name);
     return idx === -1 ? null : Number(argv[idx + 1]);
@@ -490,8 +506,8 @@ function parseExpected(argv) {
 function printReport(issues, modules, expected) {
   const { PRODUCTIONS, selectors } = modules;
   console.log('CONTENT VALIDATION');
-  console.log(`  records: ${PRODUCTIONS.length} (films ${selectors.FILMS.length}, television ${selectors.TELEVISION.length}) — expected ${expected.total} / ${expected.films} / ${expected.television}`);
-  const assetRefs = PRODUCTIONS.reduce((n, p) => n + (p.artwork ? 3 : 0) + (p.trailer?.localVideo ? 1 : 0), 0);
+  console.log(`  records: ${PRODUCTIONS.length} (films ${selectors.FILMS.length}, television ${selectors.TELEVISION.length})${expected ? ` — reference expected ${expected.total} / ${expected.films} / ${expected.television}` : ''}`);
+  const assetRefs = PRODUCTIONS.reduce((n, p) => n + Number(!!p.artwork?.disc) + Number(!!p.artwork?.trailerPoster) + Number(!!p.artwork?.vector) + Number(!!p.trailer?.localVideo), 0);
   console.log(`  local asset references checked: ${assetRefs} + ${modules.router.ROUTE_PATHS.length} routes`);
   if (issues.length === 0) {
     console.log('  ✓ every record, asset, route and shared label is valid');

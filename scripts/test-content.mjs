@@ -188,6 +188,18 @@ async function main() {
   const badTicker = structuredClone(SITE_CONFIG);
   badTicker.preloader.counterStart = 'BAD';
   record('validator rejects unsupported ticker text', validateContent({ ...mods, SITE_CONFIG: badTicker }).some((issue) => issue.field === 'siteConfig.preloader.counterStart'));
+  const badStartYear = structuredClone(SITE_CONFIG);
+  badStartYear.preloader.startYear = 99;
+  record('validator rejects non-4-digit preloader startYear', validateContent({ ...mods, SITE_CONFIG: badStartYear }).some((issue) => issue.field === 'siteConfig.preloader.startYear'));
+  const disabledCredit = structuredClone(SITE_CONFIG);
+  disabledCredit.credit = { enabled: false, href: '', line1: '', line2: '' };
+  record('validator accepts disabled credit without href', validateContent({ ...mods, SITE_CONFIG: disabledCredit }).length === 0);
+  const nullCredit = structuredClone(SITE_CONFIG);
+  nullCredit.credit = null;
+  record('validator accepts null/absent credit', validateContent({ ...mods, SITE_CONFIG: nullCredit }).length === 0);
+  const badCreditLogo = structuredClone(SITE_CONFIG);
+  badCreditLogo.credit.logoSrc = '/images/missing-signature.png';
+  record('validator rejects missing credit.logoSrc file', validateContent({ ...mods, SITE_CONFIG: badCreditLogo }).some((issue) => issue.field === 'siteConfig.credit.logoSrc.src'));
   const clone = () => JSON.parse(JSON.stringify(PRODUCTIONS));
   const tonyIdx = PRODUCTIONS.findIndex((p) => p.slug === 'tony');
   const expectIssue = (name, mutate, slug, field) => {

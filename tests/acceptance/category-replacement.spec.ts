@@ -23,6 +23,8 @@ test('category-specific detail index and shelf next and fallback', async ({ page
   await expect(page.locator('.nav-dropdown__link').nth(0)).toHaveAttribute('data-film-scroll', 'Photo One');
   await expect(page.locator('.nav-dropdown__link').nth(1)).toHaveAttribute('data-film-scroll', 'Photo Two');
   await expect(page.locator('[data-scroll-next]')).toHaveAttribute('data-scroll-next-ready', 'true');
+  await expect(page.locator('[data-scroll-next]')).toHaveAttribute('data-scroll-next-kicker-film', 'Next photo');
+  await expect(page.locator('[data-scroll-next]')).toHaveAttribute('data-scroll-next-kicker-television', 'Next entry');
   await expect(page.locator('[data-scroll-next-link]')).toHaveAttribute('href', '/production/photo-two');
   await page.goto('/production/journal-one');
   await expect(page.locator('main h1')).toHaveText('Journal One');

@@ -248,3 +248,85 @@ describe('ProductionMain — optional content', () => {
     }
   });
 });
+
+describe('ProductionMain — configurable credit and category kickers', () => {
+  it('renders the default inline signature SVG when credit uses the reference defaults', () => {
+    const { container } = render(<ProductionMain production={record('tony')} />);
+    const credit = container.querySelector('[data-scroll-next-credit]');
+    expect(credit).not.toBeNull();
+    expect(credit).toHaveAttribute('href', SITE_CONFIG.credit!.href);
+    expect(credit?.querySelector('.scroll-to__credit-logo svg path')).toHaveAttribute(
+      'd',
+      SITE_CONFIG.credit!.svg!.path
+    );
+    expect(credit?.querySelector('.scroll-to__credit-logo img')).toBeNull();
+  });
+
+  it('supports a custom local credit logo image, text-only credit, and hiding the credit', () => {
+    const originalCredit = SITE_CONFIG.credit;
+    try {
+      SITE_CONFIG.credit = {
+        enabled: true,
+        href: 'https://example.com/',
+        line1: 'Built by',
+        line2: 'Custom Studio',
+        logoSrc: '/images/webclip.png',
+        logoAlt: '',
+      };
+      const custom = render(<ProductionMain production={record('tony')} />);
+      const img = custom.container.querySelector('[data-scroll-next-credit] .scroll-to__credit-logo img');
+      expect(img).toHaveAttribute('src', '/images/webclip.png');
+      expect(img).toHaveAttribute('aria-hidden', 'true');
+      expect(custom.container.querySelector('[data-scroll-next-credit] svg')).toBeNull();
+      custom.unmount();
+
+      SITE_CONFIG.credit = {
+        enabled: true,
+        href: 'https://example.com/',
+        line1: 'Built by',
+        line2: 'Text Only',
+        svg: null,
+      };
+      const textOnly = render(<ProductionMain production={record('tony')} />);
+      expect(textOnly.container.querySelector('[data-scroll-next-credit]')).toHaveTextContent('Text Only');
+      expect(textOnly.container.querySelector('.scroll-to__credit-logo')).toBeNull();
+      textOnly.unmount();
+
+      SITE_CONFIG.credit = { ...originalCredit!, enabled: false };
+      const disabled = render(<ProductionMain production={record('tony')} />);
+      expect(disabled.container.querySelector('[data-scroll-next-credit]')).toBeNull();
+      disabled.unmount();
+
+      SITE_CONFIG.credit = null;
+      const absent = render(<ProductionMain production={record('tony')} />);
+      expect(absent.container.querySelector('[data-scroll-next-credit]')).toBeNull();
+      absent.unmount();
+    } finally {
+      SITE_CONFIG.credit = originalCredit;
+    }
+  });
+
+  it('derives shelf kicker attributes from SITE_CONFIG.categories rather than hardcoded strings', () => {
+    const originalCategories = SITE_CONFIG.categories;
+    try {
+      SITE_CONFIG.categories = [
+        { ...originalCategories[0], nextLabel: 'Next photo' },
+        { ...originalCategories[1], nextLabel: undefined, label: 'Journal' },
+      ];
+      const { container, unmount } = render(<ProductionMain production={record('tony')} />);
+      const shelf = container.querySelector('section[data-scroll-next]') as HTMLElement;
+      expect(shelf).toHaveAttribute('data-scroll-next-kicker-film', 'Next photo');
+      expect(shelf).toHaveAttribute('data-scroll-next-kicker-television', 'Next Journal');
+      unmount();
+
+      SITE_CONFIG.categories = [{ ...originalCategories[0], nextLabel: 'Next reel' }];
+      const single = render(<ProductionMain production={record('tony')} />);
+      const singleShelf = single.container.querySelector('section[data-scroll-next]') as HTMLElement;
+      expect(singleShelf).toHaveAttribute('data-scroll-next-kicker-film', 'Next reel');
+      expect(singleShelf).not.toHaveAttribute('data-scroll-next-kicker-television');
+      single.unmount();
+    } finally {
+      SITE_CONFIG.categories = originalCategories;
+    }
+  });
+});

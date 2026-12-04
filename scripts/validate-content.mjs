@@ -448,7 +448,24 @@ export function validateContent(modules, { expected = null } = {}) {
     if (!/^\/images\/[A-Za-z0-9._/-]+$/.test(String(src)) || String(src).split('/').includes('..')) issues.add(null, `siteConfig.theme.textures.${key}`, 'must be a local image path');
   }
   for (const [key, value] of Object.entries(SITE_CONFIG.theme?.colors ?? {})) if (!/^(?:#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})|black|white)$/i.test(String(value))) issues.add(null, `siteConfig.theme.colors.${key}`, 'must be a safe CSS color');
-  if (!HTTPS_URL_RE.test(String(SITE_CONFIG.credit?.href))) issues.add(null, 'siteConfig.credit.href', 'must be an absolute https:// URL');
+  if (SITE_CONFIG.credit !== null && SITE_CONFIG.credit !== undefined) {
+    if (typeof SITE_CONFIG.credit !== 'object') {
+      issues.add(null, 'siteConfig.credit', 'must be an object, null or undefined');
+    } else if (SITE_CONFIG.credit.enabled !== false) {
+      if (!HTTPS_URL_RE.test(String(SITE_CONFIG.credit.href))) issues.add(null, 'siteConfig.credit.href', 'must be an absolute https:// URL');
+      if (SITE_CONFIG.credit.logoSrc) {
+        checkLocalAsset(issues, null, 'siteConfig.credit.logoSrc', { src: SITE_CONFIG.credit.logoSrc, alt: '' }, { requireAlt: false });
+      }
+      if (SITE_CONFIG.credit.svg !== undefined && SITE_CONFIG.credit.svg !== null) {
+        if (!isNonEmptyString(SITE_CONFIG.credit.svg.viewBox) || !isNonEmptyString(SITE_CONFIG.credit.svg.path)) {
+          issues.add(null, 'siteConfig.credit.svg', 'must provide non-empty viewBox and path strings when set');
+        }
+      }
+    }
+  }
+  if (SITE_CONFIG.consoleBanner !== undefined && typeof SITE_CONFIG.consoleBanner !== 'string') {
+    issues.add(null, 'siteConfig.consoleBanner', 'must be a string when provided');
+  }
   for (const [key, label] of Object.entries({ routes: 'routes', labels: 'labels' })) {
     if (!SITE_CONFIG[key] || typeof SITE_CONFIG[key] !== 'object') issues.add(null, `siteConfig.${label}`, 'is missing');
   }
@@ -465,6 +482,7 @@ export function validateContent(modules, { expected = null } = {}) {
     if (!isNonEmptyString(value)) issues.add(null, `siteConfig.${labelPath}`, 'shared UI label is missing');
   }
   if (typeof SITE_CONFIG.preloader?.counterStart !== 'string' || (SITE_CONFIG.preloader.counterStart && !/^A?\d{1,3}$/.test(SITE_CONFIG.preloader.counterStart))) issues.add(null, 'siteConfig.preloader.counterStart', 'must be empty or an optional A followed by 1–3 digits');
+  if (!Number.isInteger(SITE_CONFIG.preloader?.startYear) || SITE_CONFIG.preloader.startYear < 1000 || SITE_CONFIG.preloader.startYear > 9999) issues.add(null, 'siteConfig.preloader.startYear', 'must be a 4-digit integer year (1000–9999)');
   if (!Number.isInteger(SITE_CONFIG.gallery?.castLimit) || SITE_CONFIG.gallery.castLimit < 1) {
     issues.add(null, 'siteConfig.gallery.castLimit', 'must be a positive integer');
   }

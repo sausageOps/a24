@@ -99,6 +99,27 @@ describe('site configuration consistency', () => {
     }
   });
 
+  it('configures the preloader starting year and optional console banner through the runtime bridge', () => {
+    const originalPreloader = { ...SITE_CONFIG.preloader };
+    const originalBanner = SITE_CONFIG.consoleBanner;
+    try {
+      expect(SITE_CONFIG.preloader.startYear).toBe(2012);
+      expect(getRuntimeConfiguration().preloaderStartYear).toBe(2012);
+      expect(getRuntimeConfiguration().consoleBanner).toBe('');
+
+      SITE_CONFIG.preloader.startYear = 2019;
+      SITE_CONFIG.consoleBanner = 'Custom Studio Console Note';
+      expect(getRuntimeConfiguration().preloaderStartYear).toBe(2019);
+      expect(getRuntimeConfiguration().consoleBanner).toBe('Custom Studio Console Note');
+
+      SITE_CONFIG.preloader.startYear = 42;
+      expect(getRuntimeConfiguration().preloaderStartYear).toBe(new Date().getFullYear());
+    } finally {
+      Object.assign(SITE_CONFIG.preloader, originalPreloader);
+      SITE_CONFIG.consoleBanner = originalBanner;
+    }
+  });
+
   it('keeps the gallery cast limit a sane positive integer', () => {
     expect(Number.isInteger(SITE_CONFIG.gallery.castLimit)).toBe(true);
     expect(SITE_CONFIG.gallery.castLimit).toBeGreaterThan(0);

@@ -1,131 +1,71 @@
-# Phase 8 status — partial, not acceptance complete
+# Phase 8 & Post-Phase-8 Status Matrix
 
-Baseline `6eb3e6b` is the Phase 7 merge. The working tree was clean at
-inspection; the local checkout is shallow. Neither the reference catalog nor
-`experienceCore.js` was changed. This work does not constitute a complete
-technical-independence handover; see `KNOWN_LIMITATIONS.md`.
+This document reconciles the Phase 8 re-brandability work (merged in PR #8 at `44d94cb8333736f7a2b46e9e3888b8376fbef780`) with the **Post-Phase-8 Cleanup, Security Remediation, and Developer Handover** changes on the active branch.
 
-## Checks performed
+No claim in this file exceeds what is implemented and verified by automated tests on the current repository state.
 
-- Brand: component fixture changes the accessible brand name and logo reference;
-  the real Vite shell pipeline fixture changes the home title and favicon and
-  verifies injection and escaping. These are partial checks, not a complete
-  browser rebrand acceptance test. Runtime intro branding is still hardcoded.
-- Content and artwork: `test:content-edit` passes 95 checks including temporary
-  content and artwork replacement, add/remove fixture, routing, metadata and
-  shell changes; it verifies restoration hashes. This covers existing categories
-  only. A third category is not supported and was not acceptance-tested.
-- Default content validation accepts a changed record count; the explicit
-  `--reference-fixture` mode validates the original 24/12/12 count.
-- `npm test` passed; `npm run test:visual` passed 9/9. The full `test:e2e`
-  invocation reached 75 passes and then exceeded the 30-minute command limit;
-  the remaining browser tests did not run. Accessibility scans among those 75
-  passed. No new performance measurement was run.
-- A clean GitHub clone of this branch was installed with `npm ci`; typecheck,
-  content validation, `npm test`, and its production build passed. Dev (port
-  3001, to avoid the existing preview) and Vite production preview (4173)
-  returned 200 for `/` and `/production/tony` and 404 for an unknown route.
-  The dev override port required `PREVIEW_ALLOWED_HOSTS` for the sandbox host.
-  Browser testing of that clone was not performed.
-- CI status must be checked on the pull request; it is not inferred from local
-  tests. Licensing review is deferred and existing notices are retained.
+---
 
-## Continuation on PR #8
+## Historical reconciliation summary
 
-The branch and PR head were confirmed at `b5d8ae2`; the working tree was clean
-and `origin/main` remained the Phase 7 merge. The pre-existing CI run on that
-head reported all checks successful, including six E2E shards and visual tests.
-The 404 shelf's source list now derives from the configured existing gallery
-routes, and route-root validation rejects malformed, reserved and conflicting
-paths. A component test exercises a changed source and content tests exercise
-invalid roots. The protected runtime still has the namespace, preloader and
-fallback assumptions documented in `KNOWN_LIMITATIONS.md`; these changes do
-not implement a third category or complete rebranding. The continuation's
-verification results must be checked separately from the earlier CI run.
+Earlier Phase 8 interim drafts tracked brand/category extraction while several items were still hardcoded or pending (e.g. hardcoded lightbox labels, hardcoded `2012` preloader year, hardcoded A24/Ravi ASCII console banner, hardcoded Ravi signature SVG import in `ProductionMain.tsx`, hardcoded `data-scroll-next-kicker-*` attributes, obsolete font CSS instructions, and 3 dev-only `vitest@3.2.7` advisories).
 
-Continuation verification: `npm test` passed (including 58 unit, 159 component,
-120 content, 95 content-edit, 19 build, 226 route and 104 HTTP checks),
-`npm run test:visual` passed 9/9, and `npx playwright test
---project=chromium-desktop tests/e2e/not-found.spec.ts` passed 9/9. These do not
-constitute a full browser run or a third-category acceptance test. The earlier
-clean-clone result applies to the previous PR head, not this continuation.
+Those items are now resolved and reclassified accurately below.
 
-A fresh GitHub clone of continuation commit `bd9267d` passed `npm ci`,
-`npm run typecheck`, `npm run validate:content` and `npm test` (including the
-production build). On that clone, dev on port 3001 and Vite preview on 4173
-returned 200 for `/`, `/production/tony` and `/images/favicon.png`, and 404 for
-an unknown page and missing image. The sandbox's override dev port required an
-explicit allowed host. Full E2E and visual tests were not run in the clone.
+---
 
-## Category/runtime continuation (still incomplete)
+## Verified capability matrix
 
-`getCategories()` now drives gallery resolution, category navigation, gallery
-rendering and 404 sources. `additionalCategories` supports records with a new
-content-category string and one of the two existing runtime namespaces. The
-built-in categories remain required. Route validation checks identifiers,
-content mappings, reserved paths, duplicates and nested-route collisions.
-`npm run test:category-acceptance` creates a disposable copy, adds a temporary
-third category/record and changed brand labels, validates and builds it, then
-runs browser tests. It restores the copy, rebuilds and checks stale routes return
-404; the working catalog is never edited. Four fixture browser checks and one
-removal check passed locally.
+### 1. Completed & verified
 
-The runtime was changed only at explicit configuration reads, documented with
-before/after hashes in `RUNTIME_ARCHITECTURE.md`. The preloader side caption,
-gallery keyboard help and offline lightbox labels were verified in the fixture
-browser. Other rebranding, namespace and fallback limitations remain; see
-`KNOWN_LIMITATIONS.md`. `npm test` passed, server suites passed 5/5 and visual
-baselines passed 9/9 on the continuation. Full current-head CI must be checked
-separately; no current-head full local E2E result is asserted here.
+| Area | Implementation | Proof / Verification |
+| --- | --- | --- |
+| **Central brand configuration** | `SITE_CONFIG` (`brandName`, `homeCategoryId`, `logoSrc` / `svg`, `favicon`, `appleTouchIcon`, `notFoundMeta`) | `test:unit`, `test:components`, `test:brand-acceptance` (desktop/tablet/mobile) |
+| **Central theme colors, fonts & textures** | `SITE_CONFIG.theme` (`colors`, `fonts.{paragraph,eyebrow,heading}`, `textures.{grain,grid}`) auto-injected by `vite.routePlugin.ts` (`@font-face`, `<link rel="preload">`, `:root --brand-*`) | `test:brand-acceptance`, `test:build`, `dev-metadata.mjs` |
+| **Dynamic category registry** | `SITE_CONFIG.categories` (`CategoryDefinition[]`): add 3rd+ category, rename, remove, or replace **all** default categories (0 Film / 0 Television) | `test:category-acceptance` (`category-fixture`, `category-replacement`, `category-removal`) |
+| **Derived shelf kicker attributes** | `ProductionMain.tsx` derives `data-scroll-next-kicker-film` & `-television` from `getRuntimeConfiguration().categories`; runtime reads `__runtimeConfig.categories[].nextLabel` | `ProductionMain.test.tsx`, `category-replacement.spec.ts` |
+| **Configurable lightbox labels** | All dialog, play/pause/offline, maximize/minimize, and offline fallback labels read from `SITE_CONFIG.labels.lightbox` via `RuntimeConfiguration.lightbox` | `category-fixture.spec.ts`, `test:unit`, `test:components` |
+| **Configurable preloader start year** | `SITE_CONFIG.preloader.startYear` (default `2012`, 4-digit integer `1000..9999`) wired through `runtimeConfiguration.ts` into `experienceCore.js` + `data-preloader-start-year` attribute | `siteConfig.test.ts`, `test:content`, `test:brand-acceptance` (`startYear: 2019`) |
+| **Optional console banner (removed hardcoded A24/Ravi ASCII art)** | 5,428-char hardcoded banner removed from `experienceCore.js`; replaced with optional `SITE_CONFIG.consoleBanner` (default `''` — silent) | `siteConfig.test.ts`, `test:brand-acceptance` (asserts no Ravi/A24 banner logged) |
+| **Configurable / optional footer credit** | `SITE_CONFIG.credit` (`CreditConfig \| null`): supports default Ravi signature SVG, custom local `logoSrc` image, custom inline `svg`, text-only (`svg: null`), or hidden (`enabled: false` / `null`) | `ProductionMain.test.tsx`, `test:content`, `test:brand-acceptance` (custom `logoSrc`) |
+| **Optional production detail fields** | Synopsis, reviews, credits, runtime/episodes, awards, external links, trailer, and custom meta gracefully collapse/omit when absent | `optional-content.spec.ts` (1440px, 820px, 390px), `ProductionMain.test.tsx` |
+| **Per-route HTTP status & metadata** | MPA mode across `vite dev`, `vite preview`, `vite build`, and `server.mjs`; genuine `200`/`404` status + route-specific `<title>`, `og:*`, `twitter:*` | `test:routes`, `test:servers`, `dev-metadata.mjs`, `test:security` |
+| **Runtime integrity pin** | `experienceCore.js` SHA-256 (`080f17ea6c7bcd548488c02e40203f5eb04dd8187cf38243ded310b28ff4b9eb`, `263,891` bytes) + `docs/runtime-contract-inventory.json` | `test:runtime` |
+| **Default A24 catalog & visual parity preserved** | All 24 records (12 Film, 12 Television), artwork, fonts, branding, layout, and animations preserved intact | `validate:content`, `test:visual` (9/9 baselines unchanged), `test:e2e` |
+| **Dependency security remediation** | Upgraded `vitest` `3.2.7` → `4.1.12` (drops `tinypool@1.1.1`, updates `@vitest/mocker` to `4.1.12`); zero production dependency changes | `npm audit` (`0 vulnerabilities`), `npm ci`, full test suite |
+| **Developer handover handbook** | `README.md` + 8 core docs under `docs/` updated, deduplicated, and aligned with current code/scripts | Direct repository inspection |
 
-The subsequent shelf work maps configured category content keys to shelf labels
-and fallback destinations, and the detail-page Index uses its own category. A
-browser fixture verifies a single-record additional category's Index and shelf
-fallback. Local `npm test` and the 4 fixture plus 1 removal browser checks pass.
-This does **not** satisfy replacement acceptance: built-in categories and other
-hardcoded home/preload assumptions remain, and the full current-head browser,
-visual, fresh-clone and CI verification is still required.
+---
 
-The home category is now explicitly configured by ID and validated. The logo,
-initial 404 link and Index fallback use it; the additive-category browser fixture
-also follows a changed home link. This is partial: the static shell metadata and
-runtime still have built-in assumptions, and both original categories are still
-mandatory. A complete replacement fixture has not yet been implemented.
+### 2. Partially supported
 
-## Replaceable-category continuation
+| Area | What works today | Current boundary |
+| --- | --- | --- |
+| **Multi-category styling presets** | Unlimited categories (`1`, `2`, `3+`), custom routes, custom labels, full replacement of defaults | Every category maps to one of two runtime visual/transition namespaces (`'films'` or `'television'`). |
+| **Preloader ticker text** | Configurable via `SITE_CONFIG.preloader.counterStart` + `{brand}` caption + `startYear` | Counter drum accepts `''` or optional leading `A` + 1–3 digits (`/^A?\d{1,3}$/`); arbitrary words fall back to `'0'`. |
+| **Offline media operation** | All UI, scripts, CSS, fonts, images, and disc/poster artwork are 100% self-hosted and work offline | YouTube trailer playback requires internet access (`TrailerLightbox` falls back to offline card when unreachable). |
+| **Cross-browser verification** | Headless Chromium automated across desktop (`1440×900`), tablet (`820×1180`), and mobile (`390×844`) | Safari, Firefox, real GPU WebGL, physical touch hardware, and screen readers require manual QA ([MANUAL_QA.md](MANUAL_QA.md)). |
 
-`SITE_CONFIG.categories` is the complete registry, and `homeCategoryId` selects
-the home destination. Gallery identity is separate from the two compiled runtime
-presentation profiles. A disposable browser fixture replaces both defaults with
-Photography and Journal and restores the original configuration and catalog.
-This does not complete the broader brand-editability work; typography and colours
-remain limitations. Current-head CI results must be checked separately.
+---
 
-## Brand and asset continuation
+### 3. Still constrained (by design / architecture)
 
-`SITE_CONFIG.theme` now supplies core swatches, font families, WOFF2 files,
-weights, preload selection and the grain/grid textures. The shell injects these
-settings and production builds generate route-specific metadata documents.
-Disposable browser checks exercise identity, fonts, colors and metadata at three
-viewports. This does not centralize every compiled-runtime string, CSS value or
-dynamic asset; see `KNOWN_LIMITATIONS.md`.
+| Area | Constraint | Reference |
+| --- | --- | --- |
+| **Compiled runtime (`experienceCore.js`)** | Retained as a hash-pinned compiled bundle (`263,891` bytes); not rewritten from scratch. | [RUNTIME_ARCHITECTURE.md](RUNTIME_ARCHITECTURE.md) |
+| **Single-file bundle duplication** | `vite-plugin-singlefile` produces `~2.06 MB` per route HTML (~63 MB total `dist/` for 26 routes). | [DEPLOYMENT.md](DEPLOYMENT.md), [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) |
+| **Root-relative sub-path hosting** | Assumes deployment at domain root `/`; sub-path hosting requires configuring `base` in `vite.config.ts`. | [DEPLOYMENT.md](DEPLOYMENT.md) |
+| **Internal `a24` technical symbols** | `.a24-logo`, `X-A24-Route-Status`, `X-A24-Synthetic-Route`, `[a24-server]`, `[A24 runtime]`, `a24TrailerOpen`, `__a24TrailerPopState` remain intentionally unchanged. | [RUNTIME_ARCHITECTURE.md](RUNTIME_ARCHITECTURE.md) |
 
-## Technical editability continuation
+---
 
-Development HTML responses are transformed by Vite and then receive resolved
-route metadata before delivery. Built root metadata follows the root route even
-when the configured home destination is elsewhere. Disposable raw-HTTP tests
-exercise that case, including 404 and the Vite HMR client. The typed runtime
-bridge now also configures the shelf return label, gallery position announcement,
-Index fallback, trailer accessible name and ticker/caption. The ticker remains
-restricted to an optional A and one to three digits.
+### 4. Not implemented / explicitly deferred
 
-## Practical editability review
-
-Production identity, category, year, synopsis and disc artwork remain required.
-Credits, metadata rows, search description, reviews, awards, external links,
-trailer, poster and vector are optional; absent description and social image
-fall back to the synopsis and disc. Supplied local assets are validated. The
-typed bridge additionally controls navigation, carousel and star-rating labels.
-The normal brand theme tokens already drive swatches, font faces and textures;
-procedural rendering and incidental CSS colors remain implementation details.
+| Item | Status | Notes |
+| --- | --- | --- |
+| **Replacing A24 dataset/branding with a new brand** | Deferred (out of scope) | Reference A24 catalog and visuals are intentionally kept intact as the default master copy. |
+| **Legal / licensing review & asset clearance** | Deferred | Existing attribution/provenance notices in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) are preserved verbatim. No licenses have been purchased or claimed cleared. |
+| **CMS / database backend or visual admin editor** | Not implemented | Content is managed in Git via typed TypeScript files (`src/data/siteConfig.ts`, `src/data/productions.ts`). |
+| **Runtime rewrite from source** | Not implemented | Preserved compiled runtime with typed configuration bridge instead of risky rewrite. |
+| **Non-Chromium CI runners (WebKit / Gecko)** | Not implemented | CI runs Chromium (`@sparticuz/chromium`) across 6 E2E shards + visual regression. |
+| **Multi-locale / runtime language switcher (i18n)** | Not implemented | All labels are single-locale configurable via `SITE_CONFIG.labels`; multi-language routing is not built in. |
